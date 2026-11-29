@@ -1736,6 +1736,42 @@ async function findPhoneSettings(query, id) {
   return { status: "found", total, firstKo: spokenTitle(item?.title), firstEn: spokenTitle(item?.etitle) };
 }
 
+// Overlay panel DOM state (visibility, scope, labels, results, debounce) lives
+// in features/settings/search/panel.js. The page keeps settings/profile
+// loading, history entries, the FAB state and the modal scroll lock.
+const settingSearchPanelView = settingSearchRuntime.createPanel({
+  elements: {
+    panel: document.getElementById("settingSearchPanel"),
+    backdrop: document.getElementById("settingSearchBackdrop"),
+    form: document.getElementById("settingSearchForm"),
+    input: document.getElementById("settingSearchInput"),
+    results: document.getElementById("settingSearchResults"),
+  },
+  getEntries: () => {
+    if (!SETTINGS) return [];
+    if (!settingSearchEntries.length) rebuildSettingSearchEntries();
+    return settingSearchEntries;
+  },
+  getLabels: () => ({
+    all: getUIText("setting_search_all", "All settings"),
+    placeholder: getUIText("setting_search_placeholder", "Search name, description, group"),
+    profilePlaceholder: getUIText("setting_profile_search_placeholder", "Search in this profile"),
+    empty: getUIText("setting_search_empty", "No matching settings found."),
+    sourceCarrot: getUIText("setting_search_source_carrot", "CarrotPilot"),
+    sourceProfile: getUIText("setting_search_source_profile", "Profile"),
+    count: getUIText("setting_inline_search_count", "Showing {shown} of {total}"),
+  }),
+  getProfileName: (profileId) => getSettingProfileById(profileId)?.name || "",
+  escape: escapeHtml,
+  highlight: highlightSettingSearchText,
+  onSelect: selectSettingSearchEntry,
+  onRequestClose: () => closeSettingSearchPanel({ syncHistory: true }),
+  onOpenChange: () => syncSettingSearchFabState(),
+  // The panel keeps `hidden` until its close fade finishes; re-sync the modal
+  // body lock then, like the shared dialog's finalize step.
+  onHidden: () => syncModalBodyLock(),
+});
+settingSearchPanelView.bind();
 
 function clearSettingItemFocus() {
   if (settingFocusClearTimer) {

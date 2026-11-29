@@ -1176,10 +1176,10 @@
     {
       "path": "openpilot/selfdrive/carrot/web/js/pages/setting.js",
       "before_sha256": "2a8894aab204956667daf36200f3cbf9a4c60271e368baee80da36d2a8403a50",
-      "after_sha256": "074f8336c3523c69f9d83d80adf2b59c3d4adddfe9781a169093375b7e17f3e2",
+      "after_sha256": "4fccb6e0cb86de72a1aba1be2a0e6d0f291575e4721991e0a24035e315814237",
       "kind": "hunks",
       "asset": "fms_preservation/2af9db477b1279481663.patch",
-      "asset_sha256": "fe069d99fe04b454eee66bc38847720781b01f19c22c309b270d99ee1a363e7f"
+      "asset_sha256": "cb3a443ea4cb8c37611cb9fcc81e29c64bd77b1f92dc6e1d4026c8e907bf360b"
     },
     {
       "path": "openpilot/selfdrive/carrot/web/js/realtime/app_realtime.js",
@@ -1440,6 +1440,12 @@
       ]
     },
     {
+      "path": "openpilot/selfdrive/carrot/web/tests/local_voice.test.mjs",
+      "before_sha256": "ec9da9f6cae28787aa176235b9e8be4c26502841b7ab803fac7c6b57f827af54",
+      "after_sha256": null,
+      "kind": "delete"
+    },
+    {
       "path": "openpilot/selfdrive/carrot/web/tests/paddle_mode.test.mjs",
       "before_sha256": null,
       "after_sha256": "69663230b2d37b667f64c47a1622cb8411b72e8d6ec5ecca73e85085d37e5d62",
@@ -1490,6 +1496,20 @@
           "reason": "Explicit personal behavior or its aligned tests/docs; detailed owner evidence and current integration contract define boundaries"
         }
       ]
+    },
+    {
+      "path": "openpilot/selfdrive/carrot/web/tests/settings_search_entry_points.test.mjs",
+      "before_sha256": "dc6d2e7f679b904ed60fc08f7112bc2cd9ee756a27a1fa4a2a49dc0ceb121c81",
+      "kind": "hunks",
+      "asset": "fms_preservation/b39c5e592e88281ee595.patch",
+      "after_sha256": "22e3a1c0cfd1b9e1ab8306a6f0c82b96ec78196dae195643890583884a67012e",
+      "asset_sha256": "5d427e4b255a1f330e2ff44c70770238592d8fcdf5a81ada86726996e1a44e31"
+    },
+    {
+      "path": "openpilot/selfdrive/carrot/web/tests/spoken_setting.test.mjs",
+      "before_sha256": "f1dfd235074f79a0c5d9570b61fef54565558c7e8512a1fdd160f3a412b4e650",
+      "after_sha256": null,
+      "kind": "delete"
     },
     {
       "path": "openpilot/selfdrive/carrot/web/tests/vision_hud_availability.test.mjs",
