@@ -116,6 +116,8 @@ KAIGEN_GOTHIC_KR_BOLD_FONT_PATH = OPENPILOT_FONT_DIR / "KaiGenGothicKR-Bold.ttf"
 JETBRAINS_MONO_FONT_PATH = OPENPILOT_FONT_DIR / "JetBrainsMono-Medium.ttf"
 VEHICLE_MODEL_PATH = CLUSTER_DIR / "assets" / "models" / "cybertruck" / "cybertruck_cluster.obj"
 PARK_VEHICLE_MODEL_PATH = CLUSTER_DIR / "assets" / "models" / "ev6" / "ev6_cluster.obj"
+SORENTO_PARK_IMAGE_PATH = CLUSTER_DIR / "assets" / "images" / "sorento_park_p.png"
+SORENTO_REVERSE_IMAGE_PATH = CLUSTER_DIR / "assets" / "images" / "sorento_reverse_r_top.png"
 OTHER_VEHICLE_MODELS_DIR = CLUSTER_DIR / "assets" / "models" / "others"
 OTHER_VEHICLE_MODEL_PATH = CLUSTER_DIR / "assets" / "models" / "generic" / "generic_car_cluster.obj"
 TPMS_CAR_ICON_PATH = CLUSTER_DIR / "assets" / "images" / "tpms_toy_car.png"
@@ -1942,6 +1944,10 @@ class ClusterUiRenderer:
         if not self._ev6_park_screen_active(state):
             return
         model, key = self._ego_model(ego_model_name(state.car_fingerprint))
+        model_key = key
+        sorento_image = ego_model_name(state.car_fingerprint) == "sorento" and SORENTO_PARK_IMAGE_PATH.is_file()
+        if sorento_image:
+            key = "sorento"
         if model is None or key == self._park_model_key:
             return
         now = time.monotonic()
@@ -1962,7 +1968,7 @@ class ClusterUiRenderer:
             for shader, loc in self._vehicle_shaders:
                 if loc >= 0:
                     rl.set_shader_value(shader, loc, view, rl.ShaderUniformDataType.SHADER_UNIFORM_VEC3)
-            scale = ((EV6_EGO_WIDTH_M, EV6_EGO_LENGTH_M, EV6_EGO_HEIGHT_M) if key == "ev6"
+            scale = ((EV6_EGO_WIDTH_M, EV6_EGO_LENGTH_M, EV6_EGO_HEIGHT_M) if model_key == "ev6"
                      else (1.82, 4.35, 1.35))
             target = rl.load_render_texture(800, 480)
             rl.begin_texture_mode(target)
@@ -1980,6 +1986,10 @@ class ClusterUiRenderer:
                 rl.end_texture_mode()
             image = rl.load_image_from_texture(target.texture)
             rl.image_flip_vertical(image)
+            if sorento_image:
+                rl.unload_image(image)
+                image = None
+                image = rl.load_image(str(SORENTO_PARK_IMAGE_PATH))
             if not self._crop_car_image(image):
                 return
             texture = rl.load_texture_from_image(image)
@@ -2289,7 +2299,8 @@ class ClusterUiRenderer:
         if not self._ev6_reverse_screen_active(state):
             return
         model, name = self._ego_model(ego_model_name(state.car_fingerprint))
-        key = (name, self.width, self.height)
+        sorento_image = ego_model_name(state.car_fingerprint) == "sorento" and SORENTO_REVERSE_IMAGE_PATH.is_file()
+        key = ("sorento" if sorento_image else name, self.width, self.height)
         if model is None or self._ev6_reverse_sprite_key == key:
             return
         if self._ev6_reverse_sprite:
@@ -2323,7 +2334,17 @@ class ClusterUiRenderer:
             x0, y0 = int(cols[0]), int(rows[0])
             crop_w, crop_h = int(cols[-1]) - x0 + 1, int(rows[-1]) - y0 + 1
             rl.image_crop(image, rl.Rectangle(x0, y0, crop_w, crop_h))
-            if name == "ev6" and os.path.isfile(EV6_REVERSE_CAR_IMAGE):
+            if sorento_image:
+                rl.unload_image(image)
+                image = None
+                image = rl.load_image(str(SORENTO_REVERSE_IMAGE_PATH))
+                if not self._crop_car_image(image):
+                    return
+                # Keep the existing longitudinal footprint and guide alignment without stretching the top view.
+                height = crop_w * image.height / image.width
+                y0 += (crop_h - height) / 2
+                crop_h = height
+            elif name == "ev6" and os.path.isfile(EV6_REVERSE_CAR_IMAGE):
                 rl.unload_image(image)
                 image = None
                 image = rl.load_image(EV6_REVERSE_CAR_IMAGE)

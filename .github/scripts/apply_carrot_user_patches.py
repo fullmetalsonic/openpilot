@@ -121,7 +121,9 @@ def apply_integration(root: Path = ROOT, manifest_path: Path = MANIFEST) -> dict
         break
       if parent.exists() and not parent.is_dir():
         raise RuntimeError(f"Source parent is not a directory: {name}")
-    current = normalized(destination.read_bytes()) if destination.is_file() else None
+    current = destination.read_bytes() if destination.is_file() else None
+    if current is not None and not operation.get("binary", False):
+      current = normalized(current)
     current_hash = digest(current)
     asset_data = None
     if operation.get("asset"):

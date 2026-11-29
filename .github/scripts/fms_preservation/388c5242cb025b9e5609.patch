@@ -1,0 +1,89 @@
+--- a/openpilot/selfdrive/carrot/tests/test_cluster_ev6_hud.py
++++ b/openpilot/selfdrive/carrot/tests/test_cluster_ev6_hud.py
+@@ -38,6 +38,7 @@
+ 
+ @pytest.mark.parametrize("fingerprint,name", list(EGO_MODEL_FINGERPRINTS.items()) + [
+   ("KIA_EV6", "ev6"), ("KIA_EV6_PE", "ev6"), ("HYUNDAI_IONIQ_6", "ev6"), ("", "ev6"), ("unknown", "ev6"),
++  ("KIA_SORENTO", "ev6"),
+ ])
+ def test_park_identity_does_not_replace_the_driving_ego(fingerprint, name):
+   parser = RouteLogParser(recompute_cutins=False)
+@@ -261,7 +262,12 @@
+   assert renderer._park_model_texture is None and renderer._park_model_key is None
+ 
+ 
+-def test_park_preview_switches_to_fallback_without_a_retry_delay(monkeypatch, tmp_path):
++@pytest.mark.parametrize("fingerprint,model_key", [
++  ("HYUNDAI_IONIQ_5", "ioniq5"),
++  ("KIA_SORENTO_4TH_GEN", "sorento"),
++  ("KIA_SORENTO_HEV_4TH_GEN", "sorento"),
++])
++def test_park_preview_switches_to_fallback_without_a_retry_delay(monkeypatch, tmp_path, fingerprint, model_key):
+   renderer = ClusterUiRenderer()
+   renderer._park_vehicle_model = object()
+   renderer._other_vehicle_models = [object()]
+@@ -270,20 +276,63 @@
+   target = SimpleNamespace(texture="target")
+   freed = []
+   uploads = iter(["ioniq5-texture", "ev6-texture"])
++  image_paths = []
+   monkeypatch.setattr(renderer_module, "EV6_PARK_SCREEN_OFF_FLAG", str(tmp_path / "off"))
+   monkeypatch.setattr(renderer_module.time, "monotonic", lambda: 100.0)
+   monkeypatch.setattr(renderer, "_crop_car_image", lambda _: True)
+   monkeypatch.setattr(rl, "load_render_texture", lambda *_: target)
+   monkeypatch.setattr(rl, "load_image_from_texture", lambda _: object())
++  monkeypatch.setattr(rl, "load_image", lambda path: image_paths.append(path) or object())
+   monkeypatch.setattr(rl, "load_texture_from_image", lambda _: next(uploads))
+   monkeypatch.setattr(rl, "unload_texture", lambda t: freed.append(t))
+   for name in ("begin_texture_mode", "end_texture_mode", "begin_mode_3d", "end_mode_3d", "clear_background",
+                "rl_disable_backface_culling", "rl_enable_backface_culling", "draw_model_ex", "image_flip_vertical",
+                "gen_texture_mipmaps", "set_texture_filter", "unload_image", "unload_render_texture"):
+     monkeypatch.setattr(rl, name, lambda *_: None)
+-  state = replace(standby_state(), onroad=True, gear_text="P", car_fingerprint="HYUNDAI_IONIQ_5")
++  state = replace(standby_state(), onroad=True, gear_text="P", car_fingerprint=fingerprint)
+   renderer._prepare_park_model_texture(state)
++  renderer._prepare_park_model_texture(state)
++  assert renderer._park_model_key == model_key
++  assert image_paths == ([str(renderer_module.SORENTO_PARK_IMAGE_PATH)] if model_key == "sorento" else [])
+   renderer._prepare_park_model_texture(replace(state, car_fingerprint="unknown"))
+   assert freed == ["ioniq5-texture"]
+   assert renderer._park_model_texture == "ev6-texture"
+   assert renderer._park_model_key == "ev6"
++
++
++@pytest.mark.parametrize("fingerprint,sorento", [
++  ("KIA_SORENTO_4TH_GEN", True),
++  ("KIA_SORENTO_HEV_4TH_GEN", True),
++  ("KIA_SORENTO", False),
++  ("KIA_EV6", False),
++])
++def test_reverse_uses_sorento_top_view_only_for_matching_car_and_preserves_aspect(monkeypatch, tmp_path, fingerprint, sorento):
++  renderer = ClusterUiRenderer()
++  renderer._park_vehicle_model = object()
++  rl = renderer_module.rl
++  image = SimpleNamespace(width=2, height=1, data=rl.ffi.new("unsigned char[]", [255] * 8))
++  replacement = SimpleNamespace(width=400, height=100)
++  paths = []
++  freed = []
++  monkeypatch.setattr(renderer_module, "EV6_REVERSE_CAR_IMAGE", str(tmp_path / "absent.png"))
++  monkeypatch.setattr(renderer, "_ev6_draw_reverse_car_model", lambda *_: None)
++  monkeypatch.setattr(renderer, "_crop_car_image", lambda _: True)
++  monkeypatch.setattr(rl, "load_render_texture", lambda *_: SimpleNamespace(texture="target"))
++  monkeypatch.setattr(rl, "load_image_from_texture", lambda _: image)
++  monkeypatch.setattr(rl, "load_image", lambda path: paths.append(path) or replacement)
++  monkeypatch.setattr(rl, "load_texture_from_image", lambda _: "sprite")
++  monkeypatch.setattr(rl, "unload_image", lambda value: freed.append(value))
++  for name in ("begin_texture_mode", "end_texture_mode", "begin_mode_3d", "end_mode_3d", "clear_background",
++               "image_flip_vertical", "image_format", "image_crop", "gen_texture_mipmaps", "set_texture_filter",
++               "unload_render_texture"):
++    monkeypatch.setattr(rl, name, lambda *_: None)
++  state = replace(standby_state(), onroad=True, gear_text="R", car_fingerprint=fingerprint)
++  renderer._ev6_prepare_reverse_sprite(state)
++  renderer._ev6_prepare_reverse_sprite(state)
++  assert paths == ([str(renderer_module.SORENTO_REVERSE_IMAGE_PATH)] if sorento else [])
++  assert renderer._ev6_reverse_sprite_key[0] == ("sorento" if sorento else "ev6")
++  texture, (x, y, width, height) = renderer._ev6_reverse_sprite
++  assert texture == "sprite" and x == 0 and width == 1
++  assert width / height == (4 if sorento else 2)
++  assert y + height / 2 == pytest.approx(0.25)
++  assert freed == ([image, replacement] if sorento else [image])

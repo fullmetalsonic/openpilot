@@ -65,6 +65,13 @@ The device files `/data/ev6_park_screen_off` and `/data/ev6_reverse_screen_off`
 disable the respective screen. `/data/ev6_weather_off` disables the imported
 parking-weather fetcher; previews disable network fetching.
 
+The selected fourth-generation Sorento or Sorento HEV uses the bundled
+`assets/images/sorento_park_p.png` on P and `sorento_reverse_r_top.png` on R.
+The R image includes the user's panoramic sunroof, keeps its aspect ratio and
+uses the existing longitudinal display footprint. The original display-only
+reverse guide remains an EV6 reference. Missing Sorento images retain the
+existing model fallback. Source and generation notes accompany the images.
+
 Linux validation and pre-rendering (from the repository root):
 
 ```bash

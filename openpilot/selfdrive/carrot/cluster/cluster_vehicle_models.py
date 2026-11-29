@@ -11,6 +11,8 @@ EGO_MODEL_FINGERPRINTS = {
     "KIA_CARNIVAL_4TH_GEN": "carnival",
     "KIA_EV9": "ev9",
     "KIA_SPORTAGE_5TH_GEN": "sportage",
+    "KIA_SORENTO_4TH_GEN": "sorento",
+    "KIA_SORENTO_HEV_4TH_GEN": "sorento",
 }
 
 

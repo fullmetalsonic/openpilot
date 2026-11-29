@@ -675,6 +675,56 @@
       "asset_sha256": "8d0af0ed9ffc6b7bc1bb55a23b4c4948932b7c821240a43538c1e3f3d93cf5a5"
     },
     {
+      "path": "openpilot/selfdrive/carrot/cluster/README.md",
+      "before_sha256": "f4b2e2d522539423c5cc028cc9b3eaa2ffa58cee38d7ac58e43abb5a889f758b",
+      "after_sha256": "40c64ce99133a986f8c099570fb45f9e94e6a2182c43ea13ecb88460d3a7390c",
+      "kind": "hunks",
+      "asset": "fms_preservation/e3e4dd1457f256d90002.patch",
+      "asset_sha256": "61ada3d485d4d6357f0e30a9b9dc134afb5cb1fc3d5193e473a62673b426e7f7"
+    },
+    {
+      "path": "openpilot/selfdrive/carrot/cluster/assets/images/sorento_park_p.png",
+      "before_sha256": null,
+      "after_sha256": "aa74de19f2a53a9139f3aa579d272536bd3110ecf234b24d56aea28380a35c0c",
+      "kind": "blob",
+      "asset": "fms_preservation/0c02a7691a9207d8ed3a.png",
+      "asset_sha256": "aa74de19f2a53a9139f3aa579d272536bd3110ecf234b24d56aea28380a35c0c",
+      "binary": true
+    },
+    {
+      "path": "openpilot/selfdrive/carrot/cluster/assets/images/sorento_reverse_r_top.png",
+      "before_sha256": null,
+      "after_sha256": "8ed9db9ac2394dfd7dfb9b3cacde0401f14f997c0351ee4a65f8ba8053fba56d",
+      "kind": "blob",
+      "asset": "fms_preservation/21c38648eddc16d1be7f.png",
+      "asset_sha256": "8ed9db9ac2394dfd7dfb9b3cacde0401f14f997c0351ee4a65f8ba8053fba56d",
+      "binary": true
+    },
+    {
+      "path": "openpilot/selfdrive/carrot/cluster/assets/images/sorento_sources.md",
+      "before_sha256": null,
+      "after_sha256": "e396da76dcad15c6071c3ff8982dad7e92a3bb651d5cdee846e2bb7fc7167532",
+      "kind": "blob",
+      "asset": "fms_preservation/229eda6ad6e8f297f856.blob",
+      "asset_sha256": "e396da76dcad15c6071c3ff8982dad7e92a3bb651d5cdee846e2bb7fc7167532"
+    },
+    {
+      "path": "openpilot/selfdrive/carrot/cluster/cluster_renderer.py",
+      "before_sha256": "ea2332f911642a206efbf2f82716f8a246060b025dd4eebd3c1dcffa15054529",
+      "after_sha256": "a7c20ba84d9c9231cfd0cec9d2a7f08f2eb80c0d0f498a5ec8b68fc6ab31bc4a",
+      "kind": "hunks",
+      "asset": "fms_preservation/13defa206076c3c9ae17.patch",
+      "asset_sha256": "0db253b4e624fdbe4a7ab17df427619bd565fee8bf9b788b3f07ae2fb7684c83"
+    },
+    {
+      "path": "openpilot/selfdrive/carrot/cluster/cluster_vehicle_models.py",
+      "before_sha256": "02a372b1c55f6bf7fdf6d3e221649617387af0fefacab2b206b6e7f47c265944",
+      "after_sha256": "7da1e6d3d26c24124b4ea5455066ae50cb84d95e39e42e57e4c038ac58cd29a0",
+      "kind": "hunks",
+      "asset": "fms_preservation/4c625cce4882293cb9f2.patch",
+      "asset_sha256": "c05c1d1145e7a3303b09abf97390557f70931ecb0838013323eaa57b6de563c1"
+    },
+    {
       "path": "openpilot/selfdrive/carrot/cluster/gbm_cleanup.c",
       "before_sha256": "2470b7c307a57f51c958d64de57ca073ec7bda293b7e8949e92fcfeec5d2a175",
       "after_sha256": "25ce0c2203d6ce346004ac1e1b00a3f6369a095bb0d477d9b47689d0d74401ff",
@@ -686,6 +736,14 @@
           "reason": "Only remove upstream extra EOF blank line for required diff check; all non-EOF bytes and behavior unchanged"
         }
       ]
+    },
+    {
+      "path": "openpilot/selfdrive/carrot/cluster/render_gear_screens.py",
+      "before_sha256": "8d7c493f11ccd2b003e24700614a66f0e2e7442c03747aca8d128a2c67876087",
+      "after_sha256": "86dd7138701f8e421e4e079d8c1493855556dc290c85a45cbbd383d3affd2757",
+      "kind": "hunks",
+      "asset": "fms_preservation/86c97a32d14628cc7240.patch",
+      "asset_sha256": "ca6f30c2b989a0ffd9821554eb18e2065930484ba5ba4beb1c2762b3b256cf8f"
     },
     {
       "path": "openpilot/selfdrive/carrot/paddle_gap.py",
@@ -1013,6 +1071,22 @@
       "kind": "hunks",
       "asset": "fms_preservation/dacde753d630b3108b5f.patch",
       "asset_sha256": "d3f354e759dbe71ae35353ef53c9f3d7a134196bb9cb7e54d897699a3c0fabd3"
+    },
+    {
+      "path": "openpilot/selfdrive/carrot/tests/test_cluster_ev6_hud.py",
+      "before_sha256": "6de5fcb3a6344f8eb240e595b480ea43a078913a3c3d8f993b52488ddf1c7a79",
+      "after_sha256": "1453afd992c4dc58154c33502f46f16cc6e1ba9613c498e4ca50620fa0e38181",
+      "kind": "hunks",
+      "asset": "fms_preservation/388c5242cb025b9e5609.patch",
+      "asset_sha256": "ac5cbdd22849132e9a7a18827d16c2197b393c47350c859989547ae09c9bc8e9"
+    },
+    {
+      "path": "openpilot/selfdrive/carrot/tests/test_fms_integration_binary_assets.py",
+      "before_sha256": null,
+      "after_sha256": "0d56e173a37f68b9c63bde0fcb9ede8b296729db8d5084badf32ee86c68383fc",
+      "kind": "blob",
+      "asset": "fms_preservation/4a97bfc333f26fcdb98f.blob",
+      "asset_sha256": "0d56e173a37f68b9c63bde0fcb9ede8b296729db8d5084badf32ee86c68383fc"
     },
     {
       "path": "openpilot/selfdrive/carrot/tests/test_signal_departure.py",
@@ -2758,6 +2832,7 @@
     "MQ4 HEV BLE B1 HOLD reuses native FMS BlinkerHold driver intervention latch; physical taps and upstream turn/steering FSM unchanged. BLE latest-state 20Hz timing is not native100Hz physical proof."
   ],
   "retained_wip_features": [
-    "MQ4 HEV laneless curve centering and LanelessCurveCenteringPct in WebCarrot"
+    "MQ4 HEV laneless curve centering and LanelessCurveCenteringPct in WebCarrot",
+    "Selected fourth-generation Sorento P/R bundled images with panoramic-sunroof top view"
   ]
 }
