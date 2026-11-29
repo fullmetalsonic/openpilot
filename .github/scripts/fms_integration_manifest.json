@@ -511,10 +511,10 @@
     {
       "path": "openpilot/selfdrive/car/cruise.py",
       "before_sha256": "08b14a03e22ba1a16b59497ab041e4ff7e0778c081c618fec99e78407860b07f",
-      "after_sha256": "1b829782e6fe7021c5cd7c97b26d8e1f82442eda99d1b1da34d0b41833014902",
+      "after_sha256": "1cf8615ee5832b6ba94b86fa30d7c33c7dad0fbfab7bcd6a13ebbca5ab3bebeb",
       "kind": "hunks",
       "asset": "fms_preservation/89c058b9a146c09f4f30.patch",
-      "asset_sha256": "7860cfcecfbcf364c7c7d4039b7ee22f1c46734bf8be8b70c9d3e756fe7510ec"
+      "asset_sha256": "b665ea095c64f8ce410ae758944a882a45664da3c9b65bd9f08c2e8d8f7d8eb6"
     },
     {
       "path": "openpilot/selfdrive/car/paddle_context.py",
@@ -541,10 +541,10 @@
     {
       "path": "openpilot/selfdrive/car/tests/test_camera_scc_steering_intent.py",
       "before_sha256": "5767a22778eb3be47af1a0bf665ddd3c5bedea88e73c0a729bbffe450f17e382",
-      "after_sha256": "c6e8d7b537e12e7bd3c44c7d91a1b8d602804a8adb418fa6258db958b2c7f3df",
+      "after_sha256": "864fee93854f97c757940a944cbddab17166e7c26cf6a9a160ecd9088af10b64",
       "kind": "hunks",
       "asset": "fms_preservation/c6f38ffc42419fcaa863.patch",
-      "asset_sha256": "513d7d60b2defbe29f5982423864eb272182313d10b59310f2326134f4a49e9b",
+      "asset_sha256": "f3aa295268fe43fc818c3c2dfe450f91f2c2e708dd903d29b49386cfc956457b",
       "contract_exceptions": [
         {
           "reason": "Aligned upstream4b driver SCC MAIN intent regression with FMS raw input and CANCEL protections",

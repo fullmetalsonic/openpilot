@@ -12,13 +12,13 @@ from opendbc.car.hyundai.values import Buttons, HyundaiFlags
 
 @pytest.fixture
 def setup_driver(monkeypatch):
-  def setup(auto_engage=0):
+  def setup(auto_engage=0, auto_cruise=0):
     class Settings:
       def __init__(self, *args):
         pass
 
       def get_int(self, key):
-        return {"AutoEngage": auto_engage, "CruiseButtonLongDelay": 40,
+        return {"AutoEngage": auto_engage, "AutoCruiseControl": auto_cruise, "CruiseButtonLongDelay": 40,
                 "CruiseSpeedUnit": 10, "CruiseSpeedUnitBasic": 1, "CancelButtonMode": 1}.get(key, 0)
 
       def get_float(self, key):
@@ -54,6 +54,28 @@ def setup_driver(monkeypatch):
 
     return state, helper, tick
   return setup
+
+
+@pytest.mark.parametrize("frame", (50, 51))
+@pytest.mark.parametrize("command, off_request", ((None, 0), ("paddleDecel", -2), ("cancel", -3)))
+def test_stock_cruise_handover_yields_to_same_frame_bluetooth_off(setup_driver, frame, command, off_request):
+  state, helper, tick = setup_driver(auto_cruise=1)
+  tick(False)
+  state.stock_adopt_pending, state.stock_adopt_frames = True, 0
+  state.MainMode_ACC, state.ACCMode = True, 1
+  state._update_stock_adopt(True, 87 / 3.6)
+  helper.stock_adopt_kph = state.stock_adopt_kph
+  helper.frame = frame - 1
+  helper.bluetooth_commands = SimpleNamespace(read=lambda allowed, **kwargs: command if allowed else None)
+
+  tick(True)
+
+  assert helper._activate_cruise == (off_request or int(frame == 50))
+  assert helper.v_cruise_kph == pytest.approx(72 if off_request else 87)
+  assert helper._cruise_ready == (command == "paddleDecel")
+  if off_request:
+    state._update_stock_adopt(True, 87 / 3.6, off_requested=helper._activate_cruise < 0)
+    assert not state.stock_adopt_pending and state.stock_adopt_kph == 0.0
 
 
 @pytest.mark.parametrize("auto_engage", (0, 1, 2))
@@ -123,6 +145,7 @@ def sorento_chain(setup_driver):
 
   from opendbc.can import CANPacker
   from opendbc.car import Bus, create_button_events, structs
+  from opendbc.car.common.conversions import Conversions as CV
   from opendbc.car.hyundai.carstate import BUTTONS_DICT, READY_COUNT_OK
   from opendbc.car.hyundai.values import CAR
   from openpilot.selfdrive.car.tests.test_paddle_gap import MemoryParams
@@ -174,7 +197,8 @@ def sorento_chain(setup_driver):
       cp_cam._add_message(name, 50)
     state.__dict__.update(main_buttons=deque([0], maxlen=8), cruise_buttons=deque([0], maxlen=8),
       cruise_buttons_alt2=None, cruise_btns_msg_canfd=message, gear_msg_canfd="GEAR", controls_ready_count=READY_COUNT_OK,
-      paddle_button_prev=0, speedcam_accel_swallow=False, speedcam_decel_hold=False, section_average=SimpleNamespace(unlocked=False),
+      paddle_button_prev=0, paddle_hold_frames=0, stock_adopt_pending=False,
+      speedcam_accel_swallow=False, speedcam_decel_hold=False, section_average=SimpleNamespace(unlocked=False),
       canfdSccHoldActive=False, out=cs)
     params = MemoryParams(current=1)
     params.values.update(PaddleMode=4, AutoCruiseControl=1, SoftHoldOnCancel=True, CancelButtonMode=1,
@@ -213,7 +237,7 @@ def sorento_chain(setup_driver):
       for parser in (cp, cp_cam):
         parser.update([1_000_000_000 + frame * 10_000_000, frames])
       exec(receive, {"self": state, "cp": cp, "cp_cam": cp_cam, "ret": cs,
-                     "HyundaiFlags": HyundaiFlags, "READY_COUNT_OK": READY_COUNT_OK,
+                     "HyundaiFlags": HyundaiFlags, "Buttons": Buttons, "speed_factor": CV.KPH_TO_MS, "READY_COUNT_OK": READY_COUNT_OK,
                      "BUTTONS_DICT": BUTTONS_DICT, "ButtonType": structs.CarState.ButtonEvent.Type,
                      "create_button_events": create_button_events, "speedcam_decel_long_press": False})
       helper.update_v_cruise(cs, sm, True, paddle_cancel_seen=state.paddle_input.cancel_seen)

@@ -916,6 +916,9 @@ class VCruiseCarrot:
     # Interlocks and the cancel latch in _cruise_control still apply (the latch starts False after a restart, so it
     # only blocks a cancel the driver gave since). Re-request every 0.5 s: engage needs a rising edge, and an early one
     # can fall on a no-entry frame (e.g. still initializing). carstate ends the wait on any cancel / off request.
+    # Preserve an off request made this frame before carstate can observe it.
+    if self._activate_cruise < 0:
+      return v_cruise_kph
     if self.stock_adopt_kph <= 0 or CC.enabled or self._soft_hold_active > 0 or self._brake_pressed_count > 0:
       return v_cruise_kph
     if self.frame % 50 == 0:
