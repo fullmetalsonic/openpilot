@@ -371,6 +371,7 @@ def test_public_update_checks_control_freshness_and_current_batch_cancel(mode4, 
   helper._prepare_brake_gas = lambda *args: None
   helper.frame = 0
   helper.v_cruise_kph = helper.v_cruise_cluster_kph = 80
+  helper.stock_adopt_kph = 0.
   helper._cruise_speed_max = 160
   helper.cruise_state_available_last = True
   helper.CP.pcmCruise = False
@@ -419,7 +420,7 @@ def test_raw_can_to_gap_planner_and_scc_output(mode4, message, side):
   packer = CANPacker("hyundai_canfd_generated")
   parser = CANParser("hyundai_canfd_generated", [(message, 50)], 0)
   state = CarState.__new__(CarState)
-  state.__dict__.update(paddle_button_prev=0, cruise_btns_msg_canfd=message, gear_msg_canfd=message,
+  state.__dict__.update(paddle_button_prev=0, paddle_hold_frames=0, cruise_btns_msg_canfd=message, gear_msg_canfd=message,
                        cruise_buttons=[0], main_buttons=[0], speedcam_accel_swallow=False,
                        speedcam_decel_hold=False, section_average=NS(unlocked=False))
   state._update_paddle_input = CarState._update_paddle_input.__get__(state)

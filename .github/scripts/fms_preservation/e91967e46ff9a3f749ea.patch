@@ -1,6 +1,14 @@
 --- a/openpilot/selfdrive/carrot/web/generated/asset-manifest.json
 +++ b/openpilot/selfdrive/carrot/web/generated/asset-manifest.json
-@@ -41,7 +41,7 @@
+@@ -34,14 +34,14 @@
+       "kind": "bundle",
+       "source": "src/entries/tools.js",
+       "path": "js/generated/tools.js",
+-      "hash": "ecb01df95514fd2a201714aec343c4d9d9e65efa46962a69e78f845856e92297"
++      "hash": "62c023c6a0bf910360045812c07c1536a5e787a43b4c32ee06410462ca5e2fcf"
+     },
+     {
+       "id": "logs.runtime",
        "kind": "bundle",
        "source": "src/entries/logs.js",
        "path": "js/generated/logs.js",

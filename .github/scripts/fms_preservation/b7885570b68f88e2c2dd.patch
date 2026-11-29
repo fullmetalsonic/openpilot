@@ -1,0 +1,8 @@
+--- a/openpilot/selfdrive/modeld/tests/test_cheddar_model.py
++++ b/openpilot/selfdrive/modeld/tests/test_cheddar_model.py
+@@ -152,5 +152,3 @@
+   source = np.arange(total, dtype=np.uint8)
+   client.copy_camera_frame(destination, SimpleNamespace(data=source, stride=stride, uv_offset=stride * yh), 6, 4)
+   np.testing.assert_array_equal(destination, source[:destination.size])
+-
+-

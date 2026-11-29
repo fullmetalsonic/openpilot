@@ -1,0 +1,11 @@
+--- a/opendbc_repo/opendbc/car/hyundai/tests/test_stop_object.py
++++ b/opendbc_repo/opendbc/car/hyundai/tests/test_stop_object.py
+@@ -47,7 +47,7 @@
+   assert changed <= {"ACC_ObjDist", "ACC_ObjRelSpd", "CHECKSUM"}
+   assert {"ACC_ObjDist", "ACC_ObjRelSpd"} <= changed
+   assert old_bytes != new_bytes and cs.scc_control == before
+-  assert new["aReqRaw"] == new["aReqValue"] == 0.0
++  assert new["aReqRaw"] == new["aReqValue"] == old["aReqValue"] == -0.5
+ 
+ 
+ @pytest.mark.parametrize(

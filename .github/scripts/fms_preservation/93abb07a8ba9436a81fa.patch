@@ -1,11 +1,11 @@
 --- a/tools/jetlink/test_blinker_auto.py
 +++ b/tools/jetlink/test_blinker_auto.py
-@@ -551,3 +551,140 @@
-     assert all(value['direction'] is None for value in leases[8:])
-   assert all(value['direction'] is None for value in leases[80:])
+@@ -565,55 +565,138 @@
    assert all(record['turn_phase'] == 'approach' for record in sent[8:60])
-+
-+
+ 
+ 
+-@pytest.mark.parametrize('fault', ['busy', 'stale', 'restart'])
+-def test_voice_hold_never_rejoins_same_request(fault):
 +@pytest.mark.parametrize("interruption", ["torque", "cancel_then_torque", "invalid", "lat_off"])
 +def test_fms_ble_source_releases_lane_hold_until_a_fresh_stalk(monkeypatch, interruption):
 +  sent, leases = run_fms_ble_source(monkeypatch, interruption=interruption)
@@ -53,7 +53,56 @@
 +                       ble=True, tap_during_block=False):
 +  import json
 +  from contextlib import nullcontext
-+  from types import SimpleNamespace as NS
+   from types import SimpleNamespace as NS
+-  from blink_voice import VoiceLaneSignal
+-  source = VoiceLaneSignal()
+-  cs = NS(leftBlinker=False, rightBlinker=False)
+-  meta = NS(assistantLaneSignalId='', assistantLaneSignalRoute=source.route, laneChangeDirection='left', laneChangeState='preLaneChange')
+-  def select(busy=False):
+-    return source.select(meta, cs, allowed=True, peer_ready=True, hold=None, busy=busy)
+-  assert select() is None
+-  meta.assistantLaneSignalId = 'a'*43
+-  assert select() == ('lane', 'left')
+-  if fault == 'busy':
+-    assert select(busy=True) is None
+-  elif fault == 'stale':
+-    assert source.select(None, cs, allowed=False, peer_ready=False, hold=None, busy=True) is None
+-  else:
+-    source = VoiceLaneSignal()
+-  assert select() is None
+-
+-@pytest.mark.parametrize('direction,bit', [('left',1), ('right',2)])
+-def test_b1_voice_uses_receiver_lamps_when_vehicle_port_has_none(direction, bit):
+-  from types import SimpleNamespace as NS
+-  from blink_voice import VoiceLaneSignal
+-  source = VoiceLaneSignal()
+-  cs = NS(leftBlinker=False, rightBlinker=False)
+-  meta = NS(assistantLaneSignalId='', assistantLaneSignalRoute=source.route, laneChangeDirection=direction, laneChangeState='preLaneChange')
+-  def select():
+-    return source.select(meta, cs, allowed=True, peer_ready=True, hold=None, busy=False)
+-  assert not select()
+-  meta.assistantLaneSignalId = 'a'*43
+-  assert select() == ('lane',direction)
+-  hold = {'id':'hold:1','source':'lane','direction':direction}
+-  assert source.bind(hold)
+-  for lamps in (0,1,2,3):
+-    assert source.confirmed(hold, hold['id'], {'accepted_id':hold['id'],'lamps':lamps}, cs) == (lamps == bit)
+-  assert not source.confirmed(hold, None, {'accepted_id':None,'lamps':bit}, cs)
+-  setattr(cs, ('right' if direction=='left' else 'left')+'Blinker', True)
+-  assert not source.confirmed(hold, hold['id'], {'accepted_id':hold['id'],'lamps':bit}, cs)
+-
+-
+-@pytest.mark.parametrize('fault', ['passive', 'longitudinal', 'contract', 'protocol', None])
+-def test_hold_capability_is_protocol_based(fault):
+-  from types import SimpleNamespace as NS
+-  from openpilot.selfdrive.carrot.bluetooth.physical import native_hold_supported, lease_value
+-  cp = NS(brand='other' if fault == 'protocol' else 'hyundai', passive=fault == 'passive',
+-          openpilotLongitudinalControl=fault != 'longitudinal', extFlags=0 if fault == 'contract' else 1 << 19,
+-          carFingerprint='ANY_MATCHING_CAR')
+-  assert native_hold_supported(cp) == (fault is None)
+-  record = dict(stamp=10., mode=1, fingerprint=cp.carFingerprint, direction='right', override=True)
+-  assert lease_value(record, 10.1, cp.carFingerprint) == 3
+-  assert lease_value(record, 10.1, 'PREVIOUS_CAR') == 0
 +  from test_blinker import Vehicle
 +  # Load the production guard before the source fixture replaces messaging imports.
 +  import importlib

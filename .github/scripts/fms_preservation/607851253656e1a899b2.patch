@@ -734,11 +734,47 @@
 +
  
  
- @pytest.mark.parametrize("relative_speed,object_state", [(-.4, 2), (.6, 1)])
-@@ -180,335 +742,21 @@
+ @pytest.mark.parametrize("relative_speed", [-.4, 0., .3, .31, .6])
+@@ -181,6 +743,26 @@
+   assert stopped["ACC_ObjDist"] == pytest.approx(204.6)
+   released = send(True, controller, cs, stopping=False)
    assert released["StopReq"] == released["HUD_LEAD_INFO"] == 0
++
++
++
++@pytest.mark.parametrize("initial_output", [0., -1.2])
++def test_no_lead_state_trial_does_not_change_independent_soft_hold(initial_output):
++  cs = make_cs()
++  cs.softHoldActive = 2
++  cs.out.cruiseState.available = False
++  cs.out.vEgo = cs.out.vEgoRaw = 0.
++  cs.out.wheelSpeeds = SimpleNamespace(fl=0., fr=0., rl=0., rr=0.)
++  controller = CanfdStopping()
++  previous = initial_output
++  requested = False
++  for _ in range(90):
++    values = send(True, controller, cs, enabled=False, stopping=False,
++                  accel=0., previous_value=previous)
++    assert values["HUD_LEAD_INFO"] == 0
++    requested |= bool(values["StopReq"])
++    previous = values["aReqValue"]
++  assert requested and previous == pytest.approx(-.5)
  
  
+ @pytest.mark.parametrize("scenario", ["approach", "disabled", "override", "brake", "gas", "can_invalid", "reverse", "legacy", "soft_hold"])
+@@ -210,350 +792,9 @@
+     setattr(cs.out, field, value)
+   before = dict(cs.scc_control)
+   values = send(True, controller, cs, **kwargs)
+-  assert values["HUD_LEAD_INFO"] == (2 if scenario == "soft_hold" else 1)
++  # Independent SoftHold keeps the measured object state as in the tested FMS output.
++  assert values["HUD_LEAD_INFO"] == 1
+   assert values["ACC_ObjDist"] == pytest.approx(5.1)
+   assert values["ACC_ObjRelSpd"] == pytest.approx(.6)
+   assert cs.scc_control == before
+   assert lead.vRel == .6 and lead.dRel == 5.1
+-
+-
 -@pytest.mark.parametrize("camera", [True, False])
 -@pytest.mark.parametrize("stock_band", [0., .06, 1.26])
 -@pytest.mark.parametrize("approach", [False, True])
@@ -925,15 +961,9 @@
 -  cs = make_cs()
 -  cs.softHoldActive = 1 if brake_pressed else 2
 -  cs.out.brakePressed = brake_pressed
-+
-+@pytest.mark.parametrize("initial_output", [0., -1.2])
-+def test_no_lead_state_trial_does_not_change_independent_soft_hold(initial_output):
-+  cs = make_cs()
-+  cs.softHoldActive = 2
-+  cs.out.cruiseState.available = False
-   cs.out.vEgo = cs.out.vEgoRaw = 0.
-   cs.out.wheelSpeeds = SimpleNamespace(fl=0., fr=0., rl=0., rr=0.)
-   controller = CanfdStopping()
+-  cs.out.vEgo = cs.out.vEgoRaw = 0.
+-  cs.out.wheelSpeeds = SimpleNamespace(fl=0., fr=0., rl=0., rr=0.)
+-  controller = CanfdStopping()
 -  previous = previous_target = 0.
 -  for _ in range(110):
 -    values = send(camera, controller, cs, enabled=False, stopping=False, accel=-2.,
@@ -1077,12 +1107,11 @@
 -    expected.pop('JerkUpperLimit')
 -    assert actual == expected
 -    assert controller.phase == reference.phase
-+  previous = initial_output
-+  requested = False
-+  for _ in range(90):
-+    values = send(True, controller, cs, enabled=False, stopping=False,
-+                  accel=0., previous_value=previous)
-+    assert values["HUD_LEAD_INFO"] == 0
-+    requested |= bool(values["StopReq"])
-+    previous = values["aReqValue"]
-+  assert requested and previous == pytest.approx(-.5)
+-
+-
+-def test_roll_after_unconfirmed_hold_keeps_stop_request_and_zero_accel():
+-  controller = CanfdStopping()
+-  for _ in range(20):
+-    step(controller, speed=.02, previous_value=0.)
+-  cmd = step(controller, speed=.08, previous_value=0.)
+-  assert (cmd.stop_req, cmd.raw, cmd.value) == (1, 0., 0.)

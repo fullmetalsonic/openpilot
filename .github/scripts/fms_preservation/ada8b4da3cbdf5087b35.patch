@@ -1,6 +1,6 @@
 --- a/openpilot/selfdrive/ui/translations/app_ko.po
 +++ b/openpilot/selfdrive/ui/translations/app_ko.po
-@@ -359,7 +359,7 @@
+@@ -371,7 +371,7 @@
  
  #: openpilot/selfdrive/selfdrived/events.py
  msgid "Distraction Level Too High"
@@ -9,7 +9,7 @@
  
  #: openpilot/selfdrive/selfdrived/events.py
  msgid "Donate logs to Twilsonco to get it added!"
-@@ -1509,13 +1509,7 @@
+@@ -1521,13 +1521,7 @@
  msgid "Park safely before rebooting your device"
  msgstr "안전한 곳에 주차한 뒤 재부팅하세요"
  

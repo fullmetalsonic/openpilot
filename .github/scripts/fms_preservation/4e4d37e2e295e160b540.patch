@@ -1,0 +1,28 @@
+--- a/openpilot/selfdrive/car/tests/test_hyundai_kick.py
++++ b/openpilot/selfdrive/car/tests/test_hyundai_kick.py
+@@ -182,16 +182,6 @@
+     for name in ('boundary_indicator_enabled', 'manual_turn_indicator_enabled', 'model_desire_indicator_enabled', 'model_path_indicator_enabled'):
+       assert getattr(helper, name) == (selected and mode in (1, 2))
+     assert 'CanfdBlinkerKickModelMode' not in reads
+-
+-
+-def test_kick_uses_advertised_common_voice_route():
+-  from openpilot.selfdrive.car.voice_indicator import native_indicator
+-  from opendbc.car.hyundai.values import HyundaiFlags
+-  flags = HyundaiFlags.CANFD | HyundaiFlags.CANFD_HDA2 | HyundaiFlags.ENABLE_BLINKERS
+-  cp = NS(brand='hyundai', passive=False, flags=flags, safetyConfigs=[NS(safetyParam=32768)])
+-  assert native_indicator(cp) is None
+-  cp.safetyConfigs[0].safetyParam = 0
+-  assert native_indicator(cp) == 'SPAS2'
+ 
+ 
+ def test_toggle_and_stale_input_release_ownership(output):
+@@ -527,7 +517,7 @@
+     return car.CarControl.Actuators.new_message().as_reader(), frames
+   stages = ('apply', 'sendcan', 'total')
+   sent = []
+-  card = NS(kick_output=gate, spas_signals=NS(enabled=False), native_voice_indicator=None, initialized_prev=True,
++  card = NS(kick_output=gate, spas_signals=NS(enabled=False), initialized_prev=True,
+             params=gate.params, sm=sm, CI=NS(CC=controller, apply=apply), tesla_signals=NS(configured=False),
+             lateral_startup=NS(update=lambda *args:True), pm=NS(send=lambda *args:sent.append(args)),
+             card_diag_recv_ns=10_000_000_000, card_diag_stage_names=stages,

@@ -1,0 +1,70 @@
+--- a/openpilot/selfdrive/carrot/web/js/pages/setting.js
++++ b/openpilot/selfdrive/carrot/web/js/pages/setting.js
+@@ -1736,67 +1736,6 @@
+   return { status: "found", total, firstKo: spokenTitle(item?.title), firstEn: spokenTitle(item?.etitle) };
+ }
+ 
+-// The paired assistant may navigate only to an actual setting available in this
+-// device's filtered catalog. Never accept URLs, scripts or parameter values.
+-async function openAssistantSetting(name) {
+-  if (!/^[A-Za-z][A-Za-z0-9_]{0,100}$/.test(String(name || ""))) return "unavailable";
+-  showPage("setting", true);
+-  await loadSettings();
+-  if (typeof switchSettingTab === "function") await switchSettingTab("carrot");
+-  const entry = rebuildSettingSearchEntries().find(item => item.name === name && item.source !== "profile");
+-  if (!entry) return "unavailable";
+-  // Entry rendering schedules its initial scroll reset on the next frame.
+-  // Let it finish before placing the assistant's requested row in view.
+-  const afterPaint = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+-  await afterPaint();
+-  if (CURRENT_PAGE !== "setting") return "failed";
+-  await selectSettingSearchEntry(entry);
+-  if (entry.detailParent && CURRENT_SETTING_DETAIL !== entry.detailParent) {
+-    await selectSettingDetail(entry.group, entry.detailParent, true);
+-  }
+-  await afterPaint();
+-  if (CURRENT_PAGE !== "setting") return "failed";
+-  const visible = Array.from(document.querySelectorAll('.setting[data-setting-name]'))
+-    .some(row => row.dataset.settingName === name && row.offsetParent !== null);
+-  return visible && focusSettingItem(name, "instant") ? "opened" : "failed";
+-}
+-
+-// Overlay panel DOM state (visibility, scope, labels, results, debounce) lives
+-// in features/settings/search/panel.js. The page keeps settings/profile
+-// loading, history entries, the FAB state and the modal scroll lock.
+-const settingSearchPanelView = settingSearchRuntime.createPanel({
+-  elements: {
+-    panel: document.getElementById("settingSearchPanel"),
+-    backdrop: document.getElementById("settingSearchBackdrop"),
+-    form: document.getElementById("settingSearchForm"),
+-    input: document.getElementById("settingSearchInput"),
+-    results: document.getElementById("settingSearchResults"),
+-  },
+-  getEntries: () => {
+-    if (!SETTINGS) return [];
+-    if (!settingSearchEntries.length) rebuildSettingSearchEntries();
+-    return settingSearchEntries;
+-  },
+-  getLabels: () => ({
+-    all: getUIText("setting_search_all", "All settings"),
+-    placeholder: getUIText("setting_search_placeholder", "Search name, description, group"),
+-    profilePlaceholder: getUIText("setting_profile_search_placeholder", "Search in this profile"),
+-    empty: getUIText("setting_search_empty", "No matching settings found."),
+-    sourceCarrot: getUIText("setting_search_source_carrot", "CarrotPilot"),
+-    sourceProfile: getUIText("setting_search_source_profile", "Profile"),
+-    count: getUIText("setting_inline_search_count", "Showing {shown} of {total}"),
+-  }),
+-  getProfileName: (profileId) => getSettingProfileById(profileId)?.name || "",
+-  escape: escapeHtml,
+-  highlight: highlightSettingSearchText,
+-  onSelect: selectSettingSearchEntry,
+-  onRequestClose: () => closeSettingSearchPanel({ syncHistory: true }),
+-  onOpenChange: () => syncSettingSearchFabState(),
+-  // The panel keeps `hidden` until its close fade finishes; re-sync the modal
+-  // body lock then, like the shared dialog's finalize step.
+-  onHidden: () => syncModalBodyLock(),
+-});
+-settingSearchPanelView.bind();
+ 
+ function clearSettingItemFocus() {
+   if (settingFocusClearTimer) {
