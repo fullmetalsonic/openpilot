@@ -134,7 +134,7 @@ class Controls:
                not self.sm['lateralPlan'].useLaneLines and self.sm.valid['carState'] and
                CS.gearShifter == car.CarState.GearShifter.drive and not CS.steeringPressed and
                not (CS.leftBlinker or CS.rightBlinker or CC.leftBlinker or CC.rightBlinker) and
-               model.meta.laneChangeState == LaneChangeState.off and model.meta.desire == log.Desire.none)
+               model.meta.laneChangeState == log.LaneChangeState.off and model.meta.desire == log.Desire.none)
     trim = 0.
     if enabled:
       now_ns = time.monotonic_ns()
@@ -216,9 +216,9 @@ class Controls:
 
     actuators = CC.actuators
 
-    if model_v2.meta.laneChangeState != LaneChangeState.off:
-      CC.leftBlinker = model_v2.meta.laneChangeDirection == LaneChangeDirection.left
-      CC.rightBlinker = model_v2.meta.laneChangeDirection == LaneChangeDirection.right
+    if model_v2.meta.laneChangeState != log.LaneChangeState.off:
+      CC.leftBlinker = model_v2.meta.laneChangeDirection == log.LaneChangeDirection.left
+      CC.rightBlinker = model_v2.meta.laneChangeDirection == log.LaneChangeDirection.right
 
     if not CC.latActive:
       self.LaC.reset()

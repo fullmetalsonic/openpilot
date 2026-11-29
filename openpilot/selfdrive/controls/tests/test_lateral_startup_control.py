@@ -33,8 +33,8 @@ def control_fixture():
   names = {'lateral_control_allowed', 'curve_centered_target', 'state_control'}
   nodes = [n for n in tree.body + cls.body if isinstance(n, ast.FunctionDef) and n.name in names]
   ns = {'math': math, 'np': np, 'Number': Number, 'car': car, 'DT_CTRL': DT_CTRL, 'CV': CV,
-        'MIN_LATERAL_CONTROL_SPEED': MIN_LATERAL_CONTROL_SPEED, 'LaneChangeState': log.LaneChangeState,
-        'LaneChangeDirection': log.LaneChangeDirection, 'ACTUATOR_FIELDS': tuple(car.CarControl.Actuators.schema.fields),
+        'MIN_LATERAL_CONTROL_SPEED': MIN_LATERAL_CONTROL_SPEED,
+        'ACTUATOR_FIELDS': tuple(car.CarControl.Actuators.schema.fields),
         'clip_curvature': clip_curvature, 'get_lag_adjusted_curvature': get_lag_adjusted_curvature,
         'resolve_vehicle_model_steer_ratio': resolve_vehicle_model_steer_ratio,
         'lateral_vehicle_parameters': lateral_vehicle_parameters,
@@ -77,6 +77,20 @@ def control_fixture():
   control.curve_centered_target = partial(ns['curve_centered_target'], control)
   control.clock = ns['time']
   return control, lambda: ns['state_control'](control)
+
+
+@pytest.mark.parametrize('state,direction,expected', [
+  ('off', 'none', (False, False)),
+  ('laneChangeStarting', 'left', (True, False)),
+  ('laneChangeStarting', 'right', (False, True)),
+])
+def test_first_control_cycle_returns_lane_change_blinkers(state, direction, expected):
+  control, step = control_fixture()
+  meta = control.sm['modelV2'].meta
+  meta.laneChangeState = state
+  meta.laneChangeDirection = direction
+  cc, _ = step()
+  assert (cc.leftBlinker, cc.rightBlinker) == expected
 
 
 @pytest.mark.parametrize('fault', ['pandaCanFault', 'stockSccFault'])
