@@ -1759,8 +1759,12 @@ diff --git a/docs/branch_catalog.md b/docs/branch_catalog.md
 diff --git a/docs/fms_integration_contract.md b/docs/fms_integration_contract.md
 --- /dev/null
 +++ b/docs/fms_integration_contract.md
-@@ -0,0 +1,262 @@
+@@ -0,0 +1,266 @@
 +# FMS 최신 원본 통합과 개인 기능 계약
++
++## 2026-12-10 원본 083ac63 통합
++
++이전 WIP f42d915 위에 원본 CPU 코어 재배치를 반영했다. 개인 패치와 겹친 selfdrived.py에서는 main의 코어 배정만 6에서 7로 바뀌며 제어 우선순위는 유지한다. 개인 패치 7개, 레인리스 중앙 보정, 쏘렌토 P/R 표시와 자동 깜박이 선택 정책은 이전 WIP와 같다.
 +
 +## 2026-12-09 원본 f8c4265 통합
 +

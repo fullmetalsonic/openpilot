@@ -1,11 +1,11 @@
 {
   "format": 1,
-  "upstream": "f8c42651cb25f17c3fe51276d9cf9d2ad435ebba",
-  "reviewed_through_upstream": "f8c42651cb25f17c3fe51276d9cf9d2ad435ebba",
+  "upstream": "083ac63f0912635449dfa3bc881099e15c502d41",
+  "reviewed_through_upstream": "083ac63f0912635449dfa3bc881099e15c502d41",
   "policy": "Latest pinned upstream is the default; only explicit FMS personal contracts are exceptions. Replaces old fixed0389 selective-adoption and blanket GPS/SPAS/Tesla exclusion policies. No automatic publication or device activation.",
-  "before_fms": "c6c90de4212e4c71d58fc9daab5932320f499d58",
-  "source_start": "Carry the seven FMS contracts, laneless curve centering and Sorento P/R HUD from c6c90de onto f8c4265.",
-  "git_history": "WIP integration on c6c90de with upstream f8c4265.",
+  "before_fms": "f42d91521e0de9cb6842b1e5a1c2f33b4ca3fb1e",
+  "source_start": "Carry the seven FMS contracts, laneless curve centering and Sorento P/R HUD from f42d915 onto 083ac63.",
+  "git_history": "WIP integration on f42d915 with upstream 083ac63.",
   "contracts": [
     "독립 SoftHold/CANFD 정차 호환",
     "패들 모드4 간격/회생 분리",
@@ -78,10 +78,10 @@
     {
       "path": "docs/fms_integration_contract.md",
       "before_sha256": null,
-      "after_sha256": "8166527b470a19fc8a7233ca0943867a4c405c1f2ea9f3598e18c72e6f4fbf45",
+      "after_sha256": "fe5a5093b5cb4d699cd657461064eb8bdbe43e7339046dede97e00f7b83a6246",
       "kind": "blob",
       "asset": "fms_preservation/a24dd8e36e1f59ba0523.blob",
-      "asset_sha256": "8166527b470a19fc8a7233ca0943867a4c405c1f2ea9f3598e18c72e6f4fbf45"
+      "asset_sha256": "fe5a5093b5cb4d699cd657461064eb8bdbe43e7339046dede97e00f7b83a6246"
     },
     {
       "path": "docs/fms_pc_log_transfer.md",
@@ -1099,10 +1099,10 @@
     {
       "path": "openpilot/selfdrive/carrot/tests/test_fms_integration_binary_assets.py",
       "before_sha256": null,
-      "after_sha256": "75d96a2c40fe65d6c5f94e5decb735dfe5f2fc4f5c7f8ba99a157c9ed6b87190",
+      "after_sha256": "6470d7e6e65460e56e1545c39649bcc833e9d3cc3b5a0cf5ef1dd4d9279c018e",
       "kind": "blob",
       "asset": "fms_preservation/4a97bfc333f26fcdb98f.blob",
-      "asset_sha256": "75d96a2c40fe65d6c5f94e5decb735dfe5f2fc4f5c7f8ba99a157c9ed6b87190"
+      "asset_sha256": "6470d7e6e65460e56e1545c39649bcc833e9d3cc3b5a0cf5ef1dd4d9279c018e"
     },
     {
       "path": "openpilot/selfdrive/carrot/tests/test_signal_departure.py",
@@ -2028,8 +2028,8 @@
     },
     {
       "path": "openpilot/selfdrive/selfdrived/selfdrived.py",
-      "before_sha256": "d433c4e9e0e43a95f5f818936157b9d2fae07e4f6e51d1c651639c36d45c3746",
-      "after_sha256": "2b057df88b0882fbc3f871a9ce9a96e0602db8b5c868c2d17de2299d07bfc96a",
+      "before_sha256": "4959686f0d2e33066b03a14ef97c007b4f2fb6ad889444ace4610635a6dbc8da",
+      "after_sha256": "57395b5fbff36a394706f5d351fefa993b54372b3607c670eabb92c4b28f15e5",
       "kind": "hunks",
       "asset": "fms_preservation/40fcca13390a872c9883.patch",
       "asset_sha256": "db8b56f5093b104bcf072dc1780fa565060efbbb5c316e01fa4a0196119df48a"
@@ -2855,9 +2855,9 @@
     "permissions": "User explicitly approved repair and this WIP publication; no stable/DDM/device/schedules update"
   },
   "incremental_followup": {
-    "from_upstream": "befd9965645cd86682f801e350a85a1c74e2d3e9",
-    "to_upstream": "f8c42651cb25f17c3fe51276d9cf9d2ad435ebba",
-    "git_parent": "c6c90de4212e4c71d58fc9daab5932320f499d58"
+    "from_upstream": "f8c42651cb25f17c3fe51276d9cf9d2ad435ebba",
+    "to_upstream": "083ac63f0912635449dfa3bc881099e15c502d41",
+    "git_parent": "f42d91521e0de9cb6842b1e5a1c2f33b4ca3fb1e"
   },
   "upstream_adaptations": [
     "Original4b separates physical driver SCC MAIN request intent from retained ACCMainOn/rx echo. Retire the previous MQ4-only OFF/standby transmission suppression; preserve normal upstream MAIN requests and original lateral intent behavior.",

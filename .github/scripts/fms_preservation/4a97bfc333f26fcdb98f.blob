@@ -19,7 +19,7 @@ def test_binary_image_reconstruction_is_lossless_and_idempotent(tmp_path, image_
   (tmp_path / "image.blob").write_bytes(image)
   manifest = tmp_path / "manifest.json"
   manifest.write_text(json.dumps({
-    "format": 1, "upstream": "f8c42651cb25f17c3fe51276d9cf9d2ad435ebba",
+    "format": 1, "upstream": json.loads((ROOT / ".github/scripts/fms_integration_manifest.json").read_bytes())["upstream"],
     "operations": [{
       "path": relative, "before_sha256": None, "after_sha256": digest,
       "kind": "blob", "asset": "image.blob", "asset_sha256": digest, "binary": True,
