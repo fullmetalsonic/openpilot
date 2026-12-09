@@ -1,8 +1,16 @@
 --- a/openpilot/common/params_keys.h
 +++ b/openpilot/common/params_keys.h
-@@ -400,11 +400,7 @@
-     {"TeslaWakeOnCAN", {PERSISTENT, BOOL, "1"}},
-     {"TeslaAutoTurnSignals", {PERSISTENT, BOOL, "0"}},
+@@ -391,6 +391,7 @@
+ 
+     {"PathOffset", {PERSISTENT, INT, "0"}},
+     {"CameraYawTrimDeg", {PERSISTENT, INT, "0"}},
++    {"LanelessCurveCenteringPct", {PERSISTENT, INT, "0"}},
+ 
+     {"LateralTorqueCustom", {PERSISTENT, INT, "0"}},
+     {"LateralTorqueAccelFactor", {PERSISTENT, INT, "2500"}},
+@@ -416,11 +417,7 @@
+     {"TeslaModelDesireSignals", {PERSISTENT, BOOL, "0"}},
+     {"TeslaModelPathSignals", {PERSISTENT, BOOL, "0"}},
  
 -    {"DisableDM", {PERSISTENT, INT, "0"}},  // retired; read only for one-time streaming migration
 -    {"DriverMonitoringEnabled", {PERSISTENT, BOOL, "1"}},

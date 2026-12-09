@@ -1,6 +1,6 @@
 --- a/opendbc_repo/opendbc/car/hyundai/tests/test_jerk.py
 +++ b/opendbc_repo/opendbc/car/hyundai/tests/test_jerk.py
-@@ -232,7 +232,7 @@
+@@ -251,7 +251,7 @@
  
  
  @pytest.mark.parametrize("camera_scc", [False, True])
@@ -9,7 +9,7 @@
    class FakePacker:
      @staticmethod
      def make_can_msg(name, bus, values):
-@@ -253,16 +253,44 @@
+@@ -272,16 +272,44 @@
      msg, accel_value = create_acc_control_scc2(
        FakePacker(), CAN, False, -0.5, 0.0, False, False, 30.0, hud_control, jerk, CS,
      )

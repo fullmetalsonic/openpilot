@@ -104,7 +104,7 @@ def apply_exact_hunks(source: bytes, patch: bytes, name: str) -> bytes:
 
 def apply_integration(root: Path = ROOT, manifest_path: Path = MANIFEST) -> dict[str, int]:
   manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-  if manifest.get("format") != 1 or manifest.get("upstream") != "00a6815b802f34e483f28a8f35510f80ba1ce949":
+  if manifest.get("format") != 1 or manifest.get("upstream") != "befd9965645cd86682f801e350a85a1c74e2d3e9":
     raise RuntimeError("Unsupported integration manifest/base")
   prepared: list[tuple[Path, bytes | None]] = []
   visited: set[str] = set()
@@ -121,7 +121,9 @@ def apply_integration(root: Path = ROOT, manifest_path: Path = MANIFEST) -> dict
         break
       if parent.exists() and not parent.is_dir():
         raise RuntimeError(f"Source parent is not a directory: {name}")
-    current = normalized(destination.read_bytes()) if destination.is_file() else None
+    current = destination.read_bytes() if destination.is_file() else None
+    if current is not None and not operation.get("binary", False):
+      current = normalized(current)
     current_hash = digest(current)
     asset_data = None
     if operation.get("asset"):

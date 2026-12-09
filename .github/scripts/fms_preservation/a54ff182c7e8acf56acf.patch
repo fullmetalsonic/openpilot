@@ -192,12 +192,11 @@
 +
  # Repository memory
  
- - On 2026-11-05, owner reports ATC indicator-associated warnings while driving,
-@@ -136,1313 +325,6 @@
-   Windows. No live vehicle writes or individual complaint log validation.
+ - 2026-11-27: Review PR588..591 before applying to carrot-wip. Preserve first
+@@ -1164,1313 +1353,6 @@
    GitPull/comma restart. See docs/ev5_cluster_corner_display.md correction.
  
--
+ 
 -- On 2026-11-03, owner requests PR569 Comma Pedal review/integration with emphasis
 -  on unsupported vehicles. Merge head01b8bf5d into currentWip36fbbbae, preserving
 -  CameraSCC MAIN fix. DefaultOFF, explicit RayEV+CC_ONLY classic/nonlegacy/noncamera
@@ -1504,6 +1503,7 @@
 -  same PIDs and eGPU active at both ends. No model/settings/reboot changes or
 -  road/memory/hard-deadline claim. Publish records only to both maintained
 -  branches, single-parent. See docs/locationd_cpu_20261017.md.
- 
+-
  - On 2026-10-17, user requested central-priority signal improvement and historical
    validation. Offline 122 segments/56,612 observations: any-colour peripheral
+   rejection removes1,035 reds; do not activate it. Preserve every red/red-history

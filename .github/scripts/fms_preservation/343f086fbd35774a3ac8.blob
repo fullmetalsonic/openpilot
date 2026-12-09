@@ -171,7 +171,7 @@ def production_chain(chain, mode4, controls_cancel_producer):
       # history, with the existing no-paddle SCC2 predicate as its reference.
       baseline.CS = copy(ci.CS)
       baseline.CS.scc_control = dict(ci.CS.scc_control)
-      baseline.CS.paddle_button_prev = 0
+      baseline.CS.paddle_button_prev = baseline.CS.paddle_hold_frames = 0
       _, reference = baseline.apply(cc.as_reader(), now)
       self.baseline_message = next((m for m in reference if m[0] == 0x1a0), None)
       self.baseline_feedback = baseline.CC.accel_value_last
@@ -205,6 +205,8 @@ def test_production_card_final_control_gate_revokes_paddle_before_can(production
     sends = []
     instance = NS(initialized_prev=True, CI=interface, CP=interface.CP,
                   spas_signals=NS(enabled=False), tesla_signals=NS(configured=False),
+                  kick_output=NS(configured=False, isolate=lambda frames, *_: frames),
+                  card_diag_timing={},
                   sm=SM(), params=NS(get_bool=lambda key: reboot),
                   lateral_startup=NS(update=lambda *args: False),
                   pm=NS(send=lambda topic, payload: sends.extend(payload)),

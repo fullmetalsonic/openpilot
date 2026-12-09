@@ -1,0 +1,22 @@
+--- a/openpilot/selfdrive/carrot/web/tests/settings_search_entry_points.test.mjs
++++ b/openpilot/selfdrive/carrot/web/tests/settings_search_entry_points.test.mjs
+@@ -4,7 +4,7 @@
+ 
+ const root = new URL("../", import.meta.url);
+ const html = readFileSync(new URL("index.html", root), "utf8");
+-const settingJs = readFileSync(new URL("js/pages/setting.js", root), "utf8");
++const settingJs = readFileSync(new URL("js/pages/setting.js", root), "utf8").replaceAll("\r\n", "\n");
+ 
+ test("the retired overlay search keeps its entry points hidden", () => {
+   // The hamburger action ships hidden, and the page gate is the single switch
+@@ -12,6 +12,10 @@
+   assert.match(html, /id="btnSettingFabSearch"[^>]*hidden/);
+   assert.match(settingJs, /const SETTING_OVERLAY_SEARCH_ENABLED = false;/);
+   assert.match(settingJs, /if \(!SETTING_OVERLAY_SEARCH_ENABLED\) return;/);
++});
++
++test("settings entry always has a bound search panel with the overlay disabled", () => {
++  assert.match(settingJs, /const settingSearchPanelView = settingSearchRuntime\.createPanel\(\{[\s\S]*?\n\}\);\nsettingSearchPanelView\.bind\(\);/);
+ });
+ 
+ test("the inline search field carries its own icon and no title/hint", () => {

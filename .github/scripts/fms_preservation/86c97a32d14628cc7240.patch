@@ -1,0 +1,24 @@
+--- a/openpilot/selfdrive/carrot/cluster/render_gear_screens.py
++++ b/openpilot/selfdrive/carrot/cluster/render_gear_screens.py
+@@ -122,11 +122,21 @@
+                     ("P", park), ("R-straight", reverse),
+                     ("R-left", replace(reverse, steering_angle_deg=160.0, left_blindspot=True)),
+                     ("R-right", replace(reverse, steering_angle_deg=-160.0, right_blindspot=True)),
++                    ("P-sorento", replace(park, car_fingerprint="KIA_SORENTO_HEV_4TH_GEN")),
++                    ("R-sorento-straight", replace(reverse, car_fingerprint="KIA_SORENTO_HEV_4TH_GEN")),
++                    ("R-sorento-left", replace(reverse, car_fingerprint="KIA_SORENTO_HEV_4TH_GEN",
++                                               steering_angle_deg=160.0, left_blindspot=True)),
++                    ("R-sorento-right", replace(reverse, car_fingerprint="KIA_SORENTO_HEV_4TH_GEN",
++                                                steering_angle_deg=-160.0, right_blindspot=True)),
+                     ("P-ioniq5", replace(park, car_fingerprint="HYUNDAI_IONIQ_5")),
+                     ("R-alert", replace(reverse, alert=ClusterAlert("주변을 확인하세요", "합성 경고", size=2, status=1))),
+                 ):
+                     capture(renderer, f"{theme}-{name}", state)
+                     previews.append(f"{theme}-{name}")
++                    if name == "P-sorento":
++                        assert renderer._park_model_key == "sorento", "Sorento P image failed to load"
++                    if name.startswith("R-sorento"):
++                        assert renderer._ev6_reverse_sprite_key[0] == "sorento", "Sorento R image failed to load"
+                 assert renderer._park_vehicle_model is not None, "EV6 model failed to load"
+                 assert renderer._park_model_texture is not None, "P texture failed to render"
+                 assert renderer._ev6_reverse_sprite, "R sprite failed to render"

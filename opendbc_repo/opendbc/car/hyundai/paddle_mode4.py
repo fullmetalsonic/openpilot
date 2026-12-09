@@ -110,6 +110,7 @@ class PaddleGesture:
     self.timestamp = 0
     self.generation = None
     self.now = 0
+    self.released_after_acceptance = False
 
   def update(self, sample, context, eligible, now_nanos, paddle_button):
     changed = (self.generation is not None and context is not None and self.generation != context.generation)
@@ -125,11 +126,13 @@ class PaddleGesture:
       self.source = sample.source
     if not valid or changed or source_changed or clock_bad:
       self.state = GestureState.WAIT_RELEASE
+      self.released_after_acceptance = False
       if sample is not None:
         self.sequence, self.timestamp = sample.sequence, sample.timestamp
       return False  # A veto's own batch can never rearm the gesture.
     if sample.sequence < self.sequence:
       self.state = GestureState.WAIT_RELEASE
+      self.released_after_acceptance = False
       self.sequence, self.timestamp = sample.sequence, sample.timestamp
       return False
     if sample.sequence != self.sequence:
@@ -139,8 +142,10 @@ class PaddleGesture:
         if timestamp <= self.timestamp:
           continue
         if not left and not right:
+          self.released_after_acceptance |= self.state == GestureState.ACCEPTED
           self.state = GestureState.READY
         elif self.state == GestureState.READY:
+          self.released_after_acceptance = False
           self.state = GestureState.ACCEPTED
       self.sequence, self.timestamp = sample.sequence, sample.timestamp
     return self.state == GestureState.ACCEPTED and paddle_button != 0

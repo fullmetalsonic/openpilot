@@ -9,34 +9,34 @@
  from opendbc.car.hyundai.section_average import DISTANCE_SCALE as SECTION_DISTANCE_SCALE, SectionAverage
 -from opendbc.car.hyundai.steering_touch import HyundaiSteeringTouch
  from opendbc.car.hyundai.rear_gap import tbt_bsd_inputs
+ from opendbc.car.hyundai.canfd_signals import SteeringRateSign, fresh_values, front_bsd
  from opendbc.car.hyundai.lane_line_time import lane_line_time
- from opendbc.car.hyundai.vehicle_gps import VehicleGPS, register_vehicle_gps
-@@ -217,7 +217,6 @@
-     self.tcs = None
-     self.mdps = None
+@@ -301,7 +301,6 @@
+     self.can_nanos = self.aprk_stock_nanos = self.aprk_ack_nanos = 0
+     self.aprk_watch = False
      self.steer_touch_2af = None
 -    self.steering_touch = HyundaiSteeringTouch()
      self.vehicle_gps = VehicleGPS()
      self.cruise_buttons_msg = None
      self.cam_0x362 = None
-@@ -294,6 +293,8 @@
+@@ -405,6 +404,8 @@
      self.ACCMode = 0
      self.LFA_ICON = 0
      self.paddle_button_prev = 0
 +    self.paddle_input_sequence = 0
 +    self.paddle_input = None
+     self.paddle_hold_frames = 0
      self.canfdOemBrakeHoldLatched = False
      self.canfdAvhReleaseGraceFrames = 0
- 
-@@ -1346,7 +1347,6 @@
-     cp_alt = can_parsers[Bus.alt] if Bus.alt in can_parsers else None
+@@ -2283,7 +2284,6 @@
+       self._update_aprk(cp, cp_alt)
  
      ret = structs.CarState()
 -    ret.steeringTouch = self.steering_touch.update(cp)
  
      if self.CP.extFlags & HyundaiExtFlags.EV_MODE_STATUS_230:
        ret.evModeActive, ret.evModeValid = _get_ev_mode_state(cp)
-@@ -1654,8 +1654,16 @@
+@@ -2619,8 +2619,16 @@
        *create_button_events(self.main_buttons[-1], prev_main_buttons, {1: ButtonType.mainCruise})]), speedcam_decel_long_press)
  
      self.paddle_button_prev = paddle_button

@@ -1,0 +1,19 @@
+--- a/.github/workflows/signal-checks.yaml
++++ b/.github/workflows/signal-checks.yaml
+@@ -9,7 +9,6 @@
+       - 'openpilot/selfdrive/controls/**'
+       - 'openpilot/selfdrive/modeld/modeld.py'
+       - 'openpilot/selfdrive/carrot/xiaoge_data.py'
+-      - 'openpilot/selfdrive/carrot/assistant_speed.py'
+       - 'openpilot/selfdrive/carrot/tests/test_xiaoge_data.py'
+       - 'tools/signal_validation/**'
+       - '.github/workflows/signal-checks.yaml'
+@@ -62,8 +61,6 @@
+             openpilot/selfdrive/controls/tests/test_tesla_turn_journey.py \
+             openpilot/selfdrive/controls/tests/test_tesla_traffic_stop.py \
+             openpilot/selfdrive/controls/tests/test_desire_helper_stalk.py \
+-            openpilot/selfdrive/controls/tests/test_assistant_lane.py \
+-            openpilot/selfdrive/car/tests/test_assistant_speed.py \
+             openpilot/selfdrive/car/tests/test_cruise_timing.py \
+             openpilot/common/tests/test_runtime_diagnostics.py \
+             openpilot/selfdrive/controls/tests/test_lever_forced_turn.py \

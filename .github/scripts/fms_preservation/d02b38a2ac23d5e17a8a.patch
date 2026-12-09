@@ -8,7 +8,7 @@
      self.params = Params()
      self.params_count = 0
      self.frame = 0
-@@ -345,7 +346,7 @@
+@@ -365,7 +366,7 @@
      stop_x = self.xStopFilter2.process(stop_x)
      return stop_x
  
@@ -17,7 +17,7 @@
      v_ego_kph = v_ego * CV.MS_TO_KPH
      model_v = self.vFilter.process(v[-1])
      startSign = model_v > 5.0 or model_v > (v[0] + 2)
-@@ -359,7 +360,10 @@
+@@ -379,7 +380,10 @@
                    abs(y[-1]) < 5.0)
        # 정상 주행 중 감속하는 경우(카메라 감속 등)에는 오감지가 많음.
        # 회생 감속으로 v_cruise가 0인 경우에는 신호를 감지하도록 함.
@@ -29,7 +29,7 @@
          stopSign = False
      else:
        stopSign = False
-@@ -472,8 +476,29 @@
+@@ -492,8 +496,29 @@
      if self.myDrivingModeAuto > 0 and not self.myDrivingMode_disable_auto:
        self.myDrivingMode = self.drivingModeDetector.get_mode(self.myDrivingModeAuto)
  
@@ -59,7 +59,7 @@
      from openpilot.selfdrive.carrot.signal_road_policy import signal_detection_suspended
      from openpilot.selfdrive.carrot.signal_assist import departed_signal_stop
      suspended = signal_detection_suspended(sm)
-@@ -498,6 +523,7 @@
+@@ -518,6 +543,7 @@
      vCluRatio = carstate.vCluRatio
      #controlsState = sm['controlsState']
      radarstate = sm['radarState']
@@ -67,8 +67,8 @@
      self.signal_lead_present = bool(radarstate.leadOne.status)
      model = sm['modelV2']
  
-@@ -512,22 +538,6 @@
-     v_ego_kph = v_ego * CV.MS_TO_KPH
+@@ -533,22 +559,6 @@
+     self._update_vehicle_navi_junction_assist(sm, carstate)
      v_ego_cluster = carstate.vEgoCluster
      v_ego_cluster_kph = v_ego_cluster * CV.MS_TO_KPH
 -
@@ -90,7 +90,7 @@
  
      self.mySafeFactor, self.myTFollowFactor = get_driving_mode_factors(
        self.myDrivingMode, self.myEcoModeFactor, self.mySafeModeFactor,
-@@ -541,6 +551,43 @@
+@@ -567,6 +577,43 @@
      #  if self.atcType in ["turn left", "turn right", "atc left", "atc right"]:
      #    self.xState = XState.e2ePrepare
      self.atc_active = atc_active
@@ -134,7 +134,7 @@
  
      v_cruise = v_cruise_kph * CV.KPH_TO_MS
      if vCluRatio > 0.5:
-@@ -578,17 +625,35 @@
+@@ -604,17 +651,35 @@
        self.trafficState = TrafficState.off
        self.stopSignCount = self.startSignCount = 0
      else:
@@ -173,7 +173,7 @@
        context = start_context or {'now': time.monotonic(), 'enabled': False, 'valid': False, 'drive': False}
        from openpilot.selfdrive.carrot.signal_start_guard import observation_color
        self.signal_observation_color = observation_color(
-@@ -600,13 +665,11 @@
+@@ -626,13 +691,11 @@
          drive=context['drive'], gas=carstate.gasPressed, speed=v_ego,
          departure=self.trafficState == TrafficState.green or lead_detected or
                    self.xState not in (XState.e2eStop, XState.e2eStopped))
@@ -192,7 +192,7 @@
        start_hold = self.start_decision.hold
        # A fresh transition from the same previously red signal supplies the
        # normal green input. It does not set acceleration or bypass driver holds.
-@@ -630,8 +693,6 @@
+@@ -656,8 +719,6 @@
  
      signal_hold = False
      if self.signal_assist is not None:
@@ -201,7 +201,7 @@
        context = signal_context or {'now': time.monotonic(), 'enabled': False, 'valid': False, 'drive': False}
        self.signal_decision = self.signal_assist.update(
          context['now'], signal_observation,
-@@ -641,8 +702,7 @@
+@@ -667,8 +728,7 @@
          model_y=y[-1], comfort_brake=mode_comfort_brake, lead=lead_detected,
          entry_allowed=is_traffic_stop_entry_allowed(carstate.steeringAngleDeg) and self.traffic_starting_count == 0,
          turning=carstate.leftBlinker or carstate.rightBlinker)
@@ -211,7 +211,7 @@
          self.signal_decision = replace(self.signal_decision, hold=False, red_sign=False,
                                         released=False, reason='lead_follow')
        signal_hold = self.signal_decision.hold
-@@ -655,10 +715,23 @@
+@@ -681,10 +741,23 @@
      if carstate.gasPressed or carstate.brakePressed:
        self.user_stop_distance = -1
  
@@ -237,7 +237,7 @@
        self.xState = XState.e2eStopped
        self.actual_stop_distance = 0.0
        stop_model_x = 0.0
-@@ -666,8 +739,13 @@
+@@ -692,8 +765,13 @@
        v_cruise = 0.0
        if start_hold:
          self.trafficState = TrafficState.red
@@ -251,7 +251,7 @@
        self.xState = XState.e2eStopped
        if trafficState_last in [TrafficState.off, TrafficState.red] and self.trafficState == TrafficState.green:
          self.add_signal_event(EventName.trafficSignChanged)
-@@ -723,26 +801,33 @@
+@@ -755,7 +833,7 @@
        self.traffic_starting_count = max(0, self.traffic_starting_count - 1)
        if lead_detected:
          self.xState = XState.lead
@@ -260,12 +260,13 @@
          self.add_signal_event(EventName.trafficStopping)
          self.xState = XState.e2eStop
          self.actual_stop_distance = stop_model_x_rl
-       else:
+@@ -763,20 +841,26 @@
          self.xState = XState.e2eCruise
  
--    if self.trafficState in [TrafficState.off, TrafficState.green] or self.xState not in [XState.e2eStop, XState.e2eStopped]:
-+    if not owned_stay_stop and (self.trafficState in [TrafficState.off, TrafficState.green]
-+                                or self.xState not in [XState.e2eStop, XState.e2eStopped]):
+     # The slow-roll hold keeps its stop target through off/green frames.
+-    if ((self.trafficState in [TrafficState.off, TrafficState.green] and not stop_hold)
++    if not owned_stay_stop and ((self.trafficState in [TrafficState.off, TrafficState.green] and not stop_hold)
+         or self.xState not in [XState.e2eStop, XState.e2eStopped]):
        stop_model_x = 1000.0
  
      if self.user_stop_distance >= 0 and not start_hold:
