@@ -170,7 +170,17 @@ diff --git a/openpilot/selfdrive/modeld/modeld.py b/openpilot/selfdrive/modeld/m
  from openpilot.common.filter_simple import FirstOrderFilter
  from openpilot.common.realtime import config_realtime_process, DT_MDL
  from openpilot.common.transformations.camera import DEVICE_CAMERAS
-@@ -423,7 +422,7 @@
+@@ -417,8 +416,7 @@
+ 
+   from opendbc.car.tesla.values import TeslaFlags
+   from opendbc.car.hyundai.values import HyundaiSafetyFlags
+-  from openpilot.selfdrive.car.voice_indicator import native_indicator
+-  DH = DesireHelper(fingerprint=CP.carFingerprint, native_voice_signal=native_indicator(CP) is not None,
++  DH = DesireHelper(fingerprint=CP.carFingerprint,
+                     tesla_auto_signals=CP.brand == "tesla" and bool(CP.flags & TeslaFlags.AUTO_TURN_SIGNALS),
+                     boundary_indicator_supported=not CP.passive,
+                     # the same gate as carcontroller.blinker_control: the flag interface.py sets for a Kick-capable car
+@@ -431,7 +429,7 @@
    frame = 0
    custom_lat_delay = 0.0
    lat_smooth_seconds = LAT_SMOOTH_SECONDS
@@ -179,7 +189,7 @@ diff --git a/openpilot/selfdrive/modeld/modeld.py b/openpilot/selfdrive/modeld/m
    camera_yaw_trim_deg = params.get_float("CameraYawTrimDeg") * 0.01
    lat_delay_dynamic = lat_smooth_seconds
    diagnostics = RuntimeDiagnostics('modeld', cloudlog.event)
-@@ -435,7 +434,7 @@
+@@ -443,7 +441,7 @@
        custom_lat_delay = params.get_float("SteerActuatorDelay") * 0.01
        lat_smooth_seconds = params.get_float("LatSmoothSec") * 0.01
        long_delay = params.get_float("LongActuatorDelay")*0.01
@@ -188,11 +198,25 @@ diff --git a/openpilot/selfdrive/modeld/modeld.py b/openpilot/selfdrive/modeld/m
        camera_yaw_trim_deg = params.get_float("CameraYawTrimDeg") * 0.01
        # eGPU power follows ignition on the vehicle. Keep UI state current when
        # the shared USB hub is connected or removed after modeld starts.
-@@ -583,6 +582,7 @@
+@@ -603,20 +601,17 @@
        DH.update(sm['carState'], modelv2_send.modelV2, sm['carControl'].latActive, lane_change_prob, sm['carrotMan'], sm['radarState'],
-                 indicator_valid=indicator_valid, indicator_curvature=sm['carControl'].actuators.curvature)
+                 indicator_valid=indicator_valid, indicator_curvature=sm['carControl'].actuators.curvature,
+                 indicator_yaw_rate=indicator_yaw_rate,
+-                assistant_valid=indicator_valid and sm.valid['radarState'] and sm.alive['radarState'] and
+-                0 <= indicator_now-sm.recv_time['radarState'] < .35,
+                 atc_valid=indicator_valid and all(sm.valid[k] and sm.alive[k] and
+                   0 <= indicator_now-sm.recv_time[k] < .35 for k in ('carrotMan', 'radarState')),
+                 turn_hold_allowed=turn_hold_allowed, turn_pose=turn_pose)
        modelv2_send.modelV2.meta.laneChangeState = DH.lane_change_state
 +      modelv2_send.modelV2.meta.laneChangeCompletedMonoTime = DH.lane_change_completed_mono_time
        modelv2_send.modelV2.meta.laneChangeDirection = DH.lane_change_direction
        modelv2_send.modelV2.meta.desireLog = DH.desireLog #carrot
        modelv2_send.modelV2.meta.laneChangeBlinkerHold = DH.blinker_hold_direction
+       modelv2_send.modelV2.meta.leverTurn = DH.lever_turn
+       modelv2_send.modelV2.meta.autoTurnSignal = DH.auto_turn_signal
+       modelv2_send.modelV2.meta.autoTurnSignalLaneChange = DH.auto_turn_signal_lane_change
+-      modelv2_send.modelV2.meta.assistantLaneSignalId = DH.assistant_lane.signal_id
+-      modelv2_send.modelV2.meta.assistantLaneSignalRoute = DH.assistant_lane.signal_route
+       modelv2_send.modelV2.meta.autoTurnSignalDirection = DH.auto_signal_direction
+       modelv2_send.modelV2.meta.autoTurnSignalRequestId = DH.auto_signal_request_id
+       modelv2_send.modelV2.meta.manualLaneIndicator = DH.boundary_indicator.request_direction

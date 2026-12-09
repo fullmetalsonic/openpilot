@@ -142,6 +142,9 @@ def test_signal_admission_to_real_can(production_chain,monkeypatch,tmp_path,sign
             mpc=NS(mode='acc'),dt=.05,a_desired=.4,coasting_target=70.,
             _signal_prepare_accel=PrepareAccel(),_signal_prepare_time=None,_signal_prepare_previous=None)
   # Use live production context admission, planner state machine and final cap.
+  # Begin in established ACC, past the stock startup handover window.
+  driver.tick(0, acc_req=1, wheel_speed=54.)
+  assert not ci.CS.stock_adopt_pending
   for i in range(60):
     t=10.+i*.05;sm.recv_time=dict.fromkeys(services,t)
     runtime.observation_path.write_text(json.dumps(observation(t)))

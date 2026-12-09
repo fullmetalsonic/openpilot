@@ -16,12 +16,13 @@
  from openpilot.selfdrive.selfdrived.vehicle_faults import inhibit_faulted_controls
  from opendbc.car.vehicle_model import VehicleModel
  from opendbc.car.interfaces import CarInterfaceBase
- from openpilot.selfdrive.controls.lib.drive_helpers import clip_curvature, get_lag_adjusted_curvature
+-from openpilot.selfdrive.controls.lib.drive_helpers import clip_curvature, get_lag_adjusted_curvature, laneless_curvature_smooth_tau
++from openpilot.selfdrive.controls.lib.drive_helpers import laneless_curvature_smooth_tau, clip_curvature, get_lag_adjusted_curvature
 +from openpilot.selfdrive.controls.lib.laneless_curve_centering import LanelessCurveCentering
  from openpilot.selfdrive.controls.lib.latcontrol import MIN_LATERAL_CONTROL_SPEED
  from openpilot.selfdrive.controls.lib.latcontrol_torque import LatControlTorque
  from openpilot.selfdrive.controls.lib.lateral_readiness import LateralStartupGate, lateral_vehicle_parameters
-@@ -29,17 +30,16 @@
+@@ -29,18 +30,17 @@
    path = Path(__file__).parents[1] / 'controlsd.py'
    tree = ast.parse(path.read_text(encoding='utf8'))
    cls = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == 'Controls')
@@ -34,6 +35,7 @@
 +        'MIN_LATERAL_CONTROL_SPEED': MIN_LATERAL_CONTROL_SPEED,
 +        'ACTUATOR_FIELDS': tuple(car.CarControl.Actuators.schema.fields),
          'clip_curvature': clip_curvature, 'get_lag_adjusted_curvature': get_lag_adjusted_curvature,
+         'laneless_curvature_smooth_tau': laneless_curvature_smooth_tau,
          'resolve_vehicle_model_steer_ratio': resolve_vehicle_model_steer_ratio,
          'lateral_vehicle_parameters': lateral_vehicle_parameters,
 -        'set_lane_change_blinkers': set_lane_change_blinkers,
@@ -43,7 +45,7 @@
    exec(compile(ast.Module(body=nodes, type_ignores=[]), str(path), 'exec'), ns)
    cp = car.CarParams.new_message(brand='hyundai', steerRatio=12.81, wheelbase=2.84, mass=1600,
                                   rotationalInertia=2700, centerToFront=1.136,
-@@ -64,12 +64,33 @@
+@@ -65,12 +65,33 @@
    settings = {'AlwaysLateral': True, 'SteerRatioRate': 88, 'CustomSR': 0, 'LatSmoothSec': 13}
    params = NS(get_float=lambda k: float(settings.get(k, 0)), get_int=lambda k: int(settings.get(k, 0)),
                get_bool=lambda k: bool(settings.get(k, False)))
@@ -78,12 +80,10 @@
  
  
  @pytest.mark.parametrize('fault', ['pandaCanFault', 'stockSccFault'])
-@@ -159,3 +180,84 @@
-     for key in ('LatSmoothSec', 'SteerActuatorDelay'):
-       assert reads.count(key) == int(active and lane and points)
+@@ -162,6 +183,87 @@
      assert 'SteerRatioRate' in reads and 'CustomSR' in reads
-+
-+
+ 
+ 
 +def curve_model(direction, confidence=0.95):
 +  x = np.linspace(0., 64., 33)
 +  middle = direction * .0015 * x**2
@@ -163,3 +163,8 @@
 +    cc, torque = step()
 +  assert torque.desiredLateralAccel == pytest.approx(cc.actuators.curvature * sm['carState'].vEgo**2)
 +  assert control.curve_steer_target is None
++
++
+ def test_laneless_low_speed_smooth_tau_damps_straight_wobble_only():
+   assert laneless_curvature_smooth_tau(30.0 / 3.6, 0.001, 0.001) == pytest.approx(0.10)
+   assert laneless_curvature_smooth_tau(25.0, 0.001, 0.001) == pytest.approx(0.10)

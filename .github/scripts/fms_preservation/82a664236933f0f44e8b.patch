@@ -1,6 +1,6 @@
 --- a/openpilot/selfdrive/controls/tests/test_desire_helper.py
 +++ b/openpilot/selfdrive/controls/tests/test_desire_helper.py
-@@ -3,6 +3,8 @@
+@@ -4,6 +4,8 @@
  
  from openpilot.cereal import log
  from openpilot.selfdrive.controls.lib.desire_helper import DesireHelper
@@ -9,7 +9,7 @@
  
  
  def make_car_state(left_blinker=False):
-@@ -107,3 +109,226 @@
+@@ -108,6 +110,231 @@
      self.update()
      self.update()
      assert self.helper.lane_change_state != log.LaneChangeState.laneChangeStarting
@@ -236,3 +236,8 @@
 +    assert self.helper.lane_change_state == log.LaneChangeState.off
 +    self.press()
 +    assert self.helper.lane_change_state == log.LaneChangeState.preLaneChange
++
++
+ class TestAtcPreLaneMove:
+   def setup_method(self):
+     self.helper = DesireHelper()

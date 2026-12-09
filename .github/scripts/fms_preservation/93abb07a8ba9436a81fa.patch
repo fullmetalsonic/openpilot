@@ -1,6 +1,6 @@
 --- a/tools/jetlink/test_blinker_auto.py
 +++ b/tools/jetlink/test_blinker_auto.py
-@@ -565,55 +565,138 @@
+@@ -566,55 +566,138 @@
    assert all(record['turn_phase'] == 'approach' for record in sent[8:60])
  
  

@@ -73,7 +73,7 @@
  
    def update_carrot_alert(self, sm, new_alert):
      if new_alert == AudibleAlert.none:
-@@ -301,9 +282,8 @@
+@@ -307,9 +288,8 @@
    def get_audible_alert(self, sm):
      if sm.updated['selfdriveState'] or sm.updated['carrotMan']:
        new_alert = sm['selfdriveState'].alertSound.raw

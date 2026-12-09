@@ -1,6 +1,6 @@
 --- a/openpilot/selfdrive/car/tests/test_hyundai_kick.py
 +++ b/openpilot/selfdrive/car/tests/test_hyundai_kick.py
-@@ -182,16 +182,6 @@
+@@ -183,16 +183,6 @@
      for name in ('boundary_indicator_enabled', 'manual_turn_indicator_enabled', 'model_desire_indicator_enabled', 'model_path_indicator_enabled'):
        assert getattr(helper, name) == (selected and mode in (1, 2))
      assert 'CanfdBlinkerKickModelMode' not in reads
@@ -17,7 +17,7 @@
  
  
  def test_toggle_and_stale_input_release_ownership(output):
-@@ -527,7 +517,7 @@
+@@ -528,7 +518,7 @@
      return car.CarControl.Actuators.new_message().as_reader(), frames
    stages = ('apply', 'sendcan', 'total')
    sent = []

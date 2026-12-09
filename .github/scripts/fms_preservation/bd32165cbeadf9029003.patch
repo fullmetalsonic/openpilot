@@ -9,7 +9,7 @@
    leftBlinkerStalkCount @100 :UInt8;  # +1 (wrapping) on every left turn-signal lever press; the lamp-based leftBlinker cannot show a press while the lamp is already flashing
    rightBlinkerStalkCount @101 :UInt8; # +1 (wrapping) on every right turn-signal lever press
    blinkerLever @102 :UInt8;           # turn-signal lever position: 0 released, 1 one-touch (half) detent, 2 latched
-@@ -504,7 +504,6 @@
+@@ -520,7 +520,6 @@
    # Blinker controls
    leftBlinker @15: Bool;
    rightBlinker @16: Bool;
@@ -17,7 +17,7 @@
  
    orientationNED @13 :List(Float32);
    angularVelocity @14 :List(Float32);
-@@ -573,7 +572,7 @@
+@@ -589,7 +588,7 @@
      naviEventSpeed @20: Int16;  # VW MEB cluster: 목표속도 kph (커브는 부호=방향: +우/-좌) -> ACC_Event_Wunschgeschw
      leadLimiting @21: Bool;     # VW MEB cluster: 앞차가 속도를 제한 중(xState lead) -> 앞차 하이라이트 우선
  

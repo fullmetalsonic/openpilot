@@ -85,10 +85,14 @@ def test_external_hold_changes_only_existing_1ea_fields():
   stock['COUNTER']=17
   state=NS(adrv_0x1ea=stock,adrv_0x161=None,adrv_0x200=None,ccnc_0x162=None,
            out=structs.CarState(),modelV2=None,lfahda_cluster=None,cruise_buttons_msg=None)
+  hold_controller = h.BlinkerHold()
+  state.out.canValid = True
   def message(value):
+    hold = hold_controller.update(state.modelV2, state.out, True)
     with patch.object(h,'Params',lambda:NS(get_int=lambda _:0)):
       result=h.create_ccnc_messages(NS(flags=HyundaiFlags.CAMERA_SCC),CANPacker('hyundai_canfd_generated'),
-               NS(ECAN=0,CAM=2),5,structs.CarControl(),state,NS(physicalBlinkerHold=value),0,False,False,0,False,0,0)
+               NS(ECAN=0,CAM=2),5,structs.CarControl(),state,NS(physicalBlinkerHold=value),0,False,False,0,False,0,0,
+               blinker_hold=hold, blinker_hold_blocked=hold_controller.blocked)
     assert len(result)==1 and result[0][0]==0x1ea
     return {key:get_raw_value(result[0][1],sig) for key,sig in definition.sigs.items()}
   baseline=message(0)
@@ -100,6 +104,8 @@ def test_external_hold_changes_only_existing_1ea_fields():
   from openpilot.cereal import log
   md = log.ModelDataV2.new_message()
   md.meta.desire = 'laneChangeLeft'
+  md.meta.laneChangeState = 'laneChangeStarting'
+  md.meta.laneChangeDirection = 'left'
   state.modelV2 = md
   assert message(0)['LEFT_BLINK_HOLD'] == 1
   state.out.cruiseCancelState = True

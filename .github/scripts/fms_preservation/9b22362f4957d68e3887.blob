@@ -7,7 +7,7 @@ const catalogue = JSON.parse(readFileSync(new URL("../../../carrot_settings.json
 const paddle = catalogue.params.find((p) => p.name === "PaddleMode");
 const source = readFileSync(new URL("../js/pages/setting.js", import.meta.url), "utf8");
 const start = source.indexOf("const SETTING_CONTROL_KINDS =");
-const end = source.indexOf("const SETTING_DISPLAY_UNIT_TYPES =", start);
+const end = source.indexOf("function settingIsMetric()", start);
 assert.ok(start >= 0 && end > start);
 const config = runInNewContext(`${source.slice(start, end)}; getSettingControlConfig(paddle)`, { paddle });
 

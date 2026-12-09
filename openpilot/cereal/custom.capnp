@@ -54,6 +54,8 @@ struct CarrotMan @0x81c2f05a394cf4af {
 	vehicleNaviJunctionType @39 : UInt8; # 0 none, 1 diverge/fork, 2 merge
 	vehicleNaviJunctionSide @40 : UInt8; # 0 unknown, 1 left, 2 right
 	vehicleNaviJunctionDistance @41 : Int32; # meters to junction (0 while inside taper zone)
+	externalRouteActive @42 : Bool; # connected Carrot TBT/route owner; excludes Waze speed-only input
+	vehicleNaviAtcActive @43 : Bool; # current ATC guidance comes from stock navigation
 }
 
 struct CarrotNaviState @0xaedffd8f31e7b55d {
