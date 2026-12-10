@@ -4,7 +4,7 @@
   "reviewed_through_upstream": "083ac63f0912635449dfa3bc881099e15c502d41",
   "policy": "Latest pinned upstream is the default; only explicit FMS personal contracts are exceptions. Replaces old fixed0389 selective-adoption and blanket GPS/SPAS/Tesla exclusion policies. No automatic publication or device activation.",
   "before_fms": "f42d91521e0de9cb6842b1e5a1c2f33b4ca3fb1e",
-  "source_start": "Carry the seven FMS contracts, laneless curve centering and Sorento P/R HUD from f42d915 onto 083ac63.",
+  "source_start": "Carry the six FMS contracts, laneless curve centering and Sorento P/R HUD from f42d915 onto 083ac63.",
   "git_history": "WIP integration on f42d915 with upstream 083ac63.",
   "contracts": [
     "독립 SoftHold/CANFD 정차 호환",
@@ -13,7 +13,6 @@
     "기존 DM 전체 버전 유지",
     "VEgoStopping 최소1/저장값 보존",
     "원본+포크 브랜치 선택",
-    "폰 경유 PC 로그 전송",
     "Common protections and upstream behavior preservation are separate classifications; see current integration contract"
   ],
   "default_upstream_features": [
@@ -78,23 +77,10 @@
     {
       "path": "docs/fms_integration_contract.md",
       "before_sha256": null,
-      "after_sha256": "fe5a5093b5cb4d699cd657461064eb8bdbe43e7339046dede97e00f7b83a6246",
+      "after_sha256": "a1f6b1f86593181d952e4b51a1d0faaf37a4e11b9d4e7a61f09331de47ec2faa",
       "kind": "blob",
       "asset": "fms_preservation/a24dd8e36e1f59ba0523.blob",
-      "asset_sha256": "fe5a5093b5cb4d699cd657461064eb8bdbe43e7339046dede97e00f7b83a6246"
-    },
-    {
-      "path": "docs/fms_pc_log_transfer.md",
-      "before_sha256": null,
-      "after_sha256": "768d821cd4b87f6ae9f7e34c676b89a2731959d921093953875b1ae3d5691ec2",
-      "kind": "blob",
-      "asset": "fms_preservation/5af8a631be783dca7123.blob",
-      "asset_sha256": "768d821cd4b87f6ae9f7e34c676b89a2731959d921093953875b1ae3d5691ec2",
-      "contract_exceptions": [
-        {
-          "reason": "Explicit personal behavior or its aligned tests/docs; detailed owner evidence and current integration contract define boundaries"
-        }
-      ]
+      "asset_sha256": "a1f6b1f86593181d952e4b51a1d0faaf37a4e11b9d4e7a61f09331de47ec2faa"
     },
     {
       "path": "docs/paddle_mode4.md",
@@ -815,38 +801,6 @@
       "kind": "delete"
     },
     {
-      "path": "openpilot/selfdrive/carrot/server/features/dashcam/__init__.py",
-      "before_sha256": "ff9cd551502604d94183441d68375ebaeb97b4af8469486301a0944c2dd7f77a",
-      "after_sha256": "4ede9d463b95c65f7d0e4d59fc4f2259107ef823ec2dfd7fac3f6efa4e958254",
-      "kind": "hunks",
-      "asset": "fms_preservation/c382f0fd13d66767851d.patch",
-      "asset_sha256": "8d0853bdb94e7dbcdf454ab202dab6c3615d38662066b7560f35fc6f4abfdef1",
-      "contract_exceptions": [
-        {
-          "functions": [
-            "register",
-            "syncLogsMenu",
-            "initLogsPage",
-            "pcLogTransferButton"
-          ],
-          "reason": "Reconnect existing private phone-to-PC HTTP transfer with lease/auth/resume/receipts/KST route-day/multi-device protections."
-        }
-      ]
-    },
-    {
-      "path": "openpilot/selfdrive/carrot/server/features/dashcam/pc_transfer.py",
-      "before_sha256": null,
-      "after_sha256": "f52518aed0672fabcee98ac0fc8a1028e6e42bcee905711feeb71bec667185c2",
-      "kind": "blob",
-      "asset": "fms_preservation/ec1a0daae84d319c5839.blob",
-      "asset_sha256": "f52518aed0672fabcee98ac0fc8a1028e6e42bcee905711feeb71bec667185c2",
-      "contract_exceptions": [
-        {
-          "reason": "Explicit personal behavior or its aligned tests/docs; detailed owner evidence and current integration contract define boundaries"
-        }
-      ]
-    },
-    {
       "path": "openpilot/selfdrive/carrot/server/features/intro/presets.py",
       "before_sha256": "27adfb16235d9957289442195fc65a48a67653b7669f11c7440873d18750afbc",
       "after_sha256": "ec2dc9589808cc1655f68672d678cfe5109fdf6fcc7cba9687a84f9eba7f9bb0",
@@ -1063,19 +1017,6 @@
       ]
     },
     {
-      "path": "openpilot/selfdrive/carrot/server/tests/test_pc_log_transfer.py",
-      "before_sha256": null,
-      "after_sha256": "1893fb1f8eaaba113d64e6b3a478897190daed7cbc5caa32e6b7010c76c8e160",
-      "kind": "blob",
-      "asset": "fms_preservation/a6fc372dbfbb20edc754.blob",
-      "asset_sha256": "1893fb1f8eaaba113d64e6b3a478897190daed7cbc5caa32e6b7010c76c8e160",
-      "contract_exceptions": [
-        {
-          "reason": "Explicit personal behavior or its aligned tests/docs; detailed owner evidence and current integration contract define boundaries"
-        }
-      ]
-    },
-    {
       "path": "openpilot/selfdrive/carrot/server/tests/test_setting_profiles.py",
       "before_sha256": "008cfc2d3e0d8b4a43a336feaaef1e37d85ff1d546ce19c9fd57ee9f73f024ab",
       "after_sha256": "881634f980078d03374b73852dd81ca238c6330647f91fcf5cad1eaf029d4e4e",
@@ -1212,36 +1153,20 @@
       "asset_sha256": "0a97e8caa1c6f39f031eba0b3990ee803f74b76bf13ea189e9e12890de4034c4"
     },
     {
-      "path": "openpilot/selfdrive/carrot/web/css/generated/logs.css",
-      "before_sha256": "e2403fbad519badab15a06e827f442fb40e4a7ffe2f05970fcf0de4b05e848a3",
-      "after_sha256": "3124a9aa85506db42fd3da46c72893bf16c81b8388ab6a47aa84ed5edfa35d55",
-      "kind": "hunks",
-      "asset": "fms_preservation/1d20c9719b9c9d340234.patch",
-      "asset_sha256": "62843c4365d12b118f719dc2f636246d1dba4fd4837e100656a27657966ab126"
-    },
-    {
       "path": "openpilot/selfdrive/carrot/web/generated/asset-manifest.json",
       "before_sha256": "57c8e41e16b4917739089c6fb6ab7e023f193b7cb5cd9284c7fde712105c1a02",
-      "after_sha256": "039a9e16d3eb51cf778ba4a5eaf8abcb35f0fb6e203699a8cb7e436b49e0e509",
+      "after_sha256": "3554b70d66056988fcb8e70e71ce53a6a024b38203e5d20477502880688a9d86",
       "kind": "hunks",
       "asset": "fms_preservation/e91967e46ff9a3f749ea.patch",
-      "asset_sha256": "3bba69ff823cfb22bc98f787139afec87b0b312972245a1f45b6d399f745c645"
+      "asset_sha256": "fd3751483e11d8d1f2521e3246cd71a61dac9cbe101f48ca8d03223702366f7e"
     },
     {
       "path": "openpilot/selfdrive/carrot/web/index.html",
       "before_sha256": "575dfb79a0e3a328163bc2d09bb4a2e5cc28a809f5bd490c91a30703d8070ba6",
-      "after_sha256": "617eff0e2e23e1d44a2d93985125ce21595ed61135ca8795b7392cf6a4c7ef02",
+      "after_sha256": "3584b60992974279fd26826b05728c3b20390df48fc2f48047140fff62cba6df",
       "kind": "hunks",
       "asset": "fms_preservation/b33684ecc0fb0b54e33c.patch",
-      "asset_sha256": "caed1500e651ca163fb671160423adec1fadefe58d91ade5b81d7abf1e88ffea"
-    },
-    {
-      "path": "openpilot/selfdrive/carrot/web/js/generated/logs.js",
-      "before_sha256": "aa3f48bc3d5957a6959157f870fa6758d135fa94346a76109a2087057fd5cecc",
-      "after_sha256": "8605ab5530f31b199a805b2a1a990bced8d12936e377bdde1df19354f10b3c35",
-      "kind": "hunks",
-      "asset": "fms_preservation/f6d9051f17d1dbfe2034.patch",
-      "asset_sha256": "cf98f08eb090b485b467a3841911383cfb2ccb5c85dae843b0e7be6a5afa6c70"
+      "asset_sha256": "d723afd1df06e3070dd45f41ec4fd552c5b25d89f4b377812567aa7f2f97d3e8"
     },
     {
       "path": "openpilot/selfdrive/carrot/web/js/generated/tools.js",
@@ -1347,77 +1272,26 @@
     {
       "path": "openpilot/selfdrive/carrot/web/js/translations/en.js",
       "before_sha256": "db380000fbc04df758e4d27d7f49d063c0178aa2fc57367772afa5634e683d26",
-      "after_sha256": "099718baaad1f76f721afe8a073807b1d71216118bf730f0b57650449e1729ce",
+      "after_sha256": "0210de12b783a7b9f771f5e41e91a5e6a55cb6cd20f2636e94e73859ae37cfff",
       "kind": "hunks",
       "asset": "fms_preservation/07ec238f30a1e4b236cf.patch",
-      "asset_sha256": "e6c377c2c6d1cf0d7bba93fd50eced8ad5d7ca6a162ecc6f135b5686aff447fd"
+      "asset_sha256": "ff0cd6557695d73c1907a255e91af19635ba1b8509b4fbabcad2ede727fe83c6"
     },
     {
       "path": "openpilot/selfdrive/carrot/web/js/translations/ko.js",
       "before_sha256": "a8262e81da18881388a4fd301b1e21df2a97db9c9788bee51d8b43d93a5c2ca9",
-      "after_sha256": "6fc30a184edd6dabb27387be5db9c32758202f96c3b63a267418581b290ff794",
+      "after_sha256": "662ea733a651586ab9359ea9e8003e2fbe4d4492341c6d94bfc6de3b95a13a14",
       "kind": "hunks",
       "asset": "fms_preservation/30413c057cf1af81df8e.patch",
-      "asset_sha256": "62d14a5b8cbdc2afce9514f3664bf6e9aea1abc3e8d05e4f874b5efd0c0b97e7"
+      "asset_sha256": "8642dbb1ccea39245df4635183227302dce82817797f48967203000d4ef2d1eb"
     },
     {
       "path": "openpilot/selfdrive/carrot/web/js/translations/zh.js",
       "before_sha256": "df1324d825b43f93c556aaf9459221d6f1d69b1250eedcc5c0bbc8581260eb12",
-      "after_sha256": "296a2a148ed115e3b4d97d37fd1d070c0157304d7aa3bd98b74106835d20aca6",
+      "after_sha256": "81ccabdcee095e8e0638fc2e5a6c2c1380debe077aa238b4b50498ff9861c288",
       "kind": "hunks",
       "asset": "fms_preservation/458fe0da10c03404a979.patch",
-      "asset_sha256": "5a85bc3f658e496726a2bc1f2649e8cefcfcce768c80c2479ba4b015a56f7c5b"
-    },
-    {
-      "path": "openpilot/selfdrive/carrot/web/src/features/logs/pc_transfer.js",
-      "before_sha256": null,
-      "after_sha256": "0585f19b127f87daf0d8efc2857ac5f0f6efaa929db27a0bc17d3f50e28e482b",
-      "kind": "blob",
-      "asset": "fms_preservation/a9868c3048e4b3011c4b.blob",
-      "asset_sha256": "0585f19b127f87daf0d8efc2857ac5f0f6efaa929db27a0bc17d3f50e28e482b",
-      "contract_exceptions": [
-        {
-          "reason": "Explicit personal behavior or its aligned tests/docs; detailed owner evidence and current integration contract define boundaries"
-        }
-      ]
-    },
-    {
-      "path": "openpilot/selfdrive/carrot/web/src/features/logs/runtime.js",
-      "before_sha256": "130dc52eea39c44a739e03cffb044ae3df7e6985c4f9a29ee00d781cfdb91741",
-      "after_sha256": "9fd5258441a36348fc04d20bd1b3e25e2159cafb61c6f3be64cb4baa51192403",
-      "kind": "hunks",
-      "asset": "fms_preservation/044c5095526b1ff7e07a.patch",
-      "asset_sha256": "378ad68bb3eda12fb352d951c37c621c8c1f9c0c94dff6b6f8f5518dc96479e7",
-      "contract_exceptions": [
-        {
-          "functions": [
-            "register",
-            "syncLogsMenu",
-            "initLogsPage",
-            "pcLogTransferButton"
-          ],
-          "reason": "Reconnect existing private phone-to-PC HTTP transfer with lease/auth/resume/receipts/KST route-day/multi-device protections."
-        }
-      ]
-    },
-    {
-      "path": "openpilot/selfdrive/carrot/web/src/features/logs/style.css",
-      "before_sha256": "a14fc19da969484e1ca0dfabba570fee751ee76af84c1fe2329230f4dc779d6a",
-      "after_sha256": "6938ed6f1e3d9acb957420b1d06a1f527ace63e5b6a7162d799737b21364ae90",
-      "kind": "hunks",
-      "asset": "fms_preservation/f1e887cc7f06ae3708ac.patch",
-      "asset_sha256": "9a56a1819a95b87c8622270bba155034fa136af5c8b462a4ce044d0459355565",
-      "contract_exceptions": [
-        {
-          "functions": [
-            "register",
-            "syncLogsMenu",
-            "initLogsPage",
-            "pcLogTransferButton"
-          ],
-          "reason": "Reconnect existing private phone-to-PC HTTP transfer with lease/auth/resume/receipts/KST route-day/multi-device protections."
-        }
-      ]
+      "asset_sha256": "c7578148e5ccef0745e0dc322d4ab574ecfca6a1d829b7cac24f636701f31092"
     },
     {
       "path": "openpilot/selfdrive/carrot/web/src/features/tools/assistant.js",
@@ -1550,19 +1424,6 @@
       "kind": "blob",
       "asset": "fms_preservation/9b22362f4957d68e3887.blob",
       "asset_sha256": "2af31fc12113c273d112df4f04a299888c0f58a1376a8b99e2cf860c84a5ad8a",
-      "contract_exceptions": [
-        {
-          "reason": "Explicit personal behavior or its aligned tests/docs; detailed owner evidence and current integration contract define boundaries"
-        }
-      ]
-    },
-    {
-      "path": "openpilot/selfdrive/carrot/web/tests/pc_log_transfer.test.mjs",
-      "before_sha256": null,
-      "after_sha256": "44fb95162c04b4185d284a560a85f0a4471b6ebefeade3acc0191a426d178b2b",
-      "kind": "blob",
-      "asset": "fms_preservation/728418d0bfdd26439103.blob",
-      "asset_sha256": "44fb95162c04b4185d284a560a85f0a4471b6ebefeade3acc0191a426d178b2b",
       "contract_exceptions": [
         {
           "reason": "Explicit personal behavior or its aligned tests/docs; detailed owner evidence and current integration contract define boundaries"
@@ -2707,58 +2568,6 @@
       "kind": "delete"
     },
     {
-      "path": "tools/carrot_pc_logs/README.md",
-      "before_sha256": null,
-      "after_sha256": "cb5b20dcee1a33e2f860538e9639ea8f68e7c47e65d4b053530faac30345b7d4",
-      "kind": "blob",
-      "asset": "fms_preservation/2e3da9500bf27e9803f2.blob",
-      "asset_sha256": "cb5b20dcee1a33e2f860538e9639ea8f68e7c47e65d4b053530faac30345b7d4",
-      "contract_exceptions": [
-        {
-          "reason": "Explicit personal behavior or its aligned tests/docs; detailed owner evidence and current integration contract define boundaries"
-        }
-      ]
-    },
-    {
-      "path": "tools/carrot_pc_logs/receiver.py",
-      "before_sha256": null,
-      "after_sha256": "8b770bce78973616a76b2cda3a11a4c7c834c552bf0f1f693a2d656ccaf42e96",
-      "kind": "blob",
-      "asset": "fms_preservation/0ec1267db49c845b8404.blob",
-      "asset_sha256": "8b770bce78973616a76b2cda3a11a4c7c834c552bf0f1f693a2d656ccaf42e96",
-      "contract_exceptions": [
-        {
-          "reason": "Explicit personal behavior or its aligned tests/docs; detailed owner evidence and current integration contract define boundaries"
-        }
-      ]
-    },
-    {
-      "path": "tools/carrot_pc_logs/start.cmd",
-      "before_sha256": null,
-      "after_sha256": "baa3261f10554cd7273207f9e43bd10a833ebd2871fbd9ef91b6b3da6a62851f",
-      "kind": "blob",
-      "asset": "fms_preservation/c15401f601dd3c1ad5a7.blob",
-      "asset_sha256": "baa3261f10554cd7273207f9e43bd10a833ebd2871fbd9ef91b6b3da6a62851f",
-      "contract_exceptions": [
-        {
-          "reason": "Explicit personal behavior or its aligned tests/docs; detailed owner evidence and current integration contract define boundaries"
-        }
-      ]
-    },
-    {
-      "path": "tools/carrot_pc_logs/tests/test_receiver.py",
-      "before_sha256": null,
-      "after_sha256": "a154487ea774e1edcc306fa5b394afcef9b820055e02b99d6e43ea9690260670",
-      "kind": "blob",
-      "asset": "fms_preservation/5b8cbb3edbbc4c9563d6.blob",
-      "asset_sha256": "a154487ea774e1edcc306fa5b394afcef9b820055e02b99d6e43ea9690260670",
-      "contract_exceptions": [
-        {
-          "reason": "Explicit personal behavior or its aligned tests/docs; detailed owner evidence and current integration contract define boundaries"
-        }
-      ]
-    },
-    {
       "path": "tools/docs/wiki_settings/tests/test_ci_check.py",
       "before_sha256": "8688a89a8049f295e27df52c98f92f424edb11d3bafbdf5395797f0bf8171023",
       "after_sha256": "40d22627d0234643760e95d53a49e744595d164db32b9c37f90de8d4807a433c",
@@ -2834,10 +2643,6 @@
     {
       "number": 6,
       "name": "원본+포크 브랜치 선택"
-    },
-    {
-      "number": 7,
-      "name": "폰 경유 PC 로그 전송"
     }
   ],
   "common_protections": [
@@ -2852,7 +2657,8 @@
   ],
   "retired_and_operational_rules": [
     "Personal205 first-install profile retired; restore backup",
-    "Schedules paused, stable manual promotion, device/install/publication separate permission"
+    "Schedules paused, stable manual promotion, device/install/publication separate permission",
+    "Use upstream log downloads and uploads. Personal PC receiver and relay retired."
   ],
   "followup_review_status": "Behavioral evidence is recorded in the project operations log.",
   "repair_followup": {
