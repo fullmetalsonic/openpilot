@@ -311,7 +311,7 @@ def test_reverse_uses_sorento_top_view_only_for_matching_car_and_preserves_aspec
   renderer._park_vehicle_model = object()
   rl = renderer_module.rl
   image = SimpleNamespace(width=2, height=1, data=rl.ffi.new("unsigned char[]", [255] * 8))
-  replacement = SimpleNamespace(width=400, height=100)
+  replacement = SimpleNamespace(width=1726, height=887)
   paths = []
   freed = []
   monkeypatch.setattr(renderer_module, "EV6_REVERSE_CAR_IMAGE", str(tmp_path / "absent.png"))
@@ -332,7 +332,17 @@ def test_reverse_uses_sorento_top_view_only_for_matching_car_and_preserves_aspec
   assert paths == ([str(renderer_module.SORENTO_REVERSE_IMAGE_PATH)] if sorento else [])
   assert renderer._ev6_reverse_sprite_key[0] == ("sorento" if sorento else "ev6")
   texture, (x, y, width, height) = renderer._ev6_reverse_sprite
-  assert texture == "sprite" and x == 0 and width == 1
-  assert width / height == (4 if sorento else 2)
-  assert y + height / 2 == pytest.approx(0.25)
+  assert texture == "sprite"
+  if sorento:
+    assert width / height == pytest.approx(1726 / 887)
+    camera = renderer._ev6_reverse_camera()
+    for steer in (0, 160, -160):
+      _, axle_y, _ = renderer.ev6_reverse_path(steer)[0]
+      edges = [rl.get_world_to_screen_ex(rl.Vector3(side, axle_y, 0.02), camera, renderer.width, renderer.height)
+               for side in (renderer_module.EV6_REVERSE_HALF_WIDTH_M, -renderer_module.EV6_REVERSE_HALF_WIDTH_M)]
+      assert height > 0
+      assert (y + height * 142 / 887, y + height * 751 / 887) == pytest.approx([edge.y for edge in edges], abs=0.01)
+      assert x + width * 1381 / 1726 == pytest.approx((edges[0].x + edges[1].x) / 2, abs=0.01)
+  else:
+    assert (x, y, width, height) == (0, 0, 1, 0.5)
   assert freed == ([image, replacement] if sorento else [image])

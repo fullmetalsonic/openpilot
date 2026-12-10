@@ -2343,10 +2343,17 @@ class ClusterUiRenderer:
                 image = rl.load_image(str(SORENTO_REVERSE_IMAGE_PATH))
                 if not self._crop_car_image(image):
                     return
-                # Keep the existing longitudinal footprint and guide alignment without stretching the top view.
-                height = crop_w * image.height / image.width
-                y0 += (crop_h - height) / 2
-                crop_h = height
+                # In the cropped Sorento PNG (1726 x 887), the rear-axle body
+                # spans rows 142..750 at column 1381. Exclude mirrors and padding.
+                camera = self._ev6_reverse_camera()
+                axle_edges = [rl.get_world_to_screen_ex(
+                    rl.Vector3(offset, EV6_REVERSE_REAR_AXLE_Y_M, 0.02), camera, width, height)
+                    for offset in (EV6_REVERSE_HALF_WIDTH_M, -EV6_REVERSE_HALF_WIDTH_M)]
+                top, bottom = axle_edges
+                crop_h = (bottom.y - top.y) * 887 / 609
+                crop_w = crop_h * image.width / image.height
+                x0 = (top.x + bottom.x) / 2 - crop_w * 1381 / 1726
+                y0 = top.y - crop_h * 142 / 887
             elif name == "ev6" and os.path.isfile(EV6_REVERSE_CAR_IMAGE):
                 rl.unload_image(image)
                 image = None

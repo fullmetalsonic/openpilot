@@ -727,10 +727,10 @@
     {
       "path": "openpilot/selfdrive/carrot/cluster/cluster_renderer.py",
       "before_sha256": "4fe970bb2c63c3b80632a67e277c27c5ed734a5554e4c8878194fc992a45512b",
-      "after_sha256": "83b10c1cd6983123a694d79144266673f2870e99c07786453bb43b0e99d2d022",
+      "after_sha256": "bcd1536a1bac23c1bf6a42413f170bb2475b6e783b1cbacececed1e3705936f4",
       "kind": "hunks",
       "asset": "fms_preservation/13defa206076c3c9ae17.patch",
-      "asset_sha256": "37fe34674e86cb93ae4cab1e5b6120f61670db7e1b2972f2037b354839ed568e"
+      "asset_sha256": "a85f9c82a68aaa067533b6b9e92fa0f1d88f03a53b89035a96deca02b195c274"
     },
     {
       "path": "openpilot/selfdrive/carrot/cluster/cluster_vehicle_models.py",
@@ -1091,10 +1091,10 @@
     {
       "path": "openpilot/selfdrive/carrot/tests/test_cluster_ev6_hud.py",
       "before_sha256": "6de5fcb3a6344f8eb240e595b480ea43a078913a3c3d8f993b52488ddf1c7a79",
-      "after_sha256": "1453afd992c4dc58154c33502f46f16cc6e1ba9613c498e4ca50620fa0e38181",
+      "after_sha256": "2562120db9c34d7ab8ef05e1dd6288cc62985d6f1e9dd44904daff713cd38b45",
       "kind": "hunks",
       "asset": "fms_preservation/388c5242cb025b9e5609.patch",
-      "asset_sha256": "ac5cbdd22849132e9a7a18827d16c2197b393c47350c859989547ae09c9bc8e9"
+      "asset_sha256": "22b62dd522ba35fc449ddb10ac2002101b80bb48e1e645ecd6246974b2d6dd3a"
     },
     {
       "path": "openpilot/selfdrive/carrot/tests/test_fms_integration_binary_assets.py",
