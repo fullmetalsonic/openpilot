@@ -3634,7 +3634,7 @@ diff --git a/opendbc_repo/opendbc/car/hyundai/tests/test_dm_cluster.py b/opendbc
 diff --git a/opendbc_repo/opendbc/car/hyundai/tests/test_fms_nav_input_integration.py b/opendbc_repo/opendbc/car/hyundai/tests/test_fms_nav_input_integration.py
 --- /dev/null
 +++ b/opendbc_repo/opendbc/car/hyundai/tests/test_fms_nav_input_integration.py
-@@ -0,0 +1,339 @@
+@@ -0,0 +1,340 @@
 +"""Actual CAN parser, production card bridge/VCruise and final SCC output.
 +
 +Global CAN validity is supplied because the focused trace omits unrelated
@@ -3686,7 +3686,8 @@ diff --git a/opendbc_repo/opendbc/car/hyundai/tests/test_fms_nav_input_integrati
 +  ci.v_ego_cluster_seen = False
 +  parser = ci.can_parsers[Bus.pt]
 +  for name in ('TCS', 'GEAR_SHIFTER', 'WHEEL_SPEEDS', 'HDA_INFO_4A3', ci.CS.accelerator_msg_canfd):
-+    parser._add_message(name, 100)
++    if parser.dbc.name_to_msg[name].address not in parser.addresses:
++      parser._add_message(name, 100)
 +  ci.CS.hda_info_4a3 = parser.vl['HDA_INFO_4A3']
 +  ci.CS.speedcam_policy.add_preview(0xD2, 366, 0.)
 +  packer = CANPacker('hyundai_canfd_generated')

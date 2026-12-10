@@ -127,6 +127,15 @@ diff --git a/opendbc_repo/opendbc/car/hyundai/carstate.py b/opendbc_repo/opendbc
      self.paddle_hold_frames = 0
      self.canfdOemBrakeHoldLatched = False
      self.canfdAvhReleaseGraceFrames = 0
+@@ -1255,7 +1256,7 @@
+         desired_cluster_kph = min(desired_cluster_kph, self.speedcam_v_cruise)
+       navi_speed = desired_cluster_kph / safety_factor
+       if navi_speed > section_speed:
+-        ret.vehicleNaviSpeed = navi_speed
++        ret.vehicleNaviSpeed = float(navi_speed)
+ 
+     # Preserve spot deceleration for start, intermediate, and end cameras so cameras are passed
+     # at limit * safety_factor while allowing flexible speed inside the section.
 @@ -3438,7 +3439,6 @@
        self._update_aprk(cp, cp_alt)
  

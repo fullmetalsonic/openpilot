@@ -49,7 +49,8 @@ def nav_bridge(chain, controls_cancel_producer, monkeypatch):
   ci.v_ego_cluster_seen = False
   parser = ci.can_parsers[Bus.pt]
   for name in ('TCS', 'GEAR_SHIFTER', 'WHEEL_SPEEDS', 'HDA_INFO_4A3', ci.CS.accelerator_msg_canfd):
-    parser._add_message(name, 100)
+    if parser.dbc.name_to_msg[name].address not in parser.addresses:
+      parser._add_message(name, 100)
   ci.CS.hda_info_4a3 = parser.vl['HDA_INFO_4A3']
   ci.CS.speedcam_policy.add_preview(0xD2, 366, 0.)
   packer = CANPacker('hyundai_canfd_generated')

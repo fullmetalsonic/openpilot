@@ -240,10 +240,10 @@
     {
       "path": "opendbc_repo/opendbc/car/hyundai/carstate.py",
       "before_sha256": "29ee2fe0f4e06e4c67d9dac184e037ea3d2a55991bb98c81e120ed6fa61b2690",
-      "after_sha256": "8486bc15d128dc5df3228c6bf83ee1197d1ded881a967ecce15c9bd8cac8132e",
+      "after_sha256": "54b03718af7084a4037395e03058014d6b356074f0c0ef5dd9fb9126101414ad",
       "kind": "hunks",
       "asset": "fms_preservation/4a0877adfccb61ed9a47.patch",
-      "asset_sha256": "a59a19e36726ab9185f4588d9f6ccc203dcfd3234e1d374d193f845f5d42fa18"
+      "asset_sha256": "ecc49a714680368c7df06f99e3d9ab58a047ca7a2ad8c62e5229aa1605f9263e"
     },
     {
       "path": "opendbc_repo/opendbc/car/hyundai/hyundaican.py",
@@ -398,10 +398,10 @@
     {
       "path": "opendbc_repo/opendbc/car/hyundai/tests/test_fms_nav_input_integration.py",
       "before_sha256": null,
-      "after_sha256": "189aa5a63f9a90bf061091fd9fa67a208d81a737b064e98567d80eb24082f53b",
+      "after_sha256": "4f7ce1d65dcedb9f014ec5e7cd7a3d9e397f9ab60d605a39c59a8b9ce2ff26bc",
       "kind": "blob",
       "asset": "fms_preservation/4f75306941fdcd46df8c.blob",
-      "asset_sha256": "189aa5a63f9a90bf061091fd9fa67a208d81a737b064e98567d80eb24082f53b",
+      "asset_sha256": "4f7ce1d65dcedb9f014ec5e7cd7a3d9e397f9ab60d605a39c59a8b9ce2ff26bc",
       "contract_exceptions": [
         {
           "reason": "Explicit personal behavior or its aligned tests/docs; detailed owner evidence and current integration contract define boundaries"
@@ -437,6 +437,14 @@
           "source_contract": "docs/fms_integration_contract.md"
         }
       ]
+    },
+    {
+      "path": "opendbc_repo/opendbc/car/hyundai/tests/test_speed_camera.py",
+      "before_sha256": "2958f26052edb25001c9e79464fb374170d0f907d99e6c9f5454a0d66981360f",
+      "after_sha256": "af2262c62280d063df4343793fa93b8422795b07ac610bb77c2e057ebc75b22a",
+      "kind": "hunks",
+      "asset": "fms_preservation/48bc05d8633dd1d45a74.patch",
+      "asset_sha256": "c75aca4608501248c7b13f97ea38837afa57ea033218776a5322a481e398a86c"
     },
     {
       "path": "opendbc_repo/opendbc/car/hyundai/tests/test_steering_handover_controller.py",
