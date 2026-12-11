@@ -1,20 +1,20 @@
 --- a/openpilot/selfdrive/car/tests/test_tesla_signal_card.py
 +++ b/openpilot/selfdrive/car/tests/test_tesla_signal_card.py
-@@ -127,7 +127,7 @@
-   controller = NS(apply=apply)
+@@ -128,7 +128,7 @@
+   controller = NS(CC=None, apply=apply)
    stages = ("apply", "sendcan", "total")
-   card = NS(kick_output=NS(configured=False, isolate=lambda frames, model, now: frames),
+   card = NS(apply_timing=PhaseTiming(), apply_detail={}, kick_output=NS(configured=False, isolate=lambda frames, model, now: frames),
 -            spas_signals=NS(enabled=False), native_voice_indicator=None, initialized_prev=True, params=params, sm=sm, CI=controller,
 +            spas_signals=NS(enabled=False), initialized_prev=True, params=params, sm=sm, CI=controller,
              xiaoge_vision_result=None,
              pm=NS(send=lambda *args: sent.append(args)), tesla_signals=signals,
              lateral_startup=LateralStartupGate(ready=gate != "startup"), card_diag_recv_ns=N - suspend_ns,
-@@ -179,7 +179,7 @@
+@@ -180,7 +180,7 @@
  
    stages = ("apply", "sendcan", "total")
-   card = NS(kick_output=NS(configured=False, isolate=lambda frames, model, now: frames),
+   card = NS(apply_timing=PhaseTiming(), apply_detail={}, kick_output=NS(configured=False, isolate=lambda frames, model, now: frames),
 -            spas_signals=NS(enabled=False), native_voice_indicator=None, initialized_prev=True,
 +            spas_signals=NS(enabled=False), initialized_prev=True,
              params=NS(get_bool=lambda name: gate == "dashcam" and name == "ImpactDashcamReboot"),
-             sm=sm, CI=NS(apply=apply), pm=NS(send=lambda *args: sent.append(args)), tesla_signals=signals,
+             sm=sm, CI=NS(CC=None, apply=apply), pm=NS(send=lambda *args: sent.append(args)), tesla_signals=signals,
              lateral_startup=LateralStartupGate(ready=gate != "startup"),

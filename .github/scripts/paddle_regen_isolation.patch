@@ -314,7 +314,7 @@ diff --git a/opendbc_repo/opendbc/car/hyundai/paddle_mode4.py b/opendbc_repo/ope
 diff --git a/opendbc_repo/opendbc/car/hyundai/tests/test_paddle_mode4.py b/opendbc_repo/opendbc/car/hyundai/tests/test_paddle_mode4.py
 --- /dev/null
 +++ b/opendbc_repo/opendbc/car/hyundai/tests/test_paddle_mode4.py
-@@ -0,0 +1,654 @@
+@@ -0,0 +1,657 @@
 +"""Real parser/DBC and same-process control tests, not ECU/IPC validation."""
 +from copy import copy
 +import ast
@@ -488,7 +488,7 @@ diff --git a/opendbc_repo/opendbc/car/hyundai/tests/test_paddle_mode4.py b/opend
 +      # history, with the existing no-paddle SCC2 predicate as its reference.
 +      baseline.CS = copy(ci.CS)
 +      baseline.CS.scc_control = dict(ci.CS.scc_control)
-+      baseline.CS.paddle_button_prev = 0
++      baseline.CS.paddle_button_prev = baseline.CS.paddle_hold_frames = 0
 +      _, reference = baseline.apply(cc.as_reader(), now)
 +      self.baseline_message = next((m for m in reference if m[0] == 0x1a0), None)
 +      self.baseline_feedback = baseline.CC.accel_value_last
@@ -501,11 +501,12 @@ diff --git a/opendbc_repo/opendbc/car/hyundai/tests/test_paddle_mode4.py b/opend
 +  # Use the entire production controls_update method, including its final CC
 +  # rewrite, then real CI/controller/DBC. Only IPC send and timing are local.
 +  import time
++  from openpilot.common.runtime_diagnostics import PhaseTiming
 +  from openpilot.cereal import car
 +  root = Path(__file__).resolve().parents[5]
 +  tree = ast.parse((root / 'openpilot/selfdrive/car/card.py').read_text(encoding='utf-8'))
 +  method = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == 'controls_update')
-+  namespace = {'car': car, 'time': time, 'REPLAY': True,
++  namespace = {'car': car, 'time': time, 'REPLAY': True, 'PhaseTiming': PhaseTiming,
 +               'can_list_to_can_capnp': lambda messages, **kwargs: messages}
 +  exec(compile(ast.Module(body=[method], type_ignores=[]), '<production card final apply>', 'exec'), namespace)
 +  driver, ci, _, cc, _, _ = production_chain
@@ -522,6 +523,8 @@ diff --git a/opendbc_repo/opendbc/car/hyundai/tests/test_paddle_mode4.py b/opend
 +    sends = []
 +    instance = NS(initialized_prev=True, CI=interface, CP=interface.CP,
 +                  spas_signals=NS(enabled=False), tesla_signals=NS(configured=False),
++                  kick_output=NS(configured=False, isolate=lambda frames, *_: frames),
++                  apply_timing=PhaseTiming(), apply_detail={}, card_diag_timing={},
 +                  sm=SM(), params=NS(get_bool=lambda key: reboot),
 +                  lateral_startup=NS(update=lambda *args: False),
 +                  pm=NS(send=lambda topic, payload: sends.extend(payload)),
@@ -993,7 +996,7 @@ diff --git a/openpilot/selfdrive/car/card.py b/openpilot/selfdrive/car/card.py
      self.kick_output = KickOutput(self.CP, self.params, event=cloudlog.event)
  
      if self.CP.secOcRequired:
-@@ -311,7 +309,10 @@
+@@ -314,7 +312,10 @@
      # Restart hand-over: Hyundai CAN-FD camera-SCC carstate reports the stock SCC set speed while it waits to take a
      # cruising stock SCC over after a device restart (0 = nothing to adopt, and always 0 for other cars).
      self.v_cruise_helper.stock_adopt_kph = getattr(self.CI.CS, "stock_adopt_kph", 0.)
@@ -1005,7 +1008,7 @@ diff --git a/openpilot/selfdrive/car/card.py b/openpilot/selfdrive/car/card.py
      #self.t3 = time.monotonic()
      if self.sm['carControl'].enabled and not self.CC_prev.enabled:
        # Use CarState w/ buttons from the step selfdrived enables on
-@@ -335,6 +336,9 @@
+@@ -338,6 +339,9 @@
      CS.carrotCruise = 1 if self.v_cruise_helper.carrot_cruise_active else 0
  
      self.CI.CS.softHoldActive = CS.softHoldActive
@@ -1015,7 +1018,7 @@ diff --git a/openpilot/selfdrive/car/card.py b/openpilot/selfdrive/car/card.py
      state_done_ns = time.monotonic_ns()
      self.card_diag_stage_current = {
        'decode': (decode_done_ns - recv_ns) // 1000,
-@@ -426,13 +430,9 @@
+@@ -430,13 +434,9 @@
        now_nanos = self.can_log_mono_time if REPLAY else int(time.monotonic() * 1e9)
        model_v2 = self.sm['modelV2'] if self.sm.valid['modelV2'] and self.sm.alive['modelV2'] else None
        radar_state = self.sm['radarState'] if self.sm.valid['radarState'] and self.sm.alive['radarState'] else None
@@ -1028,17 +1031,17 @@ diff --git a/openpilot/selfdrive/car/card.py b/openpilot/selfdrive/car/card.py
          CC.leftBlinker = CC.rightBlinker = False
 -        CC.assistantLaneSignalId = ''
          CC = CC.as_reader()
+       self.apply_timing.mark('apply_context')
        if self.kick_output.configured:
-         kick_valid = (CS.canValid and not impact_reboot and model_v2 is not None and
-@@ -465,8 +465,6 @@
-       sendcan_done_ns = time.monotonic_ns()
+@@ -476,8 +476,6 @@
+       self.apply_timing.mark('apply_sendcan')
        if self.kick_output.configured:
          self.kick_output.feedback(CS, sendcan_done_ns * 1e-9, can_sends)
 -      if self.native_voice_indicator is not None:
 -        self.native_voice_indicator.update(sendcan_done_ns * 1e-9, CC, CS, self.CI.CS, can_sends)
- 
-       process_us = (sendcan_done_ns - self.card_diag_recv_ns) // 1000
-       self.card_diag_stage_current['apply'] = (apply_done_ns - apply_start_ns) // 1000
+       self.apply_timing.mark('apply_feedback')
+       self.apply_detail.update(self.apply_timing.metrics)
+       controller_timing = getattr(self.CI.CC, 'runtime_timing', None)
 diff --git a/openpilot/selfdrive/car/paddle_context.py b/openpilot/selfdrive/car/paddle_context.py
 --- /dev/null
 +++ b/openpilot/selfdrive/car/paddle_context.py

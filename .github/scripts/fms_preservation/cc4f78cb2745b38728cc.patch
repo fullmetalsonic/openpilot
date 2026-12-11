@@ -18,9 +18,9 @@
 +    laneChangeCompletedMonoTime @35 :UInt64; # Last normal FSM completion; cancellation never advances it.
 +    reservedFmsLaneMeta36 @36 :Text;
      laneChangeDouble @37 :Bool; # joongyu01: a double one-touch queued a second lane change (until it starts); cluster message
+     atcLaneChange @38 :Bool; # Latched at maneuver start for ATC audio only; never steering/lamp admission.
  
- 
-@@ -2266,16 +2266,16 @@
+@@ -2267,16 +2267,16 @@
    alert3Count @12 :Int8;
    noResponseCount @13 :Int8;
    noResponseForceDecel @14 :Bool;

@@ -1,6 +1,6 @@
 --- a/openpilot/selfdrive/car/tests/test_hyundai_kick.py
 +++ b/openpilot/selfdrive/car/tests/test_hyundai_kick.py
-@@ -183,16 +183,6 @@
+@@ -184,16 +184,6 @@
      for name in ('boundary_indicator_enabled', 'manual_turn_indicator_enabled', 'model_desire_indicator_enabled', 'model_path_indicator_enabled'):
        assert getattr(helper, name) == (selected and mode in (1, 2))
      assert 'CanfdBlinkerKickModelMode' not in reads
@@ -17,12 +17,12 @@
  
  
  def test_toggle_and_stale_input_release_ownership(output):
-@@ -528,7 +518,7 @@
+@@ -534,7 +524,7 @@
      return car.CarControl.Actuators.new_message().as_reader(), frames
    stages = ('apply', 'sendcan', 'total')
    sent = []
--  card = NS(kick_output=gate, spas_signals=NS(enabled=False), native_voice_indicator=None, initialized_prev=True,
-+  card = NS(kick_output=gate, spas_signals=NS(enabled=False), initialized_prev=True,
+-  card = NS(apply_timing=PhaseTiming(), apply_detail={}, kick_output=gate, spas_signals=NS(enabled=False), native_voice_indicator=None, initialized_prev=True,
++  card = NS(apply_timing=PhaseTiming(), apply_detail={}, kick_output=gate, spas_signals=NS(enabled=False), initialized_prev=True,
              params=gate.params, sm=sm, CI=NS(CC=controller, apply=apply), tesla_signals=NS(configured=False),
              lateral_startup=NS(update=lambda *args:True), pm=NS(send=lambda *args:sent.append(args)),
              card_diag_recv_ns=10_000_000_000, card_diag_stage_names=stages,

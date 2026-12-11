@@ -184,11 +184,12 @@ def test_production_card_final_control_gate_revokes_paddle_before_can(production
   # Use the entire production controls_update method, including its final CC
   # rewrite, then real CI/controller/DBC. Only IPC send and timing are local.
   import time
+  from openpilot.common.runtime_diagnostics import PhaseTiming
   from openpilot.cereal import car
   root = Path(__file__).resolve().parents[5]
   tree = ast.parse((root / 'openpilot/selfdrive/car/card.py').read_text(encoding='utf-8'))
   method = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == 'controls_update')
-  namespace = {'car': car, 'time': time, 'REPLAY': True,
+  namespace = {'car': car, 'time': time, 'REPLAY': True, 'PhaseTiming': PhaseTiming,
                'can_list_to_can_capnp': lambda messages, **kwargs: messages}
   exec(compile(ast.Module(body=[method], type_ignores=[]), '<production card final apply>', 'exec'), namespace)
   driver, ci, _, cc, _, _ = production_chain
@@ -206,7 +207,7 @@ def test_production_card_final_control_gate_revokes_paddle_before_can(production
     instance = NS(initialized_prev=True, CI=interface, CP=interface.CP,
                   spas_signals=NS(enabled=False), tesla_signals=NS(configured=False),
                   kick_output=NS(configured=False, isolate=lambda frames, *_: frames),
-                  card_diag_timing={},
+                  apply_timing=PhaseTiming(), apply_detail={}, card_diag_timing={},
                   sm=SM(), params=NS(get_bool=lambda key: reboot),
                   lateral_startup=NS(update=lambda *args: False),
                   pm=NS(send=lambda topic, payload: sends.extend(payload)),

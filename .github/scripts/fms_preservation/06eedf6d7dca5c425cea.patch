@@ -21,7 +21,7 @@
      self.kick_output = KickOutput(self.CP, self.params, event=cloudlog.event)
  
      if self.CP.secOcRequired:
-@@ -311,7 +309,10 @@
+@@ -314,7 +312,10 @@
      # Restart hand-over: Hyundai CAN-FD camera-SCC carstate reports the stock SCC set speed while it waits to take a
      # cruising stock SCC over after a device restart (0 = nothing to adopt, and always 0 for other cars).
      self.v_cruise_helper.stock_adopt_kph = getattr(self.CI.CS, "stock_adopt_kph", 0.)
@@ -33,7 +33,7 @@
      #self.t3 = time.monotonic()
      if self.sm['carControl'].enabled and not self.CC_prev.enabled:
        # Use CarState w/ buttons from the step selfdrived enables on
-@@ -335,6 +336,9 @@
+@@ -338,6 +339,9 @@
      CS.carrotCruise = 1 if self.v_cruise_helper.carrot_cruise_active else 0
  
      self.CI.CS.softHoldActive = CS.softHoldActive
@@ -43,7 +43,7 @@
      state_done_ns = time.monotonic_ns()
      self.card_diag_stage_current = {
        'decode': (decode_done_ns - recv_ns) // 1000,
-@@ -426,13 +430,9 @@
+@@ -430,13 +434,9 @@
        now_nanos = self.can_log_mono_time if REPLAY else int(time.monotonic() * 1e9)
        model_v2 = self.sm['modelV2'] if self.sm.valid['modelV2'] and self.sm.alive['modelV2'] else None
        radar_state = self.sm['radarState'] if self.sm.valid['radarState'] and self.sm.alive['radarState'] else None
@@ -56,14 +56,14 @@
          CC.leftBlinker = CC.rightBlinker = False
 -        CC.assistantLaneSignalId = ''
          CC = CC.as_reader()
+       self.apply_timing.mark('apply_context')
        if self.kick_output.configured:
-         kick_valid = (CS.canValid and not impact_reboot and model_v2 is not None and
-@@ -465,8 +465,6 @@
-       sendcan_done_ns = time.monotonic_ns()
+@@ -476,8 +476,6 @@
+       self.apply_timing.mark('apply_sendcan')
        if self.kick_output.configured:
          self.kick_output.feedback(CS, sendcan_done_ns * 1e-9, can_sends)
 -      if self.native_voice_indicator is not None:
 -        self.native_voice_indicator.update(sendcan_done_ns * 1e-9, CC, CS, self.CI.CS, can_sends)
- 
-       process_us = (sendcan_done_ns - self.card_diag_recv_ns) // 1000
-       self.card_diag_stage_current['apply'] = (apply_done_ns - apply_start_ns) // 1000
+       self.apply_timing.mark('apply_feedback')
+       self.apply_detail.update(self.apply_timing.metrics)
+       controller_timing = getattr(self.CI.CC, 'runtime_timing', None)

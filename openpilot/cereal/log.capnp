@@ -1124,6 +1124,7 @@ struct ModelDataV2 {
     laneChangeCompletedMonoTime @35 :UInt64; # Last normal FSM completion; cancellation never advances it.
     reservedFmsLaneMeta36 @36 :Text;
     laneChangeDouble @37 :Bool; # joongyu01: a double one-touch queued a second lane change (until it starts); cluster message
+    atcLaneChange @38 :Bool; # Latched at maneuver start for ATC audio only; never steering/lamp admission.
 
 
     deprecated :group {

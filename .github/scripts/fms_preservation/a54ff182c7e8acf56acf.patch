@@ -1,6 +1,6 @@
 --- a/AGENTS.md
 +++ b/AGENTS.md
-@@ -1,202 +1,193 @@
+@@ -1,5 +1,193 @@
 +# CarrotPilot 제품 작업 지침
 +
 +## 2026-11-07 어시스턴트 없는00a6815 로컬 통합
@@ -192,6 +192,13 @@
 +
  # Repository memory
 -
+ - 2026-12-11: Owner authorizes route-turn algorithm replacement, including
+   acceleration after curve exit. Replace time_wait with distance-domain v²
+   backward braking, retaining separate5s preview and downstream factor/floor.
+@@ -108,203 +296,6 @@
+   KO/EN guides and manual ATC Wiki updated. No vehicle writes. Private evidence:
+   at/work/atc-audio-origin. Native CI follows publication.
+ 
 -- 2026-12-09: Merge PR615/616 receive definitions; keep EV4 bus-specific RX DBCs
 -  observational, not active control DBCs. Generalize shared POSITION MAP_LANE_COUNT
 -  at legacy4B4 bit50/wrapped363 bit114 and SEGMENT_FOW/LANE_COUNT at4B9 bit32/36,
@@ -392,7 +399,7 @@
  
  - 2026-11-27: Review PR588..591 before applying to carrot-wip. Preserve first
    interrupted-build cutoff, reject failed clean/sync and clock rollback, and only
-@@ -1362,1313 +1353,6 @@
+@@ -1470,1313 +1461,6 @@
    GitPull/comma restart. See docs/ev5_cluster_corner_display.md correction.
  
  

@@ -16,7 +16,7 @@ diff --git a/.gitattributes b/.gitattributes
 diff --git a/AGENTS.md b/AGENTS.md
 --- a/AGENTS.md
 +++ b/AGENTS.md
-@@ -1,202 +1,193 @@
+@@ -1,5 +1,193 @@
 +# CarrotPilot 제품 작업 지침
 +
 +## 2026-11-07 어시스턴트 없는00a6815 로컬 통합
@@ -208,6 +208,13 @@ diff --git a/AGENTS.md b/AGENTS.md
 +
  # Repository memory
 -
+ - 2026-12-11: Owner authorizes route-turn algorithm replacement, including
+   acceleration after curve exit. Replace time_wait with distance-domain v²
+   backward braking, retaining separate5s preview and downstream factor/floor.
+@@ -108,203 +296,6 @@
+   KO/EN guides and manual ATC Wiki updated. No vehicle writes. Private evidence:
+   at/work/atc-audio-origin. Native CI follows publication.
+ 
 -- 2026-12-09: Merge PR615/616 receive definitions; keep EV4 bus-specific RX DBCs
 -  observational, not active control DBCs. Generalize shared POSITION MAP_LANE_COUNT
 -  at legacy4B4 bit50/wrapped363 bit114 and SEGMENT_FOW/LANE_COUNT at4B9 bit32/36,
@@ -408,7 +415,7 @@ diff --git a/AGENTS.md b/AGENTS.md
  
  - 2026-11-27: Review PR588..591 before applying to carrot-wip. Preserve first
    interrupted-build cutoff, reject failed clean/sync and clock rollback, and only
-@@ -1362,1313 +1353,6 @@
+@@ -1470,1313 +1461,6 @@
    GitPull/comma restart. See docs/ev5_cluster_corner_display.md correction.
  
  
@@ -1759,12 +1766,18 @@ diff --git a/docs/branch_catalog.md b/docs/branch_catalog.md
 diff --git a/docs/fms_integration_contract.md b/docs/fms_integration_contract.md
 --- /dev/null
 +++ b/docs/fms_integration_contract.md
-@@ -0,0 +1,270 @@
+@@ -0,0 +1,276 @@
 +# FMS 최신 원본 통합과 개인 기능 계약
++
++## 2026-12-11 원본 4f5d82f 통합
++
++기존 WIP e1dd1de 기준 개인 6개와 58번 구간단속 직렬화 수정을 유지한다. 로그 기능은 원본과 일치한다. ATC 차선변경 음성은 실제 ATC 시작을 따르며 어시스턴트 경로는 제외한다.
 +
 +## 2026-12-10 현재 기준
 +
 +개인 유지 항목은 독립 SoftHold, 패들 모드4, 운전자 개입 시 방향지시등 HOLD 해제, legacy DM, VEgoStopping 최소값·저장값, 원본과 포크 브랜치 선택의 6개다. 로그 다운로드와 업로드는 선택한 원본을 따른다. 개인 PC 수집기와 폰 중계 버튼은 재도입하지 않는다. 아래 날짜별 기록은 당시 상태다.
++
++구간단속 평균속도 직렬화 회귀(8149b88)는 공통 버그 수정으로 보존한다. 현대·기아 CarState의 _apply_section_average에서 vehicleNaviSpeed에 유한한 계산값을 Python float로 전달한다. 원본이 동등하게 해결하면 중복 패치 없이 실제 CarState 직렬화·역직렬화 시험으로 확인한다. 다음 WIP 통합 시 test_speed_camera.py의 test_section_numpy_cruise_cap_serializes_to_car_state를 실행한다. numpy.float64 크루즈 상한 90, 안전계수 1.05에서 계산값 약 85.714가 실제 CarState 메시지를 왕복해야 한다. 미검증·실패면 게시를 보류한다. 웹캐럿은 선택 원본의 로그 다운로드·업로드를 비교하고 개인 PC 전송 버튼·API·수신기 재도입 여부를 확인한다.
 +
 +## 2026-12-10 원본 083ac63 통합
 +
@@ -2258,7 +2271,7 @@ diff --git a/docs/user/en/settings.md b/docs/user/en/settings.md
  
  | Section | Parameters | Purpose |
  |---|---|---|
-@@ -294,9 +288,9 @@
+@@ -300,9 +294,9 @@
  
  `StoppingAccel` is adjustable again: default `-50`, range `-100 to -50`, step `10`. The stored value is multiplied by 0.01, with the same bounds enforced by control. Original stop-entry and braking behavior and vehicle-specific soft hold are restored; changes apply within about one second. See [Stopping and restarting](cruise-gap.md#stop-resume).
  
@@ -2271,7 +2284,7 @@ diff --git a/docs/user/en/settings.md b/docs/user/en/settings.md
  
  ## Vehicle and hardware
  
-@@ -307,7 +301,7 @@
+@@ -313,7 +307,7 @@
  | Hyundai/Kia | `HyundaiCameraSCC`, `IsLdwsCar`, `HapticFeedbackWhenSpeedCamera` | SCC connection, LDWS behavior, and speed-event haptics |
  | CAN FD/HDA | `CanfdHDA2`, `HyundaiCanfdClusterDirectTx`, `CanfdDebug`, `HDPuse`, `CcncClusterDisplay`, `CcncTrafficBackground` | HDA2 selection, cluster direct send, lane-change auto blinker, CAN FD diagnostics, HDP, and CCNC cluster display options |
  | Radar | `EnableRadarTracks`, `RadarTrackFlip`, `EnableCornerRadar`, `CarrotRadarMode`, `CarrotRadarCutInSensitivity` | SCC radar, front-track orientation, corner radar, and Carrot Radar processing and cut-in sensitivity |
@@ -2280,7 +2293,7 @@ diff --git a/docs/user/en/settings.md b/docs/user/en/settings.md
  | Vehicle assistance | `MaxAngleFrames`, `SpeedFromPCM` | Steering-angle frames and stock-SCC speed control |
  | Device hardware | `CommaPedalEnabled`, `HardwareC3xLite` | Comma Pedal permission for vehicles without ACC, and C3X Lite hardware configuration |
  
-@@ -316,11 +310,7 @@
+@@ -322,11 +316,7 @@
  
  `CanfdHDA2`: Enable only for an HDA2 vehicle and harness. With `HyundaiCameraSCC=0`, the stock HDA2 SCC connection takes precedence over the vehicle's HDA1 CameraSCC default. An explicit CameraSCC wiring setting retains its selected connection. Confirm the vehicle and harness while parked, then restart after changing.
  
@@ -2293,7 +2306,7 @@ diff --git a/docs/user/en/settings.md b/docs/user/en/settings.md
  
  See [Radar tracks and corner radar](radar.md) before changing radar modes.
  
-@@ -386,7 +376,7 @@
+@@ -392,7 +382,7 @@
  
  The Jetson HUD shows the highest internal sensor temperature below `jetSON`, or in the upper-right corner in full-screen navigation/graph modes. If temperature data has not refreshed for three seconds, it shows `--°C`. A top-strip temperature warning starts 5°C below each sensor's configured thermal limit; reaching that limit shows an overheating warning. For example, a device configured to throttle at 99°C warns from 94°C. Check the fan and ventilation when warned. Vehicle driving alerts take precedence, and Jetson temperature remains separate from device temperature/memory statistics. This feature requires updated Jetson HUD software.
  
@@ -2546,7 +2559,7 @@ diff --git a/docs/user/ko/settings.md b/docs/user/ko/settings.md
  
  | 세부 구역 | 파라미터 | 용도 |
  |---|---|---|
-@@ -296,9 +290,9 @@
+@@ -302,9 +296,9 @@
  
  `StoppingAccel`(정지시작가속도)은 기본 `-50`, 범위 `-100~-50`, 변경 단위 `10`으로 다시 조정할 수 있습니다. 저장값에 0.01을 곱한 가속도를 사용하며, 제어에서도 범위를 제한합니다. 기존 정지 진입·감속 방식과 차종별 소프트홀드를 사용하고 변경은 약 1초 안에 반영됩니다. [정차·재출발](cruise-gap.md#stop-resume)을 참고하세요.
  
@@ -2559,7 +2572,7 @@ diff --git a/docs/user/ko/settings.md b/docs/user/ko/settings.md
  
  ## 차량·하드웨어
  
-@@ -309,7 +303,7 @@
+@@ -315,7 +309,7 @@
  | 현대·기아 | `HyundaiCameraSCC`, `IsLdwsCar`, `HapticFeedbackWhenSpeedCamera` | SCC 연결 방식, LDWS 차량과 카메라 구간 햅틱 |
  | CANFD·HDA | `CanfdHDA2`, `HyundaiCanfdClusterDirectTx`, `CanfdDebug`, `HDPuse`, `CcncClusterDisplay`, `CcncTrafficBackground` | HDA2 차량, 계기판 직접 송신, 차로변경 깜빡이 자동, CAN FD 디버그·HDP 기능과 CCNC 계기판 표시 옵션 |
  | 레이더 | `EnableRadarTracks`, `RadarTrackFlip`, `EnableCornerRadar`, `CarrotRadarMode`, `CarrotRadarCutInSensitivity` | SCC 레이더, 전방 트랙 좌우 보정, 코너 레이더와 당근레이더 처리·컷인 감도 |
@@ -2568,7 +2581,7 @@ diff --git a/docs/user/ko/settings.md b/docs/user/ko/settings.md
  | 차량 보조 | `MaxAngleFrames`, `SpeedFromPCM` | 최대 조향각 관련 프레임과 순정 SCC 속도 제어 방식 |
  | 기기 하드웨어 | `CommaPedalEnabled`, `HardwareC3xLite` | ACC 미장착 차량의 Comma Pedal 허용 설정, C3X Lite 하드웨어 구성 |
  
-@@ -350,13 +344,7 @@
+@@ -356,13 +350,7 @@
  `EnableRadarTracks=1`~`3`에서는 확인된 프런트 선행차의 바깥쪽 레이더 움직임과 비전의 먼 차량 전환이 일치하면 ACC의 미래 추종 거리 요구를 제한적으로 완화합니다. [CUT-OUT 예측 처리](radar.md)를 참고하세요.
  - `CarrotRadarMode`: 전방·코너 레이더로 차량의 움직임을 계속 추적해 끼어드는 차량을 감지하고, 카메라 영상과 레이더 정보를 새로운 방식으로 맞춰 앞차를 선택합니다. 코너 레이더와 레이더 트랙 기능이 모두 없는 차량에서는 기존 방식과 동일하게 동작합니다. 가감속 동작이 달라질 수 있으므로 검증을 마친 동일 차량에서만 켭니다. 변경값은 다음 OnRoad가 시작될 때 고정되므로, 변경 후 현재 주행을 끝내고 차량을 재시동하거나 기기를 재부팅해야 적용됩니다. 기존 `RadarMotionMode` 값은 업데이트 후 처음 시작할 때 새 이름으로 한 번 자동 이관됩니다.
  - `CarrotRadarCutInSensitivity`: 당근레이더모드 전용 CUT-IN 감도입니다. `0`은 사용 안 함, `1`은 둔감, `3`은 보통(기본값), `5`는 아주 민감이며 `2`와 `4`는 중간 단계입니다. 단계 `1`~`5`는 실제 측정 움직임이 각각 `0.50`, `0.40`, `0.35`, `0.25`, `0.20초` 계속될 때 확정하며, 물리 미래 예측시간은 5.0초로 고정합니다. 전방 레이더의 최근 실측 이력에서 0.50m 이상 강한 단방향 진입이 확인되면 timestamp 양자화로 확정을 놓치지 않도록 최대 20Hz 레이더 한 프레임만 반영하며, 작은 인접 차로 흔들림에는 적용하지 않습니다. 기존 레이더모드와 `EnableCornerRadar`에는 영향을 주지 않습니다. 다음 OnRoad 시작 때 읽으므로 변경 후 차량을 재시동하거나 기기를 재부팅해야 적용됩니다.
@@ -2583,7 +2596,7 @@ diff --git a/docs/user/ko/settings.md b/docs/user/ko/settings.md
  
  - `CommaPedalEnabled`: 기본값은 꺼짐입니다. `CC_ONLY_CAR` 플래그가 있는 ACC 미장착 차량에서 명시적인 차량별 페달 설정, 장치 CAN 수신 조건, 기존 제어·안전 조건을 만족할 때 Comma Pedal 종방향 경로를 허용합니다. 차량의 **Cruise ready가 꺼져 있을 때에만** 작동하며, Cruise ready 상태에서는 순정 크루즈 컨트롤이 우선하여 Comma Pedal 제어를 사용할 수 없습니다. 공통 프로토콜을 재사용할 수 있으며, 현재 제공되는 DBC·튜닝·safety profile은 Kia Ray EV용입니다. 다른 차량에는 해당 차량의 설정이 필요하고 Ray 값을 자동 적용하지 않습니다.
  
-@@ -376,7 +364,7 @@
+@@ -382,7 +370,7 @@
  
  Jetson HUD에는 `jetSON` 아래에 Jetson 내부 센서의 최고 온도가 표시됩니다. 전체 내비게이션·그래프 화면에서는 우측 상단에 표시하며, 온도 정보가 3초 이상 갱신되지 않으면 `--°C`로 바뀝니다. 각 센서의 장치 설정 온도 한계보다 5°C 낮은 지점부터 상단에 온도 높음 경고, 한계 도달 시 과열 경고를 표시합니다. 예를 들어 성능 제한 온도가 99°C인 장치는 94°C부터 사전 경고합니다. 경고가 나타나면 팬과 통풍 상태를 확인하세요. 차량 운전 경고가 우선 표시되며, 이 온도 표시는 본체 온도·메모리 통계와 구분됩니다. 이 기능은 업데이트된 Jetson HUD 소프트웨어가 필요합니다.
  
@@ -2592,7 +2605,7 @@ diff --git a/docs/user/ko/settings.md b/docs/user/ko/settings.md
  
  | 중분류 | 파라미터 | 용도 |
  |---|---|---|
-@@ -525,7 +513,7 @@
+@@ -531,7 +519,7 @@
  - `EnableRadarTracks`, `RadarTrackFlip`, `EnableCornerRadar`, `CarrotRadarMode`, `CarrotRadarCutInSensitivity`
  - `SpeedFromPCM`, `DisableMinSteerSpeed`
  - `LateralTorqueCustom`, `CustomSteer*`
@@ -5549,15 +5562,18 @@ diff --git a/openpilot/cereal/log.capnp b/openpilot/cereal/log.capnp
      systemReady @127;
      impactDetected @128;
      impactDashcamReboot @129;
-@@ -1117,6 +1117,7 @@
+@@ -1121,8 +1121,8 @@
      indicatorJournalMonoTime @32 :UInt64;
      indicatorPrepareDirection @33 :LaneChangeDirection; # Display only; never an actuation request.
      indicatorPrepareSource @34 :Text;
+-    assistantLaneSignalId @35 :Text; # Set only after ordinary lane-change admission; direction is laneChangeDirection.
+-    assistantLaneSignalRoute @36 :Text; # Empty outside voice maneuvers, otherwise ordinary, native or the selected adapter instance.
 +    laneChangeCompletedMonoTime @35 :UInt64; # Last normal FSM completion; cancellation never advances it.
++    reservedFmsLaneMeta36 @36 :Text;
+     laneChangeDouble @37 :Bool; # joongyu01: a double one-touch queued a second lane change (until it starts); cluster message
+     atcLaneChange @38 :Bool; # Latched at maneuver start for ATC audio only; never steering/lamp admission.
  
- 
-     deprecated :group {
-@@ -2258,16 +2259,16 @@
+@@ -2267,16 +2267,16 @@
    alert3Count @12 :Int8;
    noResponseCount @13 :Int8;
    noResponseForceDecel @14 :Bool;
@@ -8816,7 +8832,7 @@ diff --git a/openpilot/selfdrive/carrot/tests/test_signal_lead_handover.py b/ope
  import ast
  from types import SimpleNamespace as NS
  
-@@ -29,55 +34,366 @@
+@@ -29,55 +34,367 @@
             signal_observation=old, signal_context=ctx)
  
  
@@ -9065,6 +9081,7 @@ diff --git a/openpilot/selfdrive/carrot/tests/test_signal_lead_handover.py b/ope
 +                SpeedTFFactor=10, TFollowDecelBoost=0, AutoNaviSpeedDecelRate=120,
 +                AChangeCostStarting=10, VEgoStopping=1)
 +  class SavedParams:
++    def get_bool(self, name): return bool(values.get(name, False))
 +    def get_int(self, name): return int(values.get(name, 0))
 +    def get_float(self, name): return float(values.get(name, 0))
 +  run.p.params = SavedParams()
@@ -11001,7 +11018,7 @@ diff --git a/openpilot/selfdrive/controls/lib/desire_helper.py b/openpilot/selfd
      # Only a car whose carcontroller may kick the lamp (CanfdBlinkerKick: HyundaiSafetyFlags.CANFD_BLINKER_KICK, set by
      # modeld from CarParams) takes lamp ownership for it; every other car keeps the previous lamp interpretation.
      self.kick_supported = kick_supported
-@@ -75,6 +72,7 @@
+@@ -76,6 +73,7 @@
      self.lane_change_state = LaneChangeState.off
      self.lane_change_direction = LaneChangeDirection.none
      self.lane_change_timer = 0.0
@@ -11009,7 +11026,7 @@ diff --git a/openpilot/selfdrive/controls/lib/desire_helper.py b/openpilot/selfd
      self.lane_change_ll_prob = 1.0
      self.lane_change_delay = 0.0
      self.maneuver_type = "none"  # "none" / "turn" / "lane_change"
-@@ -557,7 +555,7 @@
+@@ -561,7 +559,7 @@
    # main update
    # ─────────────────────────────────────────────
    def update(self, carstate, modeldata, lateral_active, lane_change_prob, carrotMan, radarState, *,
@@ -11018,7 +11035,7 @@ diff --git a/openpilot/selfdrive/controls/lib/desire_helper.py b/openpilot/selfd
               indicator_yaw_rate=None, atc_valid=False):
      self.frame += 1
      self._update_params_periodic()
-@@ -583,10 +581,6 @@
+@@ -587,10 +585,6 @@
          manual_turn_enabled=self.manual_turn_indicator_enabled, yaw_rate=indicator_yaw_rate,
          manual_minimum=self.manual_indicator_minimum)
  
@@ -11029,7 +11046,7 @@ diff --git a/openpilot/selfdrive/controls/lib/desire_helper.py b/openpilot/selfd
      # counts
      self.carrot_lane_change_count = max(0, self.carrot_lane_change_count - 1)
      self.lane_change_delay = max(0.0, self.lane_change_delay - DT_MDL)
-@@ -596,6 +590,7 @@
+@@ -600,6 +594,7 @@
      trailer_maneuver_blocked = carstate.trailerConnected
  
      prev_lane_change_state = self.lane_change_state
@@ -11037,7 +11054,7 @@ diff --git a/openpilot/selfdrive/controls/lib/desire_helper.py b/openpilot/selfd
      lever_decided_turn = False
  
      # per-side compute (좌/우 모두)
-@@ -625,54 +620,6 @@
+@@ -629,54 +624,6 @@
        driver_enabled = driver_changed = False  # one-touch request timed out: ignore the lamp until it goes dark
      remote = self.bluetooth_commands.read(allowed=(lateral_active and carstate.canValid and
        not below_lane_change_speed and not trailer_maneuver_blocked))
@@ -11092,7 +11109,7 @@ diff --git a/openpilot/selfdrive/controls/lib/desire_helper.py b/openpilot/selfd
      if self.tesla_auto_signals:
        self._update_auto_app_request(carstate, lateral_active, carrotMan, remote, driver_st, stalk_press)
      stock_atc_settings = self.vehicleNaviAtcSeparateSettings and getattr(carrotMan, "vehicleNaviAtcActive", False)
-@@ -824,16 +771,6 @@
+@@ -828,16 +775,6 @@
          new_type = "none"
        if (self.tesla_auto_signals and self._auto_app_direction) or (city_direction and self.atc_pre_lane_move):
          new_type = "lane_change"
@@ -11109,7 +11126,7 @@ diff --git a/openpilot/selfdrive/controls/lib/desire_helper.py b/openpilot/selfd
        # BlinkerLatchedTurn: the driver's lever replaces the speed/lane-line guess (see lever_maneuver).
        lever_type, lever_undecided = (None, False)
        if driver_enabled and side is not None:
-@@ -975,17 +912,6 @@
+@@ -979,17 +916,6 @@
                  oem_bsd = getattr(carstate, "leftBlindspotOem" if target_left else "rightBlindspotOem", False)
                  can_start = (not earlier_exit and not oem_bsd and
                               now - self.atc_solid_time.get(blinker_state, -1e9) >= ATC_SOLID_HOLD_S)
@@ -11127,7 +11144,7 @@ diff --git a/openpilot/selfdrive/controls/lib/desire_helper.py b/openpilot/selfd
                if can_start:
                  if city_direction and self.atc_pre_lane_move:
                    lane = carstate.vehicleNaviCurrentLane
-@@ -1012,6 +938,7 @@
+@@ -1016,6 +942,7 @@
              self.queued_lane_change = stalk_press
            self.lane_change_ll_prob = min(self.lane_change_ll_prob + DT_MDL, 1.0)
            if self.lane_change_ll_prob > 0.99:
@@ -11135,7 +11152,7 @@ diff --git a/openpilot/selfdrive/controls/lib/desire_helper.py b/openpilot/selfd
              self.lane_change_direction = LaneChangeDirection.none
              if desire_enabled:
                self.lane_change_state = LaneChangeState.preLaneChange
-@@ -1046,6 +973,8 @@
+@@ -1050,6 +977,8 @@
        self.lane_change_direction = LaneChangeDirection.none
        self.lane_change_state = LaneChangeState.off
        self.blinker_ignore = True
@@ -11144,7 +11161,7 @@ diff --git a/openpilot/selfdrive/controls/lib/desire_helper.py b/openpilot/selfd
  
      if self.lane_change_state in (LaneChangeState.off, LaneChangeState.preLaneChange):
        self.crossing = LaneCrossing()
-@@ -1079,14 +1008,6 @@
+@@ -1083,14 +1012,6 @@
      if self.tesla_auto_signals and (self.lane_change_state == LaneChangeState.off or self._auto_lane_completed):
        self._auto_app_direction = BLINKER_NONE
  
@@ -11159,6 +11176,15 @@ diff --git a/openpilot/selfdrive/controls/lib/desire_helper.py b/openpilot/selfd
  
      # keep pulse
      if self.lane_change_state in (LaneChangeState.off, LaneChangeState.laneChangeStarting):
+@@ -1112,7 +1033,7 @@
+       self.atc_lane_change = False
+     elif prev_lane_change_state not in (LaneChangeState.laneChangeStarting, LaneChangeState.laneChangeFinishing):
+       self.atc_lane_change = bool(
+-        not assistant_direction and not self._auto_app_direction and self.carrot_lane_change_count == 0 and
++        not self._auto_app_direction and self.carrot_lane_change_count == 0 and
+         ((atc_enabled and not driver_enabled and (atc_lane_change_only or self.atc_pre_lane_move)) or
+          (self.tbt_lane_input and driver_enabled and not physical_stalk_press))
+       )
 diff --git a/openpilot/selfdrive/controls/tests/test_blinker_integration.py b/openpilot/selfdrive/controls/tests/test_blinker_integration.py
 --- /dev/null
 +++ b/openpilot/selfdrive/controls/tests/test_blinker_integration.py

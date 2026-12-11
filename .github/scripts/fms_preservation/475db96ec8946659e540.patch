@@ -34,7 +34,7 @@
      # Only a car whose carcontroller may kick the lamp (CanfdBlinkerKick: HyundaiSafetyFlags.CANFD_BLINKER_KICK, set by
      # modeld from CarParams) takes lamp ownership for it; every other car keeps the previous lamp interpretation.
      self.kick_supported = kick_supported
-@@ -75,6 +72,7 @@
+@@ -76,6 +73,7 @@
      self.lane_change_state = LaneChangeState.off
      self.lane_change_direction = LaneChangeDirection.none
      self.lane_change_timer = 0.0
@@ -42,7 +42,7 @@
      self.lane_change_ll_prob = 1.0
      self.lane_change_delay = 0.0
      self.maneuver_type = "none"  # "none" / "turn" / "lane_change"
-@@ -557,7 +555,7 @@
+@@ -561,7 +559,7 @@
    # main update
    # ─────────────────────────────────────────────
    def update(self, carstate, modeldata, lateral_active, lane_change_prob, carrotMan, radarState, *,
@@ -51,7 +51,7 @@
               indicator_yaw_rate=None, atc_valid=False):
      self.frame += 1
      self._update_params_periodic()
-@@ -583,10 +581,6 @@
+@@ -587,10 +585,6 @@
          manual_turn_enabled=self.manual_turn_indicator_enabled, yaw_rate=indicator_yaw_rate,
          manual_minimum=self.manual_indicator_minimum)
  
@@ -62,7 +62,7 @@
      # counts
      self.carrot_lane_change_count = max(0, self.carrot_lane_change_count - 1)
      self.lane_change_delay = max(0.0, self.lane_change_delay - DT_MDL)
-@@ -596,6 +590,7 @@
+@@ -600,6 +594,7 @@
      trailer_maneuver_blocked = carstate.trailerConnected
  
      prev_lane_change_state = self.lane_change_state
@@ -70,7 +70,7 @@
      lever_decided_turn = False
  
      # per-side compute (좌/우 모두)
-@@ -625,54 +620,6 @@
+@@ -629,54 +624,6 @@
        driver_enabled = driver_changed = False  # one-touch request timed out: ignore the lamp until it goes dark
      remote = self.bluetooth_commands.read(allowed=(lateral_active and carstate.canValid and
        not below_lane_change_speed and not trailer_maneuver_blocked))
@@ -125,7 +125,7 @@
      if self.tesla_auto_signals:
        self._update_auto_app_request(carstate, lateral_active, carrotMan, remote, driver_st, stalk_press)
      stock_atc_settings = self.vehicleNaviAtcSeparateSettings and getattr(carrotMan, "vehicleNaviAtcActive", False)
-@@ -824,16 +771,6 @@
+@@ -828,16 +775,6 @@
          new_type = "none"
        if (self.tesla_auto_signals and self._auto_app_direction) or (city_direction and self.atc_pre_lane_move):
          new_type = "lane_change"
@@ -142,7 +142,7 @@
        # BlinkerLatchedTurn: the driver's lever replaces the speed/lane-line guess (see lever_maneuver).
        lever_type, lever_undecided = (None, False)
        if driver_enabled and side is not None:
-@@ -975,17 +912,6 @@
+@@ -979,17 +916,6 @@
                  oem_bsd = getattr(carstate, "leftBlindspotOem" if target_left else "rightBlindspotOem", False)
                  can_start = (not earlier_exit and not oem_bsd and
                               now - self.atc_solid_time.get(blinker_state, -1e9) >= ATC_SOLID_HOLD_S)
@@ -160,7 +160,7 @@
                if can_start:
                  if city_direction and self.atc_pre_lane_move:
                    lane = carstate.vehicleNaviCurrentLane
-@@ -1012,6 +938,7 @@
+@@ -1016,6 +942,7 @@
              self.queued_lane_change = stalk_press
            self.lane_change_ll_prob = min(self.lane_change_ll_prob + DT_MDL, 1.0)
            if self.lane_change_ll_prob > 0.99:
@@ -168,7 +168,7 @@
              self.lane_change_direction = LaneChangeDirection.none
              if desire_enabled:
                self.lane_change_state = LaneChangeState.preLaneChange
-@@ -1046,6 +973,8 @@
+@@ -1050,6 +977,8 @@
        self.lane_change_direction = LaneChangeDirection.none
        self.lane_change_state = LaneChangeState.off
        self.blinker_ignore = True
@@ -177,7 +177,7 @@
  
      if self.lane_change_state in (LaneChangeState.off, LaneChangeState.preLaneChange):
        self.crossing = LaneCrossing()
-@@ -1079,14 +1008,6 @@
+@@ -1083,14 +1012,6 @@
      if self.tesla_auto_signals and (self.lane_change_state == LaneChangeState.off or self._auto_lane_completed):
        self._auto_app_direction = BLINKER_NONE
  
@@ -192,3 +192,12 @@
  
      # keep pulse
      if self.lane_change_state in (LaneChangeState.off, LaneChangeState.laneChangeStarting):
+@@ -1112,7 +1033,7 @@
+       self.atc_lane_change = False
+     elif prev_lane_change_state not in (LaneChangeState.laneChangeStarting, LaneChangeState.laneChangeFinishing):
+       self.atc_lane_change = bool(
+-        not assistant_direction and not self._auto_app_direction and self.carrot_lane_change_count == 0 and
++        not self._auto_app_direction and self.carrot_lane_change_count == 0 and
+         ((atc_enabled and not driver_enabled and (atc_lane_change_only or self.atc_pre_lane_move)) or
+          (self.tbt_lane_input and driver_enabled and not physical_stalk_press))
+       )

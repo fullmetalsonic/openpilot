@@ -252,6 +252,7 @@ def restore_saved_readers(run, monkeypatch):
                 SpeedTFFactor=10, TFollowDecelBoost=0, AutoNaviSpeedDecelRate=120,
                 AChangeCostStarting=10, VEgoStopping=1)
   class SavedParams:
+    def get_bool(self, name): return bool(values.get(name, False))
     def get_int(self, name): return int(values.get(name, 0))
     def get_float(self, name): return float(values.get(name, 0))
   run.p.params = SavedParams()
