@@ -1,7 +1,6 @@
 "use strict";
 
 import { createDashcamPlayerSession } from "./dashcam_player_session.js";
-import { openPcLogTransfer } from "./pc_transfer.js";
 import {
   createLogsPlayerDialog,
   createLogsPlayerSegmentList,
@@ -113,8 +112,6 @@ function syncLogsTabs() {
 // The menu body lives in the shared choice dialog, so only the trigger label
 // needs to follow the active language.
 function syncLogsMenu() {
-  const pcButton = document.getElementById("pcLogTransferButton");
-  if (pcButton) pcButton.textContent = getUIText("pc_logs_send", "fullmetalsonic에게 로그 보내기");
   const button = document.getElementById("logsMenuButton");
   const menuLabel = getUIText("logs_menu", "Log menu");
   button?.setAttribute("aria-label", menuLabel);
@@ -822,15 +819,6 @@ function bindLogsPage() {
   const routesHost = document.getElementById("dashcamRoutes");
   const screenHost = document.getElementById("screenrecordVideos");
   bindLogsMenu();
-  const pcButton = document.getElementById("pcLogTransferButton");
-  if (pcButton && pcButton.dataset.bound !== "1") {
-    pcButton.dataset.bound = "1";
-    pcButton.addEventListener("click", () => {
-      openPcLogTransfer({ segments: Array.from(dashcamState.selected) }).catch((error) => {
-        showAppToast(error?.message || String(error), { tone: "error" });
-      });
-    });
-  }
   bindLogsTabs(tabList);
 
   if (!dashcamState.layoutBound) {

@@ -73,8 +73,8 @@
 +  assert [p["name"] for p in params if p.get("search_only")] == ["NNFF"]
  
  
- def test_vehicle_navi_can_control_exposes_route_filter_modes(settings, params):
-@@ -764,3 +767,34 @@
+ def test_atc_is_directly_accessible_and_stock_settings_source_is_first(settings):
+@@ -818,3 +821,34 @@
        assert item['min'] == item['default'] == 0
        assert 0 < item['nonzero_min'] <= item['max']
        assert set(item['zero_label']) == {'ko', 'en', 'zh'}

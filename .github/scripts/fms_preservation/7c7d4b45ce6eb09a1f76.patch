@@ -1,6 +1,6 @@
 --- a/openpilot/selfdrive/ui/tests/test_soundd.py
 +++ b/openpilot/selfdrive/ui/tests/test_soundd.py
-@@ -7,14 +7,12 @@
+@@ -7,7 +7,6 @@
    check_selfdrive_timeout_alert,
    resolve_sound_path,
    sound_list,
@@ -8,6 +8,7 @@
  )
  
  import os
+@@ -15,7 +14,6 @@
  import time
  import wave
  import numpy as np
@@ -15,10 +16,14 @@
  from types import SimpleNamespace
  
  from openpilot.common.basedir import BASEDIR
-@@ -35,50 +33,6 @@
+@@ -36,54 +34,6 @@
  
  
  class TestSoundd:
+-  @pytest.fixture(autouse=True)
+-  def local_logging(self, monkeypatch):
+-    monkeypatch.setattr('openpilot.selfdrive.ui.soundd.cloudlog', logging.getLogger('test.soundd'))
+-
 -  @pytest.mark.parametrize('name', ['driverDistracted', 'driverUnresponsive'])
 -  @pytest.mark.parametrize('volume', [0., 0.05, 0.69, 0.7, 0.85, 1., 1.5])
 -  @pytest.mark.parametrize('stage', [2, 3])
@@ -66,7 +71,7 @@
    def test_countdown_reacts_to_carrot_man_update_without_selfdrive_update(self):
      soundd = Soundd.__new__(Soundd)
      soundd.carrot_count_down = 100
-@@ -134,22 +88,21 @@
+@@ -139,22 +89,21 @@
    def test_ready_chime_plays_once_and_warning_interrupts_it(self):
      soundd = Soundd.__new__(Soundd)
      soundd.current_alert = AudibleAlert.none

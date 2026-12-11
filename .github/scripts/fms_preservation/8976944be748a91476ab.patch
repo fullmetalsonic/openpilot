@@ -7,8 +7,8 @@
 +from openpilot.selfdrive.car.toyota_pcm_speed import ToyotaPcmSetSpeedSync
  from openpilot.selfdrive.carrot.cruise_gap import cruise_gap_levels
  from openpilot.selfdrive.carrot.bluetooth.model import BLUETOOTH_CANCEL
- 
-@@ -11,6 +12,13 @@
+ from openpilot.common.constants import CV
+@@ -24,6 +25,13 @@
  def make_cruise_helper(button_kph, cruise_button_mode, carrot_cruise_active, cruise_enabled,
                         cruise_speed_initialized=True, cruise_speed_at_brake=0):
    helper = VCruiseCarrot.__new__(VCruiseCarrot)
@@ -22,7 +22,7 @@
    helper.bluetooth_commands = SimpleNamespace(read=lambda **kwargs: None)
    helper._prepare_buttons = lambda CS, v_cruise_kph, remote=None: (button_kph, ButtonType.accelCruise, False)
    helper._carrot_command = lambda v_cruise_kph, button_type, long_pressed: (v_cruise_kph, button_type, long_pressed)
-@@ -26,6 +34,7 @@
+@@ -39,6 +47,7 @@
    helper._cruise_cancel_state = False
    helper._lat_enabled = False
    helper._pause_auto_speed_up = True
@@ -30,7 +30,7 @@
    helper._soft_hold_active = 0
    helper._cruise_available = True
    helper._hold_interlock_active = False
-@@ -109,7 +118,7 @@
+@@ -122,7 +131,7 @@
    helper._cruise_speed_unit_basic = 1
    helper._cruise_button_long_delay = 50
    helper.is_metric = True
@@ -39,7 +39,7 @@
    CS.canValid = True
    CS.cruiseState.available = True
    CS.gearShifter = 'drive'
-@@ -129,7 +138,7 @@
+@@ -142,7 +151,7 @@
    if block == 'button':
      CS.buttonEvents = [{'type': 'cancel', 'pressed': True}]
    allowed_values = []
@@ -48,7 +48,7 @@
    helper._update_cruise_buttons(CS, CC, 80)
    assert allowed_values == [False]
  
-@@ -191,7 +200,7 @@
+@@ -204,7 +213,7 @@
    helper._lfa_button_mode = 0
    helper.useLaneLineSpeed = 50
    helper.useLaneLineSpeedApply = 0
@@ -57,7 +57,7 @@
    CS.canValid = CS.cruiseState.available = True
    CS.gearShifter = 'drive'
    return helper, CS, CC
-@@ -286,6 +295,7 @@
+@@ -299,6 +308,7 @@
  def test_dedicated_buttons_leave_hold_ready_and_carrot_modes(physical):
    helper, CS, CC = make_remote_helper(None, enabled=True)
    helper._soft_hold_active = 2
@@ -65,7 +65,7 @@
    helper._cruise_ready = helper._paddle_decel_active = helper.carrot_cruise_active = True
    CS.buttonEvents = [{'type': physical, 'pressed': False}]
    assert helper._update_cruise_buttons(CS, CC, 80) == (70 if physical == 'setCruise' else 80)
-@@ -294,6 +304,90 @@
+@@ -307,6 +317,90 @@
    assert not helper._paddle_decel_active
    assert not helper.carrot_cruise_active
    assert helper._lat_enabled
@@ -156,7 +156,7 @@
  
  
  @pytest.mark.parametrize('physical,expected', [('setCruise', 70), ('resumeCruise', 95)])
-@@ -343,6 +437,8 @@
+@@ -356,6 +450,8 @@
      helper._activate_cruise = -1
    helper._update_cruise_buttons(CS, CC, 80)
    assert helper._activate_cruise <= 0
@@ -165,7 +165,7 @@
  
  
  @pytest.mark.parametrize('block', [None, 'doorOpen', 'seatbeltUnlatched', 'accFaulted'])
-@@ -481,7 +577,7 @@
+@@ -494,7 +590,7 @@
    assert helper._activate_cruise == expected_activate
  
  
@@ -174,7 +174,7 @@
    helper = VCruiseCarrot.__new__(VCruiseCarrot)
    helper.CP = SimpleNamespace(pcmCruise=False)
    helper.autoCruiseControl = 1
-@@ -509,15 +605,12 @@
+@@ -522,15 +618,12 @@
    )
    helper._prepare_brake_gas(CS, car.CarControl(enabled=False))
  
@@ -196,7 +196,7 @@
    helper = VCruiseCarrot.__new__(VCruiseCarrot)
    helper.CP = SimpleNamespace(pcmCruise=False)
    helper.autoCruiseControl = 1
-@@ -545,8 +638,8 @@
+@@ -558,8 +651,8 @@
    )
    helper._prepare_brake_gas(CS, car.CarControl(enabled=False))
  
@@ -207,7 +207,7 @@
  
  
  @pytest.mark.parametrize(("soft_hold_on_cancel", "expected_count", "expected_active"), [
-@@ -585,7 +678,7 @@
+@@ -598,7 +691,7 @@
    assert helper._soft_hold_active == expected_active
  
  
@@ -216,7 +216,7 @@
    helper = VCruiseCarrot.__new__(VCruiseCarrot)
    helper._cruise_available = True
    helper._hold_interlock_active = False
-@@ -603,7 +696,155 @@
+@@ -616,7 +709,155 @@
  
    assert helper._soft_hold_active == 2
    assert helper._cruise_cancel_state
@@ -373,7 +373,7 @@
  
  
  @pytest.mark.parametrize(("cancel_state", "expected_activate"), [
-@@ -710,6 +951,73 @@
+@@ -723,6 +964,73 @@
    assert values == {"MyDrivingMode": 1, "LongitudinalPersonality": 1}
  
  
@@ -447,7 +447,7 @@
  def make_paddle_stop_helper(v_ego, x_state=2, d_rel=0., v_rel=0., resume=0, paddle_mode=2):
    helper, CS, CC = make_cruise_helper(30, 0, False, True)
    helper._paddle_mode = paddle_mode
-@@ -779,3 +1087,12 @@
+@@ -792,3 +1100,12 @@
    CC = car.CarControl(enabled=True)
    helper._steering_interlock_active = False
    assert helper._adopt_stock_cruise(CC, 70) == 70 and helper._activate_cruise == 0

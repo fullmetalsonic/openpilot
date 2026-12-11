@@ -1,6 +1,6 @@
 --- a/openpilot/selfdrive/carrot/web/js/pages/setting.js
 +++ b/openpilot/selfdrive/carrot/web/js/pages/setting.js
-@@ -1734,31 +1734,6 @@
+@@ -1736,31 +1736,6 @@
    const item = entries.find(entry => entry.item.name === names[0])?.item;
    const spokenTitle = title => (title || item?.name || "").split(/[:：]/, 1)[0].trim();
    return { status: "found", total, firstKo: spokenTitle(item?.title), firstEn: spokenTitle(item?.etitle) };

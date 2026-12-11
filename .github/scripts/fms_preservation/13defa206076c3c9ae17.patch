@@ -9,7 +9,7 @@
  OTHER_VEHICLE_MODELS_DIR = CLUSTER_DIR / "assets" / "models" / "others"
  OTHER_VEHICLE_MODEL_PATH = CLUSTER_DIR / "assets" / "models" / "generic" / "generic_car_cluster.obj"
  TPMS_CAR_ICON_PATH = CLUSTER_DIR / "assets" / "images" / "tpms_toy_car.png"
-@@ -1942,6 +1944,10 @@
+@@ -1945,6 +1947,10 @@
          if not self._ev6_park_screen_active(state):
              return
          model, key = self._ego_model(ego_model_name(state.car_fingerprint))
@@ -20,7 +20,7 @@
          if model is None or key == self._park_model_key:
              return
          now = time.monotonic()
-@@ -1962,7 +1968,7 @@
+@@ -1965,7 +1971,7 @@
              for shader, loc in self._vehicle_shaders:
                  if loc >= 0:
                      rl.set_shader_value(shader, loc, view, rl.ShaderUniformDataType.SHADER_UNIFORM_VEC3)
@@ -29,7 +29,7 @@
                       else (1.82, 4.35, 1.35))
              target = rl.load_render_texture(800, 480)
              rl.begin_texture_mode(target)
-@@ -1980,6 +1986,10 @@
+@@ -1983,6 +1989,10 @@
                  rl.end_texture_mode()
              image = rl.load_image_from_texture(target.texture)
              rl.image_flip_vertical(image)
@@ -40,7 +40,7 @@
              if not self._crop_car_image(image):
                  return
              texture = rl.load_texture_from_image(image)
-@@ -2289,7 +2299,8 @@
+@@ -2292,7 +2302,8 @@
          if not self._ev6_reverse_screen_active(state):
              return
          model, name = self._ego_model(ego_model_name(state.car_fingerprint))
@@ -50,7 +50,7 @@
          if model is None or self._ev6_reverse_sprite_key == key:
              return
          if self._ev6_reverse_sprite:
-@@ -2323,7 +2334,17 @@
+@@ -2326,7 +2337,24 @@
              x0, y0 = int(cols[0]), int(rows[0])
              crop_w, crop_h = int(cols[-1]) - x0 + 1, int(rows[-1]) - y0 + 1
              rl.image_crop(image, rl.Rectangle(x0, y0, crop_w, crop_h))
@@ -61,10 +61,17 @@
 +                image = rl.load_image(str(SORENTO_REVERSE_IMAGE_PATH))
 +                if not self._crop_car_image(image):
 +                    return
-+                # Keep the existing longitudinal footprint and guide alignment without stretching the top view.
-+                height = crop_w * image.height / image.width
-+                y0 += (crop_h - height) / 2
-+                crop_h = height
++                # In the cropped Sorento PNG (1726 x 887), the rear-axle body
++                # spans rows 142..750 at column 1381. Exclude mirrors and padding.
++                camera = self._ev6_reverse_camera()
++                axle_edges = [rl.get_world_to_screen_ex(
++                    rl.Vector3(offset, EV6_REVERSE_REAR_AXLE_Y_M, 0.02), camera, width, height)
++                    for offset in (EV6_REVERSE_HALF_WIDTH_M, -EV6_REVERSE_HALF_WIDTH_M)]
++                top, bottom = axle_edges
++                crop_h = (bottom.y - top.y) * 887 / 609
++                crop_w = crop_h * image.width / image.height
++                x0 = (top.x + bottom.x) / 2 - crop_w * 1381 / 1726
++                y0 = top.y - crop_h * 142 / 887
 +            elif name == "ev6" and os.path.isfile(EV6_REVERSE_CAR_IMAGE):
                  rl.unload_image(image)
                  image = None

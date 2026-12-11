@@ -1,6 +1,6 @@
 --- a/openpilot/selfdrive/carrot_settings.json
 +++ b/openpilot/selfdrive/carrot_settings.json
-@@ -145,7 +145,8 @@
+@@ -201,7 +201,8 @@
                "zh": "居中校正",
                "params": [
                  "PathOffset",
@@ -10,7 +10,7 @@
                ]
              },
              {
-@@ -512,9 +513,7 @@
+@@ -585,9 +586,7 @@
            "en": "Driver Monitor",
            "zh": "驾驶员监控",
            "params": [
@@ -21,7 +21,7 @@
              "MuteDoor",
              "MuteSeatbelt"
            ]
-@@ -748,6 +747,24 @@
+@@ -821,6 +820,24 @@
        "unit": 1
      },
      {
@@ -46,7 +46,7 @@
        "group": "조향토크",
        "name": "NNFF",
        "title": "NNFF 토크 제어",
-@@ -1484,14 +1501,14 @@
+@@ -1557,14 +1574,14 @@
        "group": "주행튜닝",
        "name": "VEgoStopping",
        "title": "정지출발민감도(50)x0.01",
@@ -65,7 +65,7 @@
        "max": 100,
        "default": 50,
        "unit": 5
-@@ -1903,16 +1920,16 @@
+@@ -2164,16 +2181,16 @@
      {
        "group": "버튼설정",
        "name": "PaddleMode",
@@ -90,7 +90,7 @@
        "default": 1,
        "unit": 1
      },
-@@ -2335,85 +2352,19 @@
+@@ -2577,85 +2594,19 @@
      },
      {
        "group": "시작",

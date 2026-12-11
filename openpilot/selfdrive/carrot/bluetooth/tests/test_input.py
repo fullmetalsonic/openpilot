@@ -13,7 +13,7 @@ from openpilot.selfdrive.carrot.bluetooth.bluez import Bluez
 def production_daemon_emit(writer, mapping, *, learning=None, hold_blocked=False):
   """Bind the unchanged production emit closure without importing Linux evdev."""
   source = Path(__file__).resolve().parents[1] / 'daemon.py'
-  main = next(n for n in ast.parse(source.read_text()).body if isinstance(n, ast.FunctionDef) and n.name == 'main')
+  main = next(n for n in ast.parse(source.read_text()).body if isinstance(n, ast.FunctionDef) and n.name == 'run_reader')
   emit = next(n for n in main.body if isinstance(n, ast.FunctionDef) and n.name == 'emit')
   wrapper = ast.parse('''
 def bind(settings, writer, learning, hold_blocked):

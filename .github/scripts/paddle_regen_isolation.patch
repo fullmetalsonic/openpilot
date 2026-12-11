@@ -98,43 +98,53 @@ diff --git a/docs/paddle_mode4.md b/docs/paddle_mode4.md
 diff --git a/opendbc_repo/opendbc/car/hyundai/carstate.py b/opendbc_repo/opendbc/car/hyundai/carstate.py
 --- a/opendbc_repo/opendbc/car/hyundai/carstate.py
 +++ b/opendbc_repo/opendbc/car/hyundai/carstate.py
-@@ -9,9 +9,9 @@
+@@ -9,10 +9,10 @@
  from opendbc.car.common.conversions import Conversions as CV
  from opendbc.car.carlog import carlog
  from opendbc.car.hyundai.hyundaicanfd import CanBus
 +from opendbc.car.hyundai.paddle_mode4 import read_paddle_input
  from opendbc.car.hyundai.navi_speedcam import SpeedcamPolicy
- from opendbc.car.hyundai.section_average import DISTANCE_SCALE as SECTION_DISTANCE_SCALE, SectionAverage
+ from opendbc.car.hyundai.navi_turn import NaviTurn
+ from opendbc.car.hyundai.section_average import SectionAverage
 -from opendbc.car.hyundai.steering_touch import HyundaiSteeringTouch
  from opendbc.car.hyundai.rear_gap import tbt_bsd_inputs
+ from opendbc.car.hyundai.canfd_signals import SteeringRateSign, fresh_values, front_bsd, ev4_lane_position
  from opendbc.car.hyundai.lane_line_time import lane_line_time
- from opendbc.car.hyundai.vehicle_gps import VehicleGPS, register_vehicle_gps
-@@ -217,7 +217,6 @@
-     self.tcs = None
-     self.mdps = None
+@@ -441,7 +441,6 @@
+     self.can_nanos = self.aprk_stock_nanos = self.aprk_ack_nanos = 0
+     self.aprk_watch = False
      self.steer_touch_2af = None
 -    self.steering_touch = HyundaiSteeringTouch()
      self.vehicle_gps = VehicleGPS()
      self.cruise_buttons_msg = None
      self.cam_0x362 = None
-@@ -294,6 +293,8 @@
+@@ -552,6 +551,8 @@
      self.ACCMode = 0
      self.LFA_ICON = 0
      self.paddle_button_prev = 0
 +    self.paddle_input_sequence = 0
 +    self.paddle_input = None
+     self.paddle_hold_frames = 0
      self.canfdOemBrakeHoldLatched = False
      self.canfdAvhReleaseGraceFrames = 0
+@@ -1255,7 +1256,7 @@
+         desired_cluster_kph = min(desired_cluster_kph, self.speedcam_v_cruise)
+       navi_speed = desired_cluster_kph / safety_factor
+       if navi_speed > section_speed:
+-        ret.vehicleNaviSpeed = navi_speed
++        ret.vehicleNaviSpeed = float(navi_speed)
  
-@@ -1346,7 +1347,6 @@
-     cp_alt = can_parsers[Bus.alt] if Bus.alt in can_parsers else None
+     # Preserve spot deceleration for start, intermediate, and end cameras so cameras are passed
+     # at limit * safety_factor while allowing flexible speed inside the section.
+@@ -3438,7 +3439,6 @@
+       self._update_aprk(cp, cp_alt)
  
      ret = structs.CarState()
 -    ret.steeringTouch = self.steering_touch.update(cp)
  
      if self.CP.extFlags & HyundaiExtFlags.EV_MODE_STATUS_230:
        ret.evModeActive, ret.evModeValid = _get_ev_mode_state(cp)
-@@ -1654,8 +1654,16 @@
+@@ -3776,8 +3776,16 @@
        *create_button_events(self.main_buttons[-1], prev_main_buttons, {1: ButtonType.mainCruise})]), speedcam_decel_long_press)
  
      self.paddle_button_prev = paddle_button
@@ -962,18 +972,31 @@ diff --git a/opendbc_repo/opendbc/car/hyundai/tests/test_paddle_mode4.py b/opend
 diff --git a/openpilot/selfdrive/car/card.py b/openpilot/selfdrive/car/card.py
 --- a/openpilot/selfdrive/car/card.py
 +++ b/openpilot/selfdrive/car/card.py
-@@ -24,6 +24,7 @@
+@@ -24,10 +24,10 @@
  from openpilot.selfdrive.car.alternative_experience import get_alternative_experience
- from openpilot.selfdrive.car.card_diagnostics import should_log_card_diagnostics
+ from openpilot.selfdrive.car.card_diagnostics import invalid_can_messages, should_log_card_diagnostics
  from openpilot.selfdrive.car.cruise import VCruiseCarrot
 +from openpilot.selfdrive.car.paddle_context import publish_paddle_context
  from openpilot.selfdrive.car.car_specific import MockCarState
  from openpilot.selfdrive.car.openpilot_toggle import CruiseMainOpenpilotToggle
  from openpilot.selfdrive.car.tesla_turn_signals import TeslaTurnSignals
-@@ -295,7 +296,10 @@
-     #self.v_cruise_helper.update_v_cruise(CS, self.sm['carControl'].enabled, self.is_metric)
-     # A gas tap spent on a camera skip must not also raise the set speed by +10.
-     self.v_cruise_helper.speedcam_gas_tok_consumed = getattr(self.CI.CS, "speedcam_gas_tok_consumed", False)
+-from openpilot.selfdrive.car.voice_indicator import NativeVoiceIndicator, native_indicator
+ from openpilot.selfdrive.car.tesla_lane_signals import TeslaLaneSignals
+ from openpilot.selfdrive.car.hyundai_kick import KickOutput
+ from openpilot.selfdrive.controls.lib.lateral_readiness import LateralStartupGate
+@@ -146,8 +146,6 @@
+         desire=self.params.get_bool("TeslaModelDesireSignals"), path=self.params.get_bool("TeslaModelPathSignals"))
+     self.tesla_signal_status = None if self.CP.brand == "tesla" else self.tesla_signals.status
+     self.tesla_signal_log_ns = 0
+-    stock_signal = native_indicator(self.CP)
+-    self.native_voice_indicator = NativeVoiceIndicator(stock_signal) if stock_signal else None
+     self.kick_output = KickOutput(self.CP, self.params, event=cloudlog.event)
+ 
+     if self.CP.secOcRequired:
+@@ -311,7 +309,10 @@
+     # Restart hand-over: Hyundai CAN-FD camera-SCC carstate reports the stock SCC set speed while it waits to take a
+     # cruising stock SCC over after a device restart (0 = nothing to adopt, and always 0 for other cars).
+     self.v_cruise_helper.stock_adopt_kph = getattr(self.CI.CS, "stock_adopt_kph", 0.)
 -    self.v_cruise_helper.update_v_cruise(CS, self.sm, self.is_metric)
 +    # Preserve a same-batch physical CANCEL before its release disappears.
 +    paddle_input = getattr(self.CI.CS, 'paddle_input', None)
@@ -982,7 +1005,7 @@ diff --git a/openpilot/selfdrive/car/card.py b/openpilot/selfdrive/car/card.py
      #self.t3 = time.monotonic()
      if self.sm['carControl'].enabled and not self.CC_prev.enabled:
        # Use CarState w/ buttons from the step selfdrived enables on
-@@ -318,6 +322,9 @@
+@@ -335,6 +336,9 @@
      CS.carrotCruise = 1 if self.v_cruise_helper.carrot_cruise_active else 0
  
      self.CI.CS.softHoldActive = CS.softHoldActive
@@ -992,6 +1015,30 @@ diff --git a/openpilot/selfdrive/car/card.py b/openpilot/selfdrive/car/card.py
      state_done_ns = time.monotonic_ns()
      self.card_diag_stage_current = {
        'decode': (decode_done_ns - recv_ns) // 1000,
+@@ -426,13 +430,9 @@
+       now_nanos = self.can_log_mono_time if REPLAY else int(time.monotonic() * 1e9)
+       model_v2 = self.sm['modelV2'] if self.sm.valid['modelV2'] and self.sm.alive['modelV2'] else None
+       radar_state = self.sm['radarState'] if self.sm.valid['radarState'] and self.sm.alive['radarState'] else None
+-      native_cancelled = CS.cruiseCancelState and (CC.leftBlinker or CC.rightBlinker or CC.assistantLaneSignalId)
+-      if native_cancelled or (CC.assistantLaneSignalId and not (CC.latActive and model_v2 is not None and
+-          model_v2.meta.assistantLaneSignalRoute == 'native' and model_v2.meta.assistantLaneSignalId == CC.assistantLaneSignalId and
+-          all(self.sm.alive[k] and self.sm.valid[k] and 0 <= time.monotonic()-self.sm.recv_time[k] < .2 for k in ('carControl', 'modelV2')))):
++      if CS.cruiseCancelState and (CC.leftBlinker or CC.rightBlinker):
+         CC = CC.as_builder()
+         CC.leftBlinker = CC.rightBlinker = False
+-        CC.assistantLaneSignalId = ''
+         CC = CC.as_reader()
+       if self.kick_output.configured:
+         kick_valid = (CS.canValid and not impact_reboot and model_v2 is not None and
+@@ -465,8 +465,6 @@
+       sendcan_done_ns = time.monotonic_ns()
+       if self.kick_output.configured:
+         self.kick_output.feedback(CS, sendcan_done_ns * 1e-9, can_sends)
+-      if self.native_voice_indicator is not None:
+-        self.native_voice_indicator.update(sendcan_done_ns * 1e-9, CC, CS, self.CI.CS, can_sends)
+ 
+       process_us = (sendcan_done_ns - self.card_diag_recv_ns) // 1000
+       self.card_diag_stage_current['apply'] = (apply_done_ns - apply_start_ns) // 1000
 diff --git a/openpilot/selfdrive/car/paddle_context.py b/openpilot/selfdrive/car/paddle_context.py
 --- /dev/null
 +++ b/openpilot/selfdrive/car/paddle_context.py
@@ -1584,7 +1631,7 @@ diff --git a/openpilot/selfdrive/carrot/web/tests/paddle_mode.test.mjs b/openpil
 +const paddle = catalogue.params.find((p) => p.name === "PaddleMode");
 +const source = readFileSync(new URL("../js/pages/setting.js", import.meta.url), "utf8");
 +const start = source.indexOf("const SETTING_CONTROL_KINDS =");
-+const end = source.indexOf("const SETTING_DISPLAY_UNIT_TYPES =", start);
++const end = source.indexOf("function settingIsMetric()", start);
 +assert.ok(start >= 0 && end > start);
 +const config = runInNewContext(`${source.slice(start, end)}; getSettingControlConfig(paddle)`, { paddle });
 +

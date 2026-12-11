@@ -1,0 +1,29 @@
+--- a/opendbc_repo/opendbc/car/hyundai/tests/test_speed_camera.py
++++ b/opendbc_repo/opendbc/car/hyundai/tests/test_speed_camera.py
+@@ -3,6 +3,7 @@
+ from pathlib import Path
+ from types import SimpleNamespace
+ 
++import numpy as np
+ import pytest
+ 
+ from opendbc.can import CANParser
+@@ -1437,6 +1438,18 @@
+   assert ret.speedLimitDistance == pytest.approx(1500.0)    # end camera spot deceleration preserved
+ 
+ 
++def test_section_numpy_cruise_cap_serializes_to_car_state():
++  state = _section_state()
++  state.speedcamSafetyFactor = 1.05
++  state.speedcam_v_cruise = np.float64(90.0)
++  ret = structs.CarState.new_message(**vars(_section_ret()))
++  state._apply_section_average(ret, False, False, False)
++  state.speedcam_time += 60.0
++  state._apply_section_average(ret, False, False, False)
++  with structs.CarState.from_bytes(ret.to_bytes()) as received:
++    assert received.vehicleNaviSpeed == pytest.approx(90.0 / 1.05)
++
++
+ def test_section_never_exceeds_cruise_set_speed_or_intercepts_cruise_buttons():
+   state = _section_state()
+   state.speedcamSafetyFactor = 1.10

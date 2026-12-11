@@ -9,7 +9,7 @@
  from blink_tbt import TbtBlinker, right_front_clear
  from blink_turn_location import observations as turn_observations, navigation_cancelled
  from blink_boundary import BoundaryEvents, vehicle_allowed as boundary_vehicle_allowed
-@@ -112,8 +110,11 @@
+@@ -108,8 +106,11 @@
    trial_until = 0.
    last_trial = None
    policy, params = Policy(), Params()
@@ -22,7 +22,7 @@
    tbt = TbtBlinker()
    boundary = BoundaryEvents(read_json(RUNTIME/'boundary-indicator.json', {}))
    observation = ObservationSignals(read_json(RUNTIME/'boundary-indicator.json', {}))
-@@ -206,6 +207,8 @@
+@@ -204,6 +205,8 @@
          auto = tbt_auto
      model_fresh = ('modelV2' in sm.services and sm.valid['modelV2'] and sm.alive['modelV2'] and fresh(sm.recv_time['modelV2'], now, .35))
      meta = sm['modelV2'].meta if model_fresh else None
@@ -31,20 +31,20 @@
      observed_source = str(getattr(meta, 'observedIndicatorSource', ''))
      observation_enabled = (params.get_bool('ManualLaneChangeIndicator') if observed_source == 'manual' else
                             params.get_bool('ManualTurnIndicator') if observed_source == 'manual_turn' else
-@@ -222,28 +225,10 @@
+@@ -220,28 +223,10 @@
        record=record_ownership)
      if auto is None and observe_auto:
        auto = observe_auto
 -    peer_fresh = fresh(feedback.get('stamp'), now, .35)
 -    # Only a worker with live receiver feedback for this vehicle advertises a path.
 -    # Bind a request to that worker for its lifetime, even across adapter handoff.
--    voice.advertise(now, fingerprint, ok and mode == 2 and peer_fresh and (not spas or feedback.get('available') is True) and feedback.get('state') in
+-    voice.advertise(now, fingerprint, ok and mode == 2 and peer_fresh and feedback.get('state') in
 -      ('ready', 'waiting', 'sending', 'waiting_previous_signal', 'driver_override'),
 -      lambda record: atomic_json(ASSISTANT_LANE_ROOT/'indicator-device.json', record))
 -    voice_auto = voice.select(meta, cs,
 -      allowed=(mode == 2 and auto_valid and sm['carControl'].latActive),
 -      peer_ready=peer_fresh and not feedback.get('lamps') and not feedback.get('accepted_id') and (
--        feedback.get('state') == 'ready' or (spas and feedback.get('state') == 'waiting')), hold=policy.hold,
+-        feedback.get('state') == 'ready'), hold=policy.hold,
 -      busy=(auto is not None or bool(commands) or not peer_fresh or feedback.get('state') == 'driver_override'))
 -    if voice_auto:
 -      auto = voice_auto
@@ -60,8 +60,8 @@
      observation_feedback.prepare(now, hold, meta, cs)
      receiver_override = fresh(feedback.get('stamp'), now, .35) and feedback.get('state') == 'driver_override'
      # Kick reports a verified physical lever override; external receiver echoes
-@@ -276,6 +261,9 @@
-     if not spas and policy.relight(now, activated_id, acknowledged and not receiver_override, cs.leftBlinker, cs.rightBlinker,
+@@ -274,6 +259,9 @@
+     if policy.relight(now, activated_id, acknowledged and not receiver_override, cs.leftBlinker, cs.rightBlinker,
                                    retry_unlit=auto_valid and automatic.direction is not None and feedback.get('state') == 'ready'):
        hold, activated_id = policy.hold, None
 +    if fms_hold is not None and fms_hold.blocked:
@@ -70,7 +70,7 @@
      model_fresh = ('modelV2' in sm.services and sm.valid['modelV2'] and sm.alive['modelV2'] and fresh(sm.recv_time['modelV2'], now, .35))
      meta = sm['modelV2'].meta if model_fresh else None
      boundary_direction = {'left':1, 'right':2}.get(str(getattr(meta, 'manualLaneIndicator', 'none')), 0)
-@@ -321,20 +309,12 @@
+@@ -319,20 +307,12 @@
                          # Only this admitted high-speed TBT request may use its
                          # native lamp as ordinary lane-change input. Voice and
                          # observation holds remain isolated even with source=lane.
@@ -89,6 +89,6 @@
 -        'id': voice.request, 'route': voice.route, 'direction': voice.direction, 'time': now, 'confirmed': bool(confirmation),
 -        'board_lamp': bool(ble and confirmation and feedback.get('lamps') is not None),
 -        'tap': voice_tap.sent(now, feedback, submitted and ok)})
-     if mode and not spas:
+     if mode:
        native_start = {}
        if (kick and submitted and ok and hold and hold['source'] == 'observation' and

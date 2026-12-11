@@ -10,18 +10,18 @@
  from openpilot.selfdrive.car.tesla_turn_signals import TeslaTurnSignals
 -from openpilot.selfdrive.car.voice_indicator import NativeVoiceIndicator, native_indicator
  from openpilot.selfdrive.car.tesla_lane_signals import TeslaLaneSignals
- from openpilot.selfdrive.car.hyundai_spas import SpasSignals
  from openpilot.selfdrive.car.hyundai_kick import KickOutput
-@@ -147,8 +147,6 @@
+ from openpilot.selfdrive.controls.lib.lateral_readiness import LateralStartupGate
+@@ -146,8 +146,6 @@
          desire=self.params.get_bool("TeslaModelDesireSignals"), path=self.params.get_bool("TeslaModelPathSignals"))
      self.tesla_signal_status = None if self.CP.brand == "tesla" else self.tesla_signals.status
      self.tesla_signal_log_ns = 0
 -    stock_signal = native_indicator(self.CP)
 -    self.native_voice_indicator = NativeVoiceIndicator(stock_signal) if stock_signal else None
-     self.spas_signals = SpasSignals(self.CP, self.params)
      self.kick_output = KickOutput(self.CP, self.params, event=cloudlog.event)
-     self.spas_signal_status = None
-@@ -316,7 +314,10 @@
+ 
+     if self.CP.secOcRequired:
+@@ -311,7 +309,10 @@
      # Restart hand-over: Hyundai CAN-FD camera-SCC carstate reports the stock SCC set speed while it waits to take a
      # cruising stock SCC over after a device restart (0 = nothing to adopt, and always 0 for other cars).
      self.v_cruise_helper.stock_adopt_kph = getattr(self.CI.CS, "stock_adopt_kph", 0.)
@@ -33,7 +33,7 @@
      #self.t3 = time.monotonic()
      if self.sm['carControl'].enabled and not self.CC_prev.enabled:
        # Use CarState w/ buttons from the step selfdrived enables on
-@@ -340,6 +341,9 @@
+@@ -335,6 +336,9 @@
      CS.carrotCruise = 1 if self.v_cruise_helper.carrot_cruise_active else 0
  
      self.CI.CS.softHoldActive = CS.softHoldActive
@@ -43,7 +43,7 @@
      state_done_ns = time.monotonic_ns()
      self.card_diag_stage_current = {
        'decode': (decode_done_ns - recv_ns) // 1000,
-@@ -449,13 +453,9 @@
+@@ -426,13 +430,9 @@
        now_nanos = self.can_log_mono_time if REPLAY else int(time.monotonic() * 1e9)
        model_v2 = self.sm['modelV2'] if self.sm.valid['modelV2'] and self.sm.alive['modelV2'] else None
        radar_state = self.sm['radarState'] if self.sm.valid['radarState'] and self.sm.alive['radarState'] else None
@@ -58,7 +58,7 @@
          CC = CC.as_reader()
        if self.kick_output.configured:
          kick_valid = (CS.canValid and not impact_reboot and model_v2 is not None and
-@@ -487,8 +487,6 @@
+@@ -465,8 +465,6 @@
        sendcan_done_ns = time.monotonic_ns()
        if self.kick_output.configured:
          self.kick_output.feedback(CS, sendcan_done_ns * 1e-9, can_sends)

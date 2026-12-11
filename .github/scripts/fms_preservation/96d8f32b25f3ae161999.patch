@@ -1,14 +1,18 @@
 --- a/openpilot/selfdrive/controls/tests/test_tesla_turn_journey.py
 +++ b/openpilot/selfdrive/controls/tests/test_tesla_turn_journey.py
-@@ -176,11 +176,9 @@
+@@ -177,7 +177,6 @@
    exec(code, namespace)
    assert received[-1]["turn_hold_allowed"]
    assert received[-1]["turn_pose"] == (N, .5)
 -  assert received[-1]["assistant_valid"]
+   assert received[-1]['atc_valid']
    assert received[-1]['indicator_yaw_rate'] == pytest.approx(-.2)
+   for service in ('carrotMan', 'radarState'):
+@@ -197,7 +196,6 @@
+   namespace['indicator_valid'] = True
    sm.recv_time['radarState'] -= .4
    exec(code, namespace)
 -  assert not received[-1]["assistant_valid"]
+   assert not received[-1]['atc_valid']
    assert received[-1]["turn_hold_allowed"] and received[-1]["turn_pose"] == (N, .5)
    sm.logMonoTime['livePose'] -= 400_000_000
-   exec(code, namespace)

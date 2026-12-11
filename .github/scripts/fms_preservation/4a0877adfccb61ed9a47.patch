@@ -1,17 +1,18 @@
 --- a/opendbc_repo/opendbc/car/hyundai/carstate.py
 +++ b/opendbc_repo/opendbc/car/hyundai/carstate.py
-@@ -9,9 +9,9 @@
+@@ -9,10 +9,10 @@
  from opendbc.car.common.conversions import Conversions as CV
  from opendbc.car.carlog import carlog
  from opendbc.car.hyundai.hyundaicanfd import CanBus
 +from opendbc.car.hyundai.paddle_mode4 import read_paddle_input
  from opendbc.car.hyundai.navi_speedcam import SpeedcamPolicy
- from opendbc.car.hyundai.section_average import DISTANCE_SCALE as SECTION_DISTANCE_SCALE, SectionAverage
+ from opendbc.car.hyundai.navi_turn import NaviTurn
+ from opendbc.car.hyundai.section_average import SectionAverage
 -from opendbc.car.hyundai.steering_touch import HyundaiSteeringTouch
  from opendbc.car.hyundai.rear_gap import tbt_bsd_inputs
- from opendbc.car.hyundai.canfd_signals import SteeringRateSign, fresh_values, front_bsd
+ from opendbc.car.hyundai.canfd_signals import SteeringRateSign, fresh_values, front_bsd, ev4_lane_position
  from opendbc.car.hyundai.lane_line_time import lane_line_time
-@@ -301,7 +301,6 @@
+@@ -441,7 +441,6 @@
      self.can_nanos = self.aprk_stock_nanos = self.aprk_ack_nanos = 0
      self.aprk_watch = False
      self.steer_touch_2af = None
@@ -19,7 +20,7 @@
      self.vehicle_gps = VehicleGPS()
      self.cruise_buttons_msg = None
      self.cam_0x362 = None
-@@ -405,6 +404,8 @@
+@@ -552,6 +551,8 @@
      self.ACCMode = 0
      self.LFA_ICON = 0
      self.paddle_button_prev = 0
@@ -28,7 +29,16 @@
      self.paddle_hold_frames = 0
      self.canfdOemBrakeHoldLatched = False
      self.canfdAvhReleaseGraceFrames = 0
-@@ -2283,7 +2284,6 @@
+@@ -1255,7 +1256,7 @@
+         desired_cluster_kph = min(desired_cluster_kph, self.speedcam_v_cruise)
+       navi_speed = desired_cluster_kph / safety_factor
+       if navi_speed > section_speed:
+-        ret.vehicleNaviSpeed = navi_speed
++        ret.vehicleNaviSpeed = float(navi_speed)
+ 
+     # Preserve spot deceleration for start, intermediate, and end cameras so cameras are passed
+     # at limit * safety_factor while allowing flexible speed inside the section.
+@@ -3438,7 +3439,6 @@
        self._update_aprk(cp, cp_alt)
  
      ret = structs.CarState()
@@ -36,7 +46,7 @@
  
      if self.CP.extFlags & HyundaiExtFlags.EV_MODE_STATUS_230:
        ret.evModeActive, ret.evModeValid = _get_ev_mode_state(cp)
-@@ -2619,8 +2619,16 @@
+@@ -3776,8 +3776,16 @@
        *create_button_events(self.main_buttons[-1], prev_main_buttons, {1: ButtonType.mainCruise})]), speedcam_decel_long_press)
  
      self.paddle_button_prev = paddle_button
