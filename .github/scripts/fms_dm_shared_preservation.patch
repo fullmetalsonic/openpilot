@@ -16,7 +16,7 @@ diff --git a/.gitattributes b/.gitattributes
 diff --git a/AGENTS.md b/AGENTS.md
 --- a/AGENTS.md
 +++ b/AGENTS.md
-@@ -1,5 +1,193 @@
+@@ -1,3 +1,192 @@
 +# CarrotPilot 제품 작업 지침
 +
 +## 2026-11-07 어시스턴트 없는00a6815 로컬 통합
@@ -207,11 +207,9 @@ diff --git a/AGENTS.md b/AGENTS.md
 +and field observations, not permission to replace these FMS contracts.
 +
  # Repository memory
--
- - 2026-12-11: Owner authorizes route-turn algorithm replacement, including
-   acceleration after curve exit. Replace time_wait with distance-domain v²
-   backward braking, retaining separate5s preview and downstream factor/floor.
-@@ -108,203 +296,6 @@
+ 
+ - 2026-12-12 evening: Owner reports late route braking in three uploaded segments
+@@ -159,203 +348,6 @@
    KO/EN guides and manual ATC Wiki updated. No vehicle writes. Private evidence:
    at/work/atc-audio-origin. Native CI follows publication.
  
@@ -415,7 +413,7 @@ diff --git a/AGENTS.md b/AGENTS.md
  
  - 2026-11-27: Review PR588..591 before applying to carrot-wip. Preserve first
    interrupted-build cutoff, reject failed clean/sync and clock rollback, and only
-@@ -1470,1313 +1461,6 @@
+@@ -1521,1313 +1513,6 @@
    GitPull/comma restart. See docs/ev5_cluster_corner_display.md correction.
  
  
@@ -1766,8 +1764,12 @@ diff --git a/docs/branch_catalog.md b/docs/branch_catalog.md
 diff --git a/docs/fms_integration_contract.md b/docs/fms_integration_contract.md
 --- /dev/null
 +++ b/docs/fms_integration_contract.md
-@@ -0,0 +1,276 @@
+@@ -0,0 +1,280 @@
 +# FMS 최신 원본 통합과 개인 기능 계약
++
++## 2026-12-12 원본 a5350e3 통합
++
++기존 c3b6222의 개인 6개·구간단속 직렬화·레인리스 보정·쏘렌토 P/R을 유지하고 로그 기능은 원본을 따른다. 원본 ATC 사전 이동 설정 2개와 자동 좌측 진입 제거를 반영하며 수동 레버와 운전자 개입 HOLD 해제는 보존한다.
 +
 +## 2026-12-11 원본 4f5d82f 통합
 +
@@ -2239,16 +2241,16 @@ diff --git a/docs/user/en/settings.md b/docs/user/en/settings.md
  
  ## Settings map
  
--The current `carrot_settings.json` contains **234 parameters**. The driver-monitoring exception and `NNFF` are search only; the remaining entries appear in these menus:
-+The current `carrot_settings.json` contains **231 parameters**. The table counts top-level menu items. Linked detail settings appear under their parent, and `NNFF` appears in search.
+-The current `carrot_settings.json` contains **232 parameters**. The driver-monitoring exception and `NNFF` are search only; the remaining entries appear in these menus:
++The current `carrot_settings.json` contains **229 parameters**. The table counts top-level menu items. Linked detail settings appear under their parent, and `NNFF` appears in search.
  
  | Category | Count | Groups |
  |---|---:|---|
 -| Driving control | 143 | Startup and auto, Tesla, buttons and presets, steering, speed and deceleration, Stock Navi (vNAVI), cruise and following gap |
--| ATC · Auto Turn | 16 | General ATC, Stock Navi ATC |
+-| ATC · Auto Turn | 14 | General ATC, Stock Navi ATC |
 -| Vehicle and hardware | 32 | Hyundai/Kia, CAN FD/HDA, radar, driver monitoring, vehicle assistance, device hardware |
 +| Driving control | 132 | Startup and auto, Tesla, buttons and presets, steering, speed and deceleration, Stock Navi (vNAVI), cruise and following gap |
-+| ATC · Auto Turn | 15 | General ATC, Stock Navi ATC |
++| ATC · Auto Turn | 13 | General ATC, Stock Navi ATC |
 +| Vehicle and hardware | 28 | Hyundai/Kia, CAN FD/HDA, radar, driver monitoring, vehicle assistance, device hardware |
  | Display | 34 | Information, path, brightness/on-road view, external HUD |
  | System | 9 | Recording/power, network/map, sound, software |
@@ -2271,7 +2273,7 @@ diff --git a/docs/user/en/settings.md b/docs/user/en/settings.md
  
  | Section | Parameters | Purpose |
  |---|---|---|
-@@ -300,9 +294,9 @@
+@@ -302,9 +296,9 @@
  
  `StoppingAccel` is adjustable again: default `-50`, range `-100 to -50`, step `10`. The stored value is multiplied by 0.01, with the same bounds enforced by control. Original stop-entry and braking behavior and vehicle-specific soft hold are restored; changes apply within about one second. See [Stopping and restarting](cruise-gap.md#stop-resume).
  
@@ -2284,7 +2286,7 @@ diff --git a/docs/user/en/settings.md b/docs/user/en/settings.md
  
  ## Vehicle and hardware
  
-@@ -313,7 +307,7 @@
+@@ -315,7 +309,7 @@
  | Hyundai/Kia | `HyundaiCameraSCC`, `IsLdwsCar`, `HapticFeedbackWhenSpeedCamera` | SCC connection, LDWS behavior, and speed-event haptics |
  | CAN FD/HDA | `CanfdHDA2`, `HyundaiCanfdClusterDirectTx`, `CanfdDebug`, `HDPuse`, `CcncClusterDisplay`, `CcncTrafficBackground` | HDA2 selection, cluster direct send, lane-change auto blinker, CAN FD diagnostics, HDP, and CCNC cluster display options |
  | Radar | `EnableRadarTracks`, `RadarTrackFlip`, `EnableCornerRadar`, `CarrotRadarMode`, `CarrotRadarCutInSensitivity` | SCC radar, front-track orientation, corner radar, and Carrot Radar processing and cut-in sensitivity |
@@ -2293,7 +2295,7 @@ diff --git a/docs/user/en/settings.md b/docs/user/en/settings.md
  | Vehicle assistance | `MaxAngleFrames`, `SpeedFromPCM` | Steering-angle frames and stock-SCC speed control |
  | Device hardware | `CommaPedalEnabled`, `HardwareC3xLite` | Comma Pedal permission for vehicles without ACC, and C3X Lite hardware configuration |
  
-@@ -322,11 +316,7 @@
+@@ -324,11 +318,7 @@
  
  `CanfdHDA2`: Enable only for an HDA2 vehicle and harness. With `HyundaiCameraSCC=0`, the stock HDA2 SCC connection takes precedence over the vehicle's HDA1 CameraSCC default. An explicit CameraSCC wiring setting retains its selected connection. Confirm the vehicle and harness while parked, then restart after changing.
  
@@ -2306,7 +2308,7 @@ diff --git a/docs/user/en/settings.md b/docs/user/en/settings.md
  
  See [Radar tracks and corner radar](radar.md) before changing radar modes.
  
-@@ -392,7 +382,7 @@
+@@ -396,7 +386,7 @@
  
  The Jetson HUD shows the highest internal sensor temperature below `jetSON`, or in the upper-right corner in full-screen navigation/graph modes. If temperature data has not refreshed for three seconds, it shows `--°C`. A top-strip temperature warning starts 5°C below each sensor's configured thermal limit; reaching that limit shows an overheating warning. For example, a device configured to throttle at 99°C warns from 94°C. Check the fan and ventilation when warned. Vehicle driving alerts take precedence, and Jetson temperature remains separate from device temperature/memory statistics. This feature requires updated Jetson HUD software.
  
@@ -2527,16 +2529,16 @@ diff --git a/docs/user/ko/settings.md b/docs/user/ko/settings.md
  
  ## 전체 설정 지도
  
--현재 `carrot_settings.json`에는 **234개 파라미터**가 있습니다. 운전자 감시 예외 설정과 `NNFF` 2개는 검색으로만 표시되며, 나머지는 아래 메뉴에 표시됩니다.
-+현재 `carrot_settings.json`에는 **231개 파라미터**가 있습니다. 아래 표는 메뉴에 직접 표시되는 항목을 셉니다. 세부 설정은 상위 항목에서 열고, `NNFF`는 검색에서 찾을 수 있습니다.
+-현재 `carrot_settings.json`에는 **232개 파라미터**가 있습니다. 운전자 감시 예외 설정과 `NNFF` 2개는 검색으로만 표시되며, 나머지는 아래 메뉴에 표시됩니다.
++현재 `carrot_settings.json`에는 **229개 파라미터**가 있습니다. 아래 표는 메뉴에 직접 표시되는 항목을 셉니다. 세부 설정은 상위 항목에서 열고, `NNFF`는 검색에서 찾을 수 있습니다.
  
  | 대분류 | 항목 수 | 중분류 |
  |---|---:|---|
 -| 주행 제어 | 143 | 시작·오토, Tesla, 버튼·프리셋, 차량 조향, 속도·감속, 순정 내비 (vNAVI), 크루즈·차간 |
--| ATC · 자동회전 | 16 | 공통 ATC, 순정 내비 ATC |
+-| ATC · 자동회전 | 14 | 공통 ATC, 순정 내비 ATC |
 -| 차량·하드웨어 | 32 | 현대·기아, CANFD·HDA, 레이더, 운전자 모니터링, 차량 보조, 기기 하드웨어 |
 +| 주행 제어 | 132 | 시작·오토, Tesla, 버튼·프리셋, 차량 조향, 속도·감속, 순정 내비 (vNAVI), 크루즈·차간 |
-+| ATC · 자동회전 | 15 | 공통 ATC, 순정 내비 ATC |
++| ATC · 자동회전 | 13 | 공통 ATC, 순정 내비 ATC |
 +| 차량·하드웨어 | 28 | 현대·기아, CANFD·HDA, 레이더, 운전자 모니터링, 차량 보조, 기기 하드웨어 |
  | 화면 표시 | 34 | 정보 표시, 경로 표시, 밝기·주행화면, 외부 HUD |
  | 시스템 | 9 | 녹화·전원, 네트워크·지도, 사운드, 소프트웨어 |
@@ -2559,7 +2561,7 @@ diff --git a/docs/user/ko/settings.md b/docs/user/ko/settings.md
  
  | 세부 구역 | 파라미터 | 용도 |
  |---|---|---|
-@@ -302,9 +296,9 @@
+@@ -304,9 +298,9 @@
  
  `StoppingAccel`(정지시작가속도)은 기본 `-50`, 범위 `-100~-50`, 변경 단위 `10`으로 다시 조정할 수 있습니다. 저장값에 0.01을 곱한 가속도를 사용하며, 제어에서도 범위를 제한합니다. 기존 정지 진입·감속 방식과 차종별 소프트홀드를 사용하고 변경은 약 1초 안에 반영됩니다. [정차·재출발](cruise-gap.md#stop-resume)을 참고하세요.
  
@@ -2572,7 +2574,7 @@ diff --git a/docs/user/ko/settings.md b/docs/user/ko/settings.md
  
  ## 차량·하드웨어
  
-@@ -315,7 +309,7 @@
+@@ -317,7 +311,7 @@
  | 현대·기아 | `HyundaiCameraSCC`, `IsLdwsCar`, `HapticFeedbackWhenSpeedCamera` | SCC 연결 방식, LDWS 차량과 카메라 구간 햅틱 |
  | CANFD·HDA | `CanfdHDA2`, `HyundaiCanfdClusterDirectTx`, `CanfdDebug`, `HDPuse`, `CcncClusterDisplay`, `CcncTrafficBackground` | HDA2 차량, 계기판 직접 송신, 차로변경 깜빡이 자동, CAN FD 디버그·HDP 기능과 CCNC 계기판 표시 옵션 |
  | 레이더 | `EnableRadarTracks`, `RadarTrackFlip`, `EnableCornerRadar`, `CarrotRadarMode`, `CarrotRadarCutInSensitivity` | SCC 레이더, 전방 트랙 좌우 보정, 코너 레이더와 당근레이더 처리·컷인 감도 |
@@ -2581,7 +2583,7 @@ diff --git a/docs/user/ko/settings.md b/docs/user/ko/settings.md
  | 차량 보조 | `MaxAngleFrames`, `SpeedFromPCM` | 최대 조향각 관련 프레임과 순정 SCC 속도 제어 방식 |
  | 기기 하드웨어 | `CommaPedalEnabled`, `HardwareC3xLite` | ACC 미장착 차량의 Comma Pedal 허용 설정, C3X Lite 하드웨어 구성 |
  
-@@ -356,13 +350,7 @@
+@@ -360,13 +354,7 @@
  `EnableRadarTracks=1`~`3`에서는 확인된 프런트 선행차의 바깥쪽 레이더 움직임과 비전의 먼 차량 전환이 일치하면 ACC의 미래 추종 거리 요구를 제한적으로 완화합니다. [CUT-OUT 예측 처리](radar.md)를 참고하세요.
  - `CarrotRadarMode`: 전방·코너 레이더로 차량의 움직임을 계속 추적해 끼어드는 차량을 감지하고, 카메라 영상과 레이더 정보를 새로운 방식으로 맞춰 앞차를 선택합니다. 코너 레이더와 레이더 트랙 기능이 모두 없는 차량에서는 기존 방식과 동일하게 동작합니다. 가감속 동작이 달라질 수 있으므로 검증을 마친 동일 차량에서만 켭니다. 변경값은 다음 OnRoad가 시작될 때 고정되므로, 변경 후 현재 주행을 끝내고 차량을 재시동하거나 기기를 재부팅해야 적용됩니다. 기존 `RadarMotionMode` 값은 업데이트 후 처음 시작할 때 새 이름으로 한 번 자동 이관됩니다.
  - `CarrotRadarCutInSensitivity`: 당근레이더모드 전용 CUT-IN 감도입니다. `0`은 사용 안 함, `1`은 둔감, `3`은 보통(기본값), `5`는 아주 민감이며 `2`와 `4`는 중간 단계입니다. 단계 `1`~`5`는 실제 측정 움직임이 각각 `0.50`, `0.40`, `0.35`, `0.25`, `0.20초` 계속될 때 확정하며, 물리 미래 예측시간은 5.0초로 고정합니다. 전방 레이더의 최근 실측 이력에서 0.50m 이상 강한 단방향 진입이 확인되면 timestamp 양자화로 확정을 놓치지 않도록 최대 20Hz 레이더 한 프레임만 반영하며, 작은 인접 차로 흔들림에는 적용하지 않습니다. 기존 레이더모드와 `EnableCornerRadar`에는 영향을 주지 않습니다. 다음 OnRoad 시작 때 읽으므로 변경 후 차량을 재시동하거나 기기를 재부팅해야 적용됩니다.
@@ -2596,7 +2598,7 @@ diff --git a/docs/user/ko/settings.md b/docs/user/ko/settings.md
  
  - `CommaPedalEnabled`: 기본값은 꺼짐입니다. `CC_ONLY_CAR` 플래그가 있는 ACC 미장착 차량에서 명시적인 차량별 페달 설정, 장치 CAN 수신 조건, 기존 제어·안전 조건을 만족할 때 Comma Pedal 종방향 경로를 허용합니다. 차량의 **Cruise ready가 꺼져 있을 때에만** 작동하며, Cruise ready 상태에서는 순정 크루즈 컨트롤이 우선하여 Comma Pedal 제어를 사용할 수 없습니다. 공통 프로토콜을 재사용할 수 있으며, 현재 제공되는 DBC·튜닝·safety profile은 Kia Ray EV용입니다. 다른 차량에는 해당 차량의 설정이 필요하고 Ray 값을 자동 적용하지 않습니다.
  
-@@ -382,7 +370,7 @@
+@@ -386,7 +374,7 @@
  
  Jetson HUD에는 `jetSON` 아래에 Jetson 내부 센서의 최고 온도가 표시됩니다. 전체 내비게이션·그래프 화면에서는 우측 상단에 표시하며, 온도 정보가 3초 이상 갱신되지 않으면 `--°C`로 바뀝니다. 각 센서의 장치 설정 온도 한계보다 5°C 낮은 지점부터 상단에 온도 높음 경고, 한계 도달 시 과열 경고를 표시합니다. 예를 들어 성능 제한 온도가 99°C인 장치는 94°C부터 사전 경고합니다. 경고가 나타나면 팬과 통풍 상태를 확인하세요. 차량 운전 경고가 우선 표시되며, 이 온도 표시는 본체 온도·메모리 통계와 구분됩니다. 이 기능은 업데이트된 Jetson HUD 소프트웨어가 필요합니다.
  
@@ -2605,7 +2607,7 @@ diff --git a/docs/user/ko/settings.md b/docs/user/ko/settings.md
  
  | 중분류 | 파라미터 | 용도 |
  |---|---|---|
-@@ -531,7 +519,7 @@
+@@ -535,7 +523,7 @@
  - `EnableRadarTracks`, `RadarTrackFlip`, `EnableCornerRadar`, `CarrotRadarMode`, `CarrotRadarCutInSensitivity`
  - `SpeedFromPCM`, `DisableMinSteerSpeed`
  - `LateralTorqueCustom`, `CustomSteer*`
@@ -5603,7 +5605,7 @@ diff --git a/openpilot/cereal/log.capnp b/openpilot/cereal/log.capnp
 diff --git a/openpilot/common/params_keys.h b/openpilot/common/params_keys.h
 --- a/openpilot/common/params_keys.h
 +++ b/openpilot/common/params_keys.h
-@@ -401,6 +401,7 @@
+@@ -399,6 +399,7 @@
  
      {"PathOffset", {PERSISTENT, INT, "0"}},
      {"CameraYawTrimDeg", {PERSISTENT, INT, "0"}},
@@ -5611,7 +5613,7 @@ diff --git a/openpilot/common/params_keys.h b/openpilot/common/params_keys.h
  
      {"LateralTorqueCustom", {PERSISTENT, INT, "0"}},
      {"LateralTorqueAccelFactor", {PERSISTENT, INT, "2500"}},
-@@ -426,11 +427,7 @@
+@@ -424,11 +425,7 @@
      {"TeslaModelDesireSignals", {PERSISTENT, BOOL, "0"}},
      {"TeslaModelPathSignals", {PERSISTENT, BOOL, "0"}},
  
@@ -8530,7 +8532,7 @@ diff --git a/openpilot/selfdrive/carrot/server/tests/test_settings_schema.py b/o
  
  
  def test_atc_is_directly_accessible_and_stock_settings_source_is_first(settings):
-@@ -818,3 +821,34 @@
+@@ -819,3 +822,34 @@
        assert item['min'] == item['default'] == 0
        assert 0 < item['nonzero_min'] <= item['max']
        assert set(item['zero_label']) == {'ko', 'en', 'zh'}
@@ -10643,7 +10645,7 @@ diff --git a/openpilot/selfdrive/carrot/web/tests/vision_hud_availability.test.m
 diff --git a/openpilot/selfdrive/carrot_settings.json b/openpilot/selfdrive/carrot_settings.json
 --- a/openpilot/selfdrive/carrot_settings.json
 +++ b/openpilot/selfdrive/carrot_settings.json
-@@ -201,7 +201,8 @@
+@@ -199,7 +199,8 @@
                "zh": "居中校正",
                "params": [
                  "PathOffset",
@@ -10653,7 +10655,7 @@ diff --git a/openpilot/selfdrive/carrot_settings.json b/openpilot/selfdrive/carr
                ]
              },
              {
-@@ -585,9 +586,7 @@
+@@ -583,9 +584,7 @@
            "en": "Driver Monitor",
            "zh": "驾驶员监控",
            "params": [
@@ -10664,7 +10666,7 @@ diff --git a/openpilot/selfdrive/carrot_settings.json b/openpilot/selfdrive/carr
              "MuteDoor",
              "MuteSeatbelt"
            ]
-@@ -821,6 +820,24 @@
+@@ -819,6 +818,24 @@
        "unit": 1
      },
      {
@@ -10689,7 +10691,7 @@ diff --git a/openpilot/selfdrive/carrot_settings.json b/openpilot/selfdrive/carr
        "group": "조향토크",
        "name": "NNFF",
        "title": "NNFF 토크 제어",
-@@ -1557,14 +1574,14 @@
+@@ -1555,14 +1572,14 @@
        "group": "주행튜닝",
        "name": "VEgoStopping",
        "title": "정지출발민감도(50)x0.01",
@@ -10708,7 +10710,7 @@ diff --git a/openpilot/selfdrive/carrot_settings.json b/openpilot/selfdrive/carr
        "max": 100,
        "default": 50,
        "unit": 5
-@@ -2164,16 +2181,16 @@
+@@ -2128,16 +2145,16 @@
      {
        "group": "버튼설정",
        "name": "PaddleMode",
@@ -10733,7 +10735,7 @@ diff --git a/openpilot/selfdrive/carrot_settings.json b/openpilot/selfdrive/carr
        "default": 1,
        "unit": 1
      },
-@@ -2577,85 +2594,19 @@
+@@ -2541,85 +2558,19 @@
      },
      {
        "group": "시작",
@@ -10992,8 +10994,8 @@ diff --git a/openpilot/selfdrive/controls/lib/desire_helper.py b/openpilot/selfd
  from openpilot.selfdrive.controls.lib.desire_lib.tesla_turn import TeslaTurnJourney
  
  from openpilot.selfdrive.controls.lib.desire_lib.constants import (
-@@ -45,8 +44,7 @@
- ATC_LANE_CHANGE_TYPES = ("fork left", "fork right", "atc left", "atc right")
+@@ -40,8 +39,7 @@
+ EARLIER_EXIT_TAPER_SEARCH_M = 450.0
  
  class DesireHelper:
 -  def __init__(self, tesla_auto_signals=False, boundary_indicator_supported=False, *, fingerprint='', native_voice_signal=False,
@@ -11002,7 +11004,7 @@ diff --git a/openpilot/selfdrive/controls/lib/desire_helper.py b/openpilot/selfd
      self.params = Params()
      self.external_indicator_supported = boundary_indicator_supported
      self.boundary_indicator_supported = boundary_indicator_supported or kick_supported
-@@ -55,14 +53,13 @@
+@@ -50,14 +48,13 @@
      journal = read_json(RUNTIME/'boundary-indicator.json', {}) if fingerprint or self.boundary_indicator_supported else {}
      journal = journal if isinstance(journal, dict) else {}
      self.boundary_indicator = BoundaryIndicator(
@@ -11018,7 +11020,7 @@ diff --git a/openpilot/selfdrive/controls/lib/desire_helper.py b/openpilot/selfd
      # Only a car whose carcontroller may kick the lamp (CanfdBlinkerKick: HyundaiSafetyFlags.CANFD_BLINKER_KICK, set by
      # modeld from CarParams) takes lamp ownership for it; every other car keeps the previous lamp interpretation.
      self.kick_supported = kick_supported
-@@ -76,6 +73,7 @@
+@@ -71,6 +68,7 @@
      self.lane_change_state = LaneChangeState.off
      self.lane_change_direction = LaneChangeDirection.none
      self.lane_change_timer = 0.0
@@ -11026,7 +11028,7 @@ diff --git a/openpilot/selfdrive/controls/lib/desire_helper.py b/openpilot/selfd
      self.lane_change_ll_prob = 1.0
      self.lane_change_delay = 0.0
      self.maneuver_type = "none"  # "none" / "turn" / "lane_change"
-@@ -561,7 +559,7 @@
+@@ -494,7 +492,7 @@
    # main update
    # ─────────────────────────────────────────────
    def update(self, carstate, modeldata, lateral_active, lane_change_prob, carrotMan, radarState, *,
@@ -11035,7 +11037,7 @@ diff --git a/openpilot/selfdrive/controls/lib/desire_helper.py b/openpilot/selfd
               indicator_yaw_rate=None, atc_valid=False):
      self.frame += 1
      self._update_params_periodic()
-@@ -587,10 +585,6 @@
+@@ -520,10 +518,6 @@
          manual_turn_enabled=self.manual_turn_indicator_enabled, yaw_rate=indicator_yaw_rate,
          manual_minimum=self.manual_indicator_minimum)
  
@@ -11046,7 +11048,7 @@ diff --git a/openpilot/selfdrive/controls/lib/desire_helper.py b/openpilot/selfd
      # counts
      self.carrot_lane_change_count = max(0, self.carrot_lane_change_count - 1)
      self.lane_change_delay = max(0.0, self.lane_change_delay - DT_MDL)
-@@ -600,6 +594,7 @@
+@@ -533,6 +527,7 @@
      trailer_maneuver_blocked = carstate.trailerConnected
  
      prev_lane_change_state = self.lane_change_state
@@ -11054,7 +11056,7 @@ diff --git a/openpilot/selfdrive/controls/lib/desire_helper.py b/openpilot/selfd
      lever_decided_turn = False
  
      # per-side compute (좌/우 모두)
-@@ -629,54 +624,6 @@
+@@ -562,54 +557,6 @@
        driver_enabled = driver_changed = False  # one-touch request timed out: ignore the lamp until it goes dark
      remote = self.bluetooth_commands.read(allowed=(lateral_active and carstate.canValid and
        not below_lane_change_speed and not trailer_maneuver_blocked))
@@ -11108,10 +11110,10 @@ diff --git a/openpilot/selfdrive/controls/lib/desire_helper.py b/openpilot/selfd
 -      assistant_direction = None
      if self.tesla_auto_signals:
        self._update_auto_app_request(carstate, lateral_active, carrotMan, remote, driver_st, stalk_press)
-     stock_atc_settings = self.vehicleNaviAtcSeparateSettings and getattr(carrotMan, "vehicleNaviAtcActive", False)
-@@ -828,16 +775,6 @@
+     earlier_exit = self._earlier_exit(carstate, carrotMan)
+@@ -738,16 +685,6 @@
          new_type = "none"
-       if (self.tesla_auto_signals and self._auto_app_direction) or (city_direction and self.atc_pre_lane_move):
+       if self.tesla_auto_signals and self._auto_app_direction:
          new_type = "lane_change"
 -      if self.assistant_lane.active and not self.assistant_lane.active['began'] and new_type != 'lane_change':
 -        try:
@@ -11126,7 +11128,7 @@ diff --git a/openpilot/selfdrive/controls/lib/desire_helper.py b/openpilot/selfd
        # BlinkerLatchedTurn: the driver's lever replaces the speed/lane-line guess (see lever_maneuver).
        lever_type, lever_undecided = (None, False)
        if driver_enabled and side is not None:
-@@ -979,17 +916,6 @@
+@@ -884,17 +821,6 @@
                  oem_bsd = getattr(carstate, "leftBlindspotOem" if target_left else "rightBlindspotOem", False)
                  can_start = (not earlier_exit and not oem_bsd and
                               now - self.atc_solid_time.get(blinker_state, -1e9) >= ATC_SOLID_HOLD_S)
@@ -11142,9 +11144,9 @@ diff --git a/openpilot/selfdrive/controls/lib/desire_helper.py b/openpilot/selfd
 -                self.lane_change_state = LaneChangeState.off
 -                self.lane_change_direction = LaneChangeDirection.none
                if can_start:
-                 if city_direction and self.atc_pre_lane_move:
-                   lane = carstate.vehicleNaviCurrentLane
-@@ -1016,6 +942,7 @@
+                 self.lane_change_state = LaneChangeState.laneChangeStarting
+ 
+@@ -918,6 +844,7 @@
              self.queued_lane_change = stalk_press
            self.lane_change_ll_prob = min(self.lane_change_ll_prob + DT_MDL, 1.0)
            if self.lane_change_ll_prob > 0.99:
@@ -11152,7 +11154,7 @@ diff --git a/openpilot/selfdrive/controls/lib/desire_helper.py b/openpilot/selfd
              self.lane_change_direction = LaneChangeDirection.none
              if desire_enabled:
                self.lane_change_state = LaneChangeState.preLaneChange
-@@ -1050,6 +977,8 @@
+@@ -950,6 +877,8 @@
        self.lane_change_direction = LaneChangeDirection.none
        self.lane_change_state = LaneChangeState.off
        self.blinker_ignore = True
@@ -11161,7 +11163,7 @@ diff --git a/openpilot/selfdrive/controls/lib/desire_helper.py b/openpilot/selfd
  
      if self.lane_change_state in (LaneChangeState.off, LaneChangeState.preLaneChange):
        self.crossing = LaneCrossing()
-@@ -1083,14 +1012,6 @@
+@@ -983,14 +912,6 @@
      if self.tesla_auto_signals and (self.lane_change_state == LaneChangeState.off or self._auto_lane_completed):
        self._auto_app_direction = BLINKER_NONE
  
@@ -11176,13 +11178,13 @@ diff --git a/openpilot/selfdrive/controls/lib/desire_helper.py b/openpilot/selfd
  
      # keep pulse
      if self.lane_change_state in (LaneChangeState.off, LaneChangeState.laneChangeStarting):
-@@ -1112,7 +1033,7 @@
+@@ -1012,7 +933,7 @@
        self.atc_lane_change = False
      elif prev_lane_change_state not in (LaneChangeState.laneChangeStarting, LaneChangeState.laneChangeFinishing):
        self.atc_lane_change = bool(
 -        not assistant_direction and not self._auto_app_direction and self.carrot_lane_change_count == 0 and
 +        not self._auto_app_direction and self.carrot_lane_change_count == 0 and
-         ((atc_enabled and not driver_enabled and (atc_lane_change_only or self.atc_pre_lane_move)) or
+         ((atc_enabled and not driver_enabled and atc_lane_change_only) or
           (self.tbt_lane_input and driver_enabled and not physical_stalk_press))
        )
 diff --git a/openpilot/selfdrive/controls/tests/test_blinker_integration.py b/openpilot/selfdrive/controls/tests/test_blinker_integration.py
@@ -11502,7 +11504,7 @@ diff --git a/openpilot/selfdrive/controls/tests/test_desire_helper.py b/openpilo
  
  
  def make_car_state(left_blinker=False):
-@@ -108,6 +110,231 @@
+@@ -108,6 +110,229 @@
      self.update()
      self.update()
      assert self.helper.lane_change_state != log.LaneChangeState.laneChangeStarting
@@ -11729,11 +11731,9 @@ diff --git a/openpilot/selfdrive/controls/tests/test_desire_helper.py b/openpilo
 +    assert self.helper.lane_change_state == log.LaneChangeState.off
 +    self.press()
 +    assert self.helper.lane_change_state == log.LaneChangeState.preLaneChange
-+
-+
- class TestAtcPreLaneMove:
-   def setup_method(self):
-     self.helper = DesireHelper()
+ 
+ 
+ class TestAtcNoPreLaneMove:
 diff --git a/openpilot/selfdrive/controls/tests/test_desire_lever.py b/openpilot/selfdrive/controls/tests/test_desire_lever.py
 --- /dev/null
 +++ b/openpilot/selfdrive/controls/tests/test_desire_lever.py
@@ -17268,8 +17268,8 @@ diff --git a/tools/docs/wiki_settings/tests/test_ci_check.py b/tools/docs/wiki_s
        self.assertTrue((output / "summary.md").is_file())
        self.assertTrue((output / "pages.diff").is_file())
        stored = json.loads((output / "summary.json").read_text(encoding="utf-8"))
--      self.assertEqual(stored["result"]["settings"], 232)
-+      self.assertEqual(stored["result"]["settings"], 231)
+-      self.assertEqual(stored["result"]["settings"], 230)
++      self.assertEqual(stored["result"]["settings"], 229)
        self.assertEqual(stored["validationIssues"], [])
        self.assertIn("Settings-Catalog.md", (output / "pages.diff").read_text(encoding="utf-8"))
  
@@ -17280,12 +17280,12 @@ diff --git a/tools/docs/wiki_settings/tests/test_generate.py b/tools/docs/wiki_s
        catalog_commit=COMMIT,
        generated_at=STAMP,
      )
--    self.assertEqual(len(result.generated_settings), 232)
-+    self.assertEqual(len(result.generated_settings), 231)
+-    self.assertEqual(len(result.generated_settings), 230)
++    self.assertEqual(len(result.generated_settings), 229)
      self.assertIn("TeslaAutoSpeedLimit", result.index["settings"])
      self.assertIn("TeslaAutoTurnSignals", result.index["settings"])
      self.assertIn("NNFF", result.index["settings"])
-@@ -101,25 +101,23 @@
+@@ -101,26 +101,23 @@
      self.assertIn("SignalAssistMode", result.index["settings"])
      self.assertIn("CruiseCoastingPercent", result.index["settings"])
      self.assertIn("RadarTrackFlip", result.index["settings"])
@@ -17297,23 +17297,25 @@ diff --git a/tools/docs/wiki_settings/tests/test_generate.py b/tools/docs/wiki_s
                    "VehicleNaviCurveSpeedFactor", "VehicleNaviCurveCtrlEnd", "VehicleNaviJunctionAssist"):
        self.assertIn(added, result.index["settings"])
 -    for retired in ("ClusterHudPriority", "ClusterHudCoreMode", "ClusterHudLiveFps", "CanfdStopRetry", "DisableDM",
+-                    "CarrotYouTubeLive", "CarrotYouTubeQuality", "CarrotYouTubeTimestamp",
+-                    "AtcPreLaneChange", "VehicleNaviAtcPreLaneChange"):
 +    self.assertIn("DisableDM", result.index["settings"])
-+    for retired in ("ClusterHudPriority", "ClusterHudCoreMode", "ClusterHudLiveFps", "CanfdStopRetry",
++    for retired in ("AtcPreLaneChange", "VehicleNaviAtcPreLaneChange", "ClusterHudPriority", "ClusterHudCoreMode", "ClusterHudLiveFps", "CanfdStopRetry",
 +                    "DriverMonitoringEnabled", "DriverMonitoringSessionDisabled", "DriverMonitoringMode", "CarrotVisionEnabled",
-                     "CarrotYouTubeLive", "CarrotYouTubeQuality", "CarrotYouTubeTimestamp"):
++                    "CarrotYouTubeLive", "CarrotYouTubeQuality", "CarrotYouTubeTimestamp"):
        self.assertNotIn(retired, result.index["settings"])
--    self.assertEqual(result.index["review"], {"current": 0, "needs_review": 232})
-+    self.assertEqual(result.index["review"], {"current": 0, "needs_review": 231})
+-    self.assertEqual(result.index["review"], {"current": 0, "needs_review": 230})
++    self.assertEqual(result.index["review"], {"current": 0, "needs_review": 229})
      self.assertEqual(result.index["locales"], ["ko", "en", "zh"])
--    self.assertEqual(len(result.pages), (232 * 3) + 2)
-+    self.assertEqual(len(result.pages), (231 * 3) + 2)
+-    self.assertEqual(len(result.pages), (230 * 3) + 2)
++    self.assertEqual(len(result.pages), (229 * 3) + 2)
      setting_pages = {
        name: text
        for name, text in result.pages.items()
        if GENERATOR.GENERATED_PAGE_RE.fullmatch(name)
      }
--    self.assertEqual(len(setting_pages), 232 * 3)
-+    self.assertEqual(len(setting_pages), 231 * 3)
+-    self.assertEqual(len(setting_pages), 230 * 3)
++    self.assertEqual(len(setting_pages), 229 * 3)
      self.assertTrue(all(text.count("<!-- CARROT:SETTING:BEGIN ") == 1 for text in setting_pages.values()))
      for name, text in result.pages.items():
        if name.endswith(".md"):

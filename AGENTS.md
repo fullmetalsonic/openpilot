@@ -188,6 +188,58 @@ Upstream history below is evidence of its own policy
 and field observations, not permission to replace these FMS contracts.
 
 # Repository memory
+
+- 2026-12-12 evening: Owner reports late route braking in three uploaded segments
+  and authorizes fix/commit/push. All use afc25184a. First turn has route58.7->48.8
+  while a released-pedal gas floor holds65; route overrides now last only while
+  accelerator is held. Other source policies remain. Second compact turn is
+  flattened by80m support; add centred40m circumcircle with30..45deg chord-angle
+  fade and real endpoint support. Keep gentle-kink treatment, spatial2s-bounded
+  response, factor/floor, passed-bend release and camera/bump/CAN calculations.
+  Same-input replay changes right-turn TBT13m46.7->26.5kph; not road validation.
+  Five reproductions fail before fix;682 related desktop checks and25 Wiki tests
+  pass. Preserve vehicle SPI experiments; this turn requests push, not deployment.
+  Private evidence: new-chat/work/route-late-20261212.
+
+- 2026-12-12: Owner replaces fixed5s route lookahead with speed-gap-dependent
+  response and requests commit/push to carrot-wip. Centre 80m curvature estimates
+  at their middle support point; use original future heading changes to release
+  passed bends. Trimmed first40m retain conservative one-sided estimates. Apply
+  MapTurnSpeedFactor/floor to physical targets before approach planning. Invert
+  d=(u²-target²)/(2a)+u*T, T=clip((vEgo-target)/a,0,2s), lower-bound by target;
+  use every intervening constraint. No camera/bump/CAN policy or MPC changes.
+  Recorded-input replay is not a prediction of changed driving or road validation.
+  Preserve the existing SPI vehicle experiments; no vehicle deployment requested
+  in this turn. Private evidence: new-chat/work/route-speed-20261212.
+
+- 2026-12-11: Owner explicitly approves PR622 removal of freeway/city pre-lane
+  preparation and automatic left ATC admission, including both settings. Keep
+  manual/assistant lane changes, right ATC dashed admission, recent-solid hold,
+  earlier-exit and OEM BSD vetoes. Integrate Mapbox token trimming, empty404,
+  gzip MVT and externalRouteActive gating; valid arrival instructions retain
+  priority over stock TBT even below1m. Add end/stale priority-release checks.
+  Submitted gzip path fails four regressions: truncated/corrupt streams escape
+  OSError handling and decoded/multimember payloads bypass1MiB bound. Use bounded
+  GzipFile reading and normalize decode errors, never caching failed payloads.
+  Related desktop914 checks pass/9 skips, final changed tests100 pass. This is
+  automated validation, not road validation; retain route-speed and SPI work.
+
+- 2026-12-11: Carnival2e2 has Kick enabled but no ECAN0 0x3C1/8; SPAS CRCs
+  are valid, safetyParam188 lacks Kick and no indicator frames are submitted.
+  Inspect93 uploaded segments;25 contain lamps. ECAN0 0x417/8 is independent
+  lever input: byte5 bits2/4 left/right, byte7 bits0/2 detents, CRC8 poly1D
+  init0 xor30.7674 observed frames pass; short releases precede lamp tails,
+  held levers persist, hazards alone stay neutral. Counter repeats while idle.
+  Bind 0x3C1 or0x417 at fingerprint time, prefer3C1, no runtime substitution
+  or model allowlist. Keep SPAS/harness checks, neutral recovery, freshness,
+  exclusive output and driver priority. Alternate lever fields are published
+  only from the verified Kick observer. No new TX address or Panda firmware
+  change.26 monotonic-time-aligned log replays/155094 states recognize12left/
+  16right presses and admit a synthetic tap on latest neutral inputs; not
+  closed-loop or physical lamp validation.1270 desktop checks/2native skips,
+  25Wiki pass; APRK/Panda tests require Linux CI. Private evidence under
+  .analysis/scratch/2026-12-11-carnival-bt. No vehicle changes.
+
 - 2026-12-11: Owner authorizes route-turn algorithm replacement, including
   acceleration after curve exit. Replace time_wait with distance-domain v²
   backward braking, retaining separate5s preview and downstream factor/floor.
