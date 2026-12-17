@@ -1,11 +1,11 @@
 {
   "format": 1,
-  "upstream": "44540dd5ed94dcbe01160fea35f08ee7e219cb37",
-  "reviewed_through_upstream": "44540dd5ed94dcbe01160fea35f08ee7e219cb37",
+  "upstream": "d572736421ec8c156ba3fda195bde73468c9679a",
+  "reviewed_through_upstream": "d572736421ec8c156ba3fda195bde73468c9679a",
   "policy": "Latest pinned upstream is the default; only explicit FMS personal contracts are exceptions. Replaces old fixed0389 selective-adoption and blanket GPS/SPAS/Tesla exclusion policies. No automatic publication or device activation.",
-  "before_fms": "24d12a928707c76ca7c3a4fa62d05f78a13ce11c",
-  "source_start": "Upstream 44540dd with CarrotAssist, CD210/Scarab selection and nine FMS contracts.",
-  "git_history": "Restore CarrotAssist on WIP 24d12a9 without changing the pinned upstream.",
+  "before_fms": "7763d723fa2d310c4ebb91e65e46bea3f118e3e7",
+  "source_start": "Upstream d572736 with navigation and curve CPU optimizations, CarrotAssist, CD210/Scarab selection and nine FMS contracts.",
+  "git_history": "Apply upstream 44540dd..d572736 to WIP 7763d72.",
   "contracts": [
     "독립 SoftHold/CANFD 정차 호환",
     "패들 모드4 간격/회생 분리",
@@ -73,10 +73,10 @@
     {
       "path": "docs/fms_integration_contract.md",
       "before_sha256": null,
-      "after_sha256": "839ff74b1f28ba4a74221b9c4a234e609d6487f135c31546b5bd22d9035bca90",
+      "after_sha256": "d396637724c411d310f5ef05b22d02ba997c53c67dc2812e876f79f835aa5b64",
       "kind": "blob",
       "asset": "fms_preservation/a24dd8e36e1f59ba0523.blob",
-      "asset_sha256": "839ff74b1f28ba4a74221b9c4a234e609d6487f135c31546b5bd22d9035bca90"
+      "asset_sha256": "d396637724c411d310f5ef05b22d02ba997c53c67dc2812e876f79f835aa5b64"
     },
     {
       "path": "docs/paddle_mode4.md",

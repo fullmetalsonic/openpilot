@@ -1807,8 +1807,12 @@ diff --git a/docs/branch_catalog.md b/docs/branch_catalog.md
 diff --git a/docs/fms_integration_contract.md b/docs/fms_integration_contract.md
 --- /dev/null
 +++ b/docs/fms_integration_contract.md
-@@ -0,0 +1,306 @@
+@@ -0,0 +1,310 @@
 +# FMS 최신 원본 통합과 개인 기능 계약
++
++## 2026-12-17 원본 d572736 내비·커브 계산 최적화
++
++WIP 7763d72에 원본 44540dd 이후의 7개 파일을 그대로 적용했다. 내비 입력 재사용, 설정 폴더 변경 감지와 0.5초 주기 재확인, 커브 속도 연산 최적화가 범위다. 아래 개인 패치 9개와 CarrotAssist 권한 및 기존 DM 설정을 유지한다. 설정 키·기본값·범위와 백업 형식은 그대로다.
 +
 +## 2026-12-17 CarrotAssist 복원과 개인 패치 9개
 +
