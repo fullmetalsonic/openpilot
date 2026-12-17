@@ -1,0 +1,10 @@
+--- a/openpilot/selfdrive/carrot/web/src/features/tools/spoken_setting.js
++++ b/openpilot/selfdrive/carrot/web/src/features/tools/spoken_setting.js
+@@ -10,6 +10,7 @@
+     if (!item?.name) continue;
+     const names = [item.name, item.title, item.etitle].filter(Boolean);
+     const aliases = names.flatMap(name => [name, shortTitle(name)]);
++    if (item.name === 'DisableDM') aliases.push('디엠', '디엠 설정', '디엠 모드', 'DM', 'DM 설정', 'DM 모드');
+     const accel = /^CruiseMaxVals(\d+)$/.exec(item.name);
+     if (accel) {
+       aliases.push('acceleration setting ' + accel[1]);

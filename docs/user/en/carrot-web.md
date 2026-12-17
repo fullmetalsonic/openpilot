@@ -1,5 +1,6 @@
 # Carrot Web User Guide
 
+For Android device discovery and the ChatGPT voice setting assistant, see the [CarrotAssist guide](carrot-assist.md). Live setting reads and changes require both local device permission and ChatGPT connection authorization.
 
 [한국어](../ko/carrot-web.md)
 

@@ -1,0 +1,25 @@
+--- a/openpilot/selfdrive/controls/tests/test_assistant_lane.py
++++ b/openpilot/selfdrive/controls/tests/test_assistant_lane.py
+@@ -294,3 +294,22 @@
+   set_lane_change_blinkers(cc, meta)
+   assert cc.rightBlinker == sends and not cc.leftBlinker
+   assert cc.assistantLaneSignalId == ('n'*43 if route == 'native' and sends else '')
++
++
++@pytest.mark.parametrize('interlock', ['cruiseCancelState', 'softHoldActive', 'gasPressed', 'brakePressed', 'cancelButton'])
++def test_fms_voice_yields_to_driver_and_does_not_replay(voice, interlock):
++  helper, cs, tick, request, result = voice
++  tick()
++  request()
++  if interlock == 'cancelButton':
++    cs.buttonEvents = [{'type': 'cancel', 'pressed': True}]
++  else:
++    setattr(cs, interlock, 2 if interlock == 'softHoldActive' else True)
++  assert tick() == log.LaneChangeState.off
++  assert result()['status'] == 'rejected'
++  if interlock == 'cancelButton':
++    cs.buttonEvents = []
++  else:
++    setattr(cs, interlock, 0 if interlock == 'softHoldActive' else False)
++  assert tick() == log.LaneChangeState.off
++  assert not helper.assistant_lane.active

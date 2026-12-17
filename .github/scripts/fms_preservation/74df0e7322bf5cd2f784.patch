@@ -1,0 +1,29 @@
+--- a/openpilot/selfdrive/carrot/web/tests/spoken_setting.test.mjs
++++ b/openpilot/selfdrive/carrot/web/tests/spoken_setting.test.mjs
+@@ -106,3 +106,26 @@
+   assert.equal(result.status, 'unverified');
+   assert.deepEqual(h.calls.map(c => c.operation), ['prepare']);
+ });
++
++
++test('FMS voice resolves legacy DM and commits only in-range integers with permission', async () => {
++  const calls = [];
++  const deps = { catalog: async () => params, grant: () => 'authorized', display: () => {},
++    send: async command => {
++      calls.push(command);
++      if (command.operation === 'prepare') {
++        assert.equal(command.name, 'DisableDM');
++        return { status: 'prepared', name: command.name, proposed: command.value, proposal_id: 'p'.repeat(43) };
++      }
++      return { status: 'applied', name: 'DisableDM', current: calls.at(-2).value };
++    } };
++  for (const [name, value] of [['디엠', 1], ['DM 설정', 2], ['DisableDM', 0]]) {
++    const result = await assignSpokenSetting(name, value, id, Date.now()+5000, deps);
++    assert.equal(result.status, 'applied');
++    assert.equal(result.current, value);
++  }
++  assert.equal((await assignSpokenSetting('디엠', 3, id, Date.now()+5000, deps)).status, 'range');
++  deps.grant = () => null;
++  assert.equal((await assignSpokenSetting('디엠', 1, id, Date.now()+5000, deps)).status, 'permission');
++  assert.equal(calls.length, 6);
++});

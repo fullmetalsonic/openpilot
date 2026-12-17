@@ -28,6 +28,7 @@ from openpilot.selfdrive.car.paddle_context import publish_paddle_context
 from openpilot.selfdrive.car.car_specific import MockCarState
 from openpilot.selfdrive.car.openpilot_toggle import CruiseMainOpenpilotToggle
 from openpilot.selfdrive.car.tesla_turn_signals import TeslaTurnSignals
+from openpilot.selfdrive.car.voice_indicator import NativeVoiceIndicator, native_indicator
 from openpilot.selfdrive.car.tesla_lane_signals import TeslaLaneSignals
 from openpilot.selfdrive.car.hyundai_kick import KickOutput
 from openpilot.selfdrive.controls.lib.lateral_readiness import LateralStartupGate
@@ -146,6 +147,8 @@ class Car:
         desire=self.params.get_bool("TeslaModelDesireSignals"), path=self.params.get_bool("TeslaModelPathSignals"))
     self.tesla_signal_status = None if self.CP.brand == "tesla" else self.tesla_signals.status
     self.tesla_signal_log_ns = 0
+    stock_signal = native_indicator(self.CP)
+    self.native_voice_indicator = NativeVoiceIndicator(stock_signal) if stock_signal else None
     self.kick_output = KickOutput(self.CP, self.params, event=cloudlog.event)
 
     if self.CP.secOcRequired:
@@ -434,9 +437,13 @@ class Car:
       now_nanos = self.can_log_mono_time if REPLAY else int(time.monotonic() * 1e9)
       model_v2 = self.sm['modelV2'] if self.sm.valid['modelV2'] and self.sm.alive['modelV2'] else None
       radar_state = self.sm['radarState'] if self.sm.valid['radarState'] and self.sm.alive['radarState'] else None
-      if CS.cruiseCancelState and (CC.leftBlinker or CC.rightBlinker):
+      native_cancelled = CS.cruiseCancelState and (CC.leftBlinker or CC.rightBlinker or CC.assistantLaneSignalId)
+      if native_cancelled or (CC.assistantLaneSignalId and not (CC.latActive and model_v2 is not None and
+          model_v2.meta.assistantLaneSignalRoute == 'native' and model_v2.meta.assistantLaneSignalId == CC.assistantLaneSignalId and
+          all(self.sm.alive[k] and self.sm.valid[k] and 0 <= time.monotonic()-self.sm.recv_time[k] < .2 for k in ('carControl', 'modelV2')))):
         CC = CC.as_builder()
         CC.leftBlinker = CC.rightBlinker = False
+        CC.assistantLaneSignalId = ''
         CC = CC.as_reader()
       self.apply_timing.mark('apply_context')
       if self.kick_output.configured:
@@ -476,6 +483,8 @@ class Car:
       self.apply_timing.mark('apply_sendcan')
       if self.kick_output.configured:
         self.kick_output.feedback(CS, sendcan_done_ns * 1e-9, can_sends)
+      if self.native_voice_indicator is not None:
+        self.native_voice_indicator.update(sendcan_done_ns * 1e-9, CC, CS, self.CI.CS, can_sends)
       self.apply_timing.mark('apply_feedback')
       self.apply_detail.update(self.apply_timing.metrics)
       controller_timing = getattr(self.CI.CC, 'runtime_timing', None)

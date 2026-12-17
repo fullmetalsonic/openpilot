@@ -1,0 +1,9 @@
+--- a/docs/user/en/carrot-assist.md
++++ b/docs/user/en/carrot-assist.md
+@@ -1,4 +1,6 @@
+ # CarrotAssist guide
++
++**Driver monitoring on FMS WIP**  Park and disengage assistance before granting settings access. Use “Set DM to 0” in direct phone mode, check the saved DisableDM value and reboot the device to enable driver monitoring. An external ChatGPT relay may have a different settings catalog.
+ 
+ [한국어](../ko/carrot-assist.md) · [Carrot Web](carrot-web.md)
+ 

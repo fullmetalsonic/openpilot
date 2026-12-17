@@ -1,0 +1,14 @@
+--- a/tools/carrot_assistant/test.mjs
++++ b/tools/carrot_assistant/test.mjs
+@@ -86,3 +86,11 @@
+     await new Promise(resolve => http.close(resolve));
+   }
+ });
++
++
++test('FMS assistant catalog exposes the existing DM mode and its actual bounds', () => {
++  const item = getSetting('DisableDM').setting;
++  assert.deepEqual([item.min, item.max, item.default], [0, 2, 0]);
++  assert.equal(searchSettings('디엠').matches[0].name, 'DisableDM');
++  assert.equal(getSetting('DriverMonitoringMode').found, false);
++});

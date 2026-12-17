@@ -204,7 +204,7 @@ def test_production_card_final_control_gate_revokes_paddle_before_can(production
   cards = []
   def final_apply(interface, command, state, now):
     sends = []
-    instance = NS(initialized_prev=True, CI=interface, CP=interface.CP,
+    instance = NS(initialized_prev=True, CI=interface, CP=interface.CP, native_voice_indicator=None,
                   spas_signals=NS(enabled=False), tesla_signals=NS(configured=False),
                   kick_output=NS(configured=False, isolate=lambda frames, *_: frames),
                   apply_timing=PhaseTiming(), apply_detail={}, card_diag_timing={},

@@ -1,7 +1,11 @@
 --- a/AGENTS.md
 +++ b/AGENTS.md
-@@ -1,16 +1,193 @@
+@@ -1,16 +1,197 @@
 +# CarrotPilot 제품 작업 지침
++
++## 2026-12-17 CarrotAssist 복원 이후의 기준
++
++기존 어시스턴트 제외 기록은 이전 버전용이다. 앞으로 원본 CarrotAssist와 원본 로그 전송을 따르고, 개인 패치 9개는 docs/fms_integration_contract.md의 최신 분류를 따른다. 기존 DM 구현과 DisableDM을 유지한다. 설정 권한을 허용한 음성 요청에도 같은 설정 범위를 적용한다. 개별 권한을 자동으로 켜지 않는다.
 +
 +## 2026-11-07 어시스턴트 없는00a6815 로컬 통합
 +
@@ -206,7 +210,7 @@
  
  - 2026-12-12 evening: Owner reports late route braking in three uploaded segments
    and authorizes fix/commit/push. All use afc25184a. First turn has route58.7->48.8
-@@ -171,203 +348,6 @@
+@@ -171,203 +352,6 @@
    KO/EN guides and manual ATC Wiki updated. No vehicle writes. Private evidence:
    at/work/atc-audio-origin. Native CI follows publication.
  
@@ -410,7 +414,7 @@
  
  - 2026-11-27: Review PR588..591 before applying to carrot-wip. Preserve first
    interrupted-build cutoff, reject failed clean/sync and clock rollback, and only
-@@ -1533,1313 +1513,6 @@
+@@ -1533,1313 +1517,6 @@
    GitPull/comma restart. See docs/ev5_cluster_corner_display.md correction.
  
  
@@ -1724,7 +1728,7 @@
  - On 2026-10-17, user requested central-priority signal improvement and historical
    validation. Offline 122 segments/56,612 observations: any-colour peripheral
    rejection removes1,035 reds; do not activate it. Preserve every red/red-history
-@@ -4408,25 +3081,6 @@
+@@ -4408,25 +3085,6 @@
    first message of the analyzed service (for example `can` or `carState`) rather than `initData`,
    whose boot-time timestamp can make later segments appear cumulatively longer.
  
