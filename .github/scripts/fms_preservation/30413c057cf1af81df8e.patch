@@ -60,7 +60,7 @@
      model_library_change: "모델 변경",
      model_library_close: "닫기",
      model_library_pending_apply: "재부팅 후 적용",
-@@ -909,10 +857,11 @@
+@@ -914,10 +862,11 @@
      video_track_lost_reconnecting: "영상 재연결 중",
      video_stalled_reconnecting: "영상 재연결 중",
      no_initial_frame_reconnecting: "첫 화면 대기 중",
@@ -75,7 +75,7 @@
      vision_step_unavailable: "설정을 확인해 주세요.",
      vision_step_inactive: "시작 대기 중",
      vision_step_starting: "카메라 준비 중",
-@@ -1495,8 +1444,6 @@
+@@ -1500,8 +1449,6 @@
      update_ago_seconds: "{s}초 전",
      update_ago_now: "방금 전",
      git_reset_head_prompt: "HEAD 기준 리셋 방식을 선택하세요.",

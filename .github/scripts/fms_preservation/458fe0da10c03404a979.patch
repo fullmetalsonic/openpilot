@@ -25,7 +25,7 @@
      model_library_change: "更换模型",
      model_library_close: "关闭",
      model_library_pending_apply: "重启后应用",
-@@ -799,10 +782,11 @@
+@@ -804,10 +787,11 @@
      video_track_lost_reconnecting: "重新连接视频",
      video_stalled_reconnecting: "重新连接视频",
      no_initial_frame_reconnecting: "等待首帧",
@@ -40,7 +40,7 @@
      vision_step_unavailable: "请检查设置。",
      vision_step_inactive: "等待启动",
      vision_step_starting: "准备摄像头",
-@@ -1322,8 +1306,6 @@
+@@ -1327,8 +1311,6 @@
      update_ago_seconds: "{s}秒前",
      update_ago_now: "刚刚",
      git_reset_head_prompt: "请选择基于 HEAD 的重置模式。",
@@ -49,7 +49,7 @@
      waiting_model: "等待 modelV2...",
      no_selected_segments: "没有选择片段。",
      play: "播放",
-@@ -1397,41 +1379,6 @@
+@@ -1402,41 +1384,6 @@
      qr_restore_camera_unsupported: "此浏览器不支持实时相机。",
      qr_restore_camera_failed: "无法打开相机。",
      qr_restore_preview_failed: "无法读取备份。",

@@ -79,7 +79,9 @@ def get_lat_smooth_seconds_dynamic(model_output: dict[str, np.ndarray],
     return 0.0, 0.0, 0.0
 
   try:
-    y_std_1s = float(model_output['plan_stds'][0, 10, Plan.POSITION, 1])
+    y_std_1s = float(model_output['plan_stds'][0, 10, Plan.POSITION][1])
+    if not np.isfinite(y_std_1s) or y_std_1s < 0.0:
+      y_std_1s = 0.0
   except Exception:
     y_std_1s = 0.0
 
@@ -343,8 +345,9 @@ def main(demo=False):
   # A standby model must not spawn a separate experimental ONNX observer that
   # receives no live samples. Keep standby inference/warmup and fallback intact;
   # optional comparison remains available when internal inference starts active.
-  small_model = ModelState(vipc_client_main.width, vipc_client_main.height, False,
-                           enable_shadow=not usbgpu_model_loaded) if model is None or USBGPU else None
+  from openpilot.selfdrive.modeld.internal_model import load as load_internal
+  small_model = load_internal(vipc_client_main.width, vipc_client_main.height, ModelState,
+                              enable_shadow=not usbgpu_model_loaded) if model is None or USBGPU else None
   if usbgpu_model_loaded:
     from openpilot.selfdrive.modeld.internal_model_warmup import warm_internal_model_from_camera
     warm_internal_model_from_camera(small_model, vipc_client_main)

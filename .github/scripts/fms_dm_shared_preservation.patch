@@ -16,7 +16,7 @@ diff --git a/.gitattributes b/.gitattributes
 diff --git a/AGENTS.md b/AGENTS.md
 --- a/AGENTS.md
 +++ b/AGENTS.md
-@@ -1,3 +1,192 @@
+@@ -1,16 +1,193 @@
 +# CarrotPilot 제품 작업 지침
 +
 +## 2026-11-07 어시스턴트 없는00a6815 로컬 통합
@@ -207,9 +207,22 @@ diff --git a/AGENTS.md b/AGENTS.md
 +and field observations, not permission to replace these FMS contracts.
 +
  # Repository memory
+-
+-- 2026-12-13: Owner wants route slowing 1–2 s earlier, ATC lane change and
+-  indicator cancellation on countersteer, and external-only bump control when
+-  connected. Extend route response by up to 2 s, using at most half of the
+-  approach distance before the existing plateau. Same-input replay of two
+-  fast approaches crosses ego speed 1.25/1.41 s earlier. Match executing ATC
+-  direction to driver torque or explicit fork cancellation even after the
+-  live cue drops. With one frame of input skew, recorded-input replay retains
+-  97 right requests after cancellation before the fix and zero after it.
+-  All 321 bump selections carry external SDI 22, no stock fallback. Preserve
+-  existing source policy. Desktop checks 1160 and Wiki tests 25 pass. No
+-  post-change driving or physical lamp validation. Private evidence in work/dec13.
  
  - 2026-12-12 evening: Owner reports late route braking in three uploaded segments
-@@ -159,203 +348,6 @@
+   and authorizes fix/commit/push. All use afc25184a. First turn has route58.7->48.8
+@@ -171,203 +348,6 @@
    KO/EN guides and manual ATC Wiki updated. No vehicle writes. Private evidence:
    at/work/atc-audio-origin. Native CI follows publication.
  
@@ -413,7 +426,7 @@ diff --git a/AGENTS.md b/AGENTS.md
  
  - 2026-11-27: Review PR588..591 before applying to carrot-wip. Preserve first
    interrupted-build cutoff, reject failed clean/sync and clock rollback, and only
-@@ -1521,1313 +1513,6 @@
+@@ -1533,1313 +1513,6 @@
    GitPull/comma restart. See docs/ev5_cluster_corner_display.md correction.
  
  
@@ -1727,6 +1740,32 @@ diff --git a/AGENTS.md b/AGENTS.md
  - On 2026-10-17, user requested central-priority signal improvement and historical
    validation. Offline 122 segments/56,612 observations: any-colour peripheral
    rejection removes1,035 reds; do not activate it. Preserve every red/red-history
+@@ -4408,25 +3081,6 @@
+   first message of the analyzed service (for example `can` or `carState`) rather than `initData`,
+   whose boot-time timestamp can make later segments appear cumulatively longer.
+ 
+-# Carrot Web setting descriptions
+-
+-- Apply these rules to every new or edited setting, including detail rows, device
+-  settings and Web settings. Update Korean, English and Simplified Chinese together.
+-  Keep the meaning, option numbers, units, limitations and warnings consistent.
+-- Start with what changes. Use short lines and one value per line for modes
+-  (for example, `0: 사용 안 함`, `0: Off`, `0: 关闭`). Use compact Korean endings
+-  such as 함, 됨, 끔 and 필요. Use short, natural English and Chinese equivalents.
+-- Keep essential safety limits, prerequisites and restart requirements visible.
+-  Omit implementation history, protocol details, repeated ranges and explanations
+-  of other controls. Keep additional technical detail in the expandable guide.
+-- Link directly related controls instead of repeating their instructions. In
+-  `openpilot/selfdrive/carrot_settings.json`, list their exact parameter names in
+-  `related` on the source item. Use the filtered catalog and localized titles,
+-  skip unavailable controls, and open a child through its parent detail screen.
+-  A link must only navigate, never change a value.
+-- Check all three descriptions and link targets in the settings schema tests.
+-  Verify navigation for changed links in Carrot Web, including narrow screens.
+-
+ # User documentation policy
+ 
+ - Do not create or edit files under `docs/user/ko/` or `docs/user/en/` unless the user explicitly
 diff --git a/docs/branch_catalog.md b/docs/branch_catalog.md
 --- /dev/null
 +++ b/docs/branch_catalog.md
@@ -1764,8 +1803,16 @@ diff --git a/docs/branch_catalog.md b/docs/branch_catalog.md
 diff --git a/docs/fms_integration_contract.md b/docs/fms_integration_contract.md
 --- /dev/null
 +++ b/docs/fms_integration_contract.md
-@@ -0,0 +1,280 @@
+@@ -0,0 +1,288 @@
 +# FMS 최신 원본 통합과 개인 기능 계약
++
++## 2026-12-17 원본 44540dd 통합
++
++내부 모델은 원본의 CD210 기본값과 Scarab 선택·다음 부팅 적용·준비 및 로딩 실패 시 CD210 복귀를 따른다. 별도 실험 브랜치의 고정 교체나 전용 중앙 보정 값을 가져오지 않는다. 기존 LanelessCurveCenteringPct와 사용자 저장값은 두 모델에서 유지한다. 모델 선택은 설정을 자동으로 바꾸지 않는다.
++
++개인 6개·공통 보호·쏘렌토 P/R·원본 로그·어시스턴트 제외를 유지한다. ATC 반대 조향 취소와 우측 차로가 새로 열릴 때의 반복 차선변경 판정은 원본을 따르고 진행 중 새 조작에 따른 FMS HOLD 해제를 유지한다. 58번 구간단속 속도 직렬화는 원본 b6bf879의 변환과 기존 FMS 왕복 시험을 함께 사용한다.
++
++WIP 한정으로 modeld의 plan_stds에서 10번 시점 위치 벡터의 횡방향 표준편차를 읽는다. 누락·비유한값·음수 입력에는 추가 평활을 적용하지 않는다. 기본 LatSmoothSec 저장값과 원본의 추가 평활 기준, 상한, 다음 예측 시점 계산은 유지한다. 오류 수정 후 급커브에서 조향 목표가 늦어질 수 있으며 실제 기기와 차량의 반응은 미확인이다.
 +
 +## 2026-12-12 원본 a5350e3 통합
 +
@@ -2071,7 +2118,14 @@ diff --git a/docs/user/en/buttons-presets.md b/docs/user/en/buttons-presets.md
 diff --git a/docs/user/en/carrot-web.md b/docs/user/en/carrot-web.md
 --- a/docs/user/en/carrot-web.md
 +++ b/docs/user/en/carrot-web.md
-@@ -39,7 +39,7 @@
+@@ -1,6 +1,5 @@
+ # Carrot Web User Guide
+ 
+-For Android device discovery and the ChatGPT voice setting assistant, see the [CarrotAssist guide](carrot-assist.md). Live setting reads and changes require both local device permission and ChatGPT connection authorization.
+ 
+ [한국어](../ko/carrot-web.md)
+ 
+@@ -41,7 +40,7 @@
  
  ### Live video and HUD
  
@@ -2343,7 +2397,15 @@ diff --git a/docs/user/ko/buttons-presets.md b/docs/user/ko/buttons-presets.md
 diff --git a/docs/user/ko/carrot-web.md b/docs/user/ko/carrot-web.md
 --- a/docs/user/ko/carrot-web.md
 +++ b/docs/user/ko/carrot-web.md
-@@ -39,7 +39,7 @@
+@@ -9,7 +9,6 @@
+ 
+ ## 접속하기
+ 
+-Android에서 기기 자동 검색과 ChatGPT 음성 설정 도우미를 사용하려면 [CarrotAssist 사용 설명서](carrot-assist.md)를 참고하세요. 설정값 조회·변경은 앱 안의 기기 권한과 ChatGPT 연결 권한을 각각 허용해야 합니다.
+ 
+ 1. 장치와 브라우저를 실행할 기기를 같은 Wi-Fi 또는 핫스팟에 연결합니다.
+ 2. carrotpilot 장치의 IP 주소를 확인합니다.
+@@ -41,7 +40,7 @@
  
  ### 실시간 영상과 HUD
  
@@ -2628,7 +2690,7 @@ diff --git a/opendbc_repo/opendbc/car/car.capnp b/opendbc_repo/opendbc/car/car.c
    leftBlinkerStalkCount @100 :UInt8;  # +1 (wrapping) on every left turn-signal lever press; the lamp-based leftBlinker cannot show a press while the lamp is already flashing
    rightBlinkerStalkCount @101 :UInt8; # +1 (wrapping) on every right turn-signal lever press
    blinkerLever @102 :UInt8;           # turn-signal lever position: 0 released, 1 one-touch (half) detent, 2 latched
-@@ -520,7 +520,6 @@
+@@ -526,7 +526,6 @@
    # Blinker controls
    leftBlinker @15: Bool;
    rightBlinker @16: Bool;
@@ -2636,7 +2698,7 @@ diff --git a/opendbc_repo/opendbc/car/car.capnp b/opendbc_repo/opendbc/car/car.c
  
    orientationNED @13 :List(Float32);
    angularVelocity @14 :List(Float32);
-@@ -589,7 +588,7 @@
+@@ -595,7 +594,7 @@
      naviEventSpeed @20: Int16;  # VW MEB cluster: 목표속도 kph (커브는 부호=방향: +우/-좌) -> ACC_Event_Wunschgeschw
      leadLimiting @21: Bool;     # VW MEB cluster: 앞차가 속도를 제한 중(xState lead) -> 앞차 하이라이트 우선
  
@@ -8458,7 +8520,7 @@ diff --git a/openpilot/selfdrive/carrot/server/tests/test_setting_profiles.py b/
 diff --git a/openpilot/selfdrive/carrot/server/tests/test_settings_schema.py b/openpilot/selfdrive/carrot/server/tests/test_settings_schema.py
 --- a/openpilot/selfdrive/carrot/server/tests/test_settings_schema.py
 +++ b/openpilot/selfdrive/carrot/server/tests/test_settings_schema.py
-@@ -98,6 +98,23 @@
+@@ -118,6 +118,23 @@
    section = next(section for category in categories for group in category["groups"] for section in group["sections"]
                   if "TFollowGap1" in section["items"])
    assert section["items"].index("CruiseGapLevels") < section["items"].index("TFollowGap1")
@@ -8482,7 +8544,7 @@ diff --git a/openpilot/selfdrive/carrot/server/tests/test_settings_schema.py b/o
  
  
  def test_rear_camera_hold_uses_meter_values_and_persistent_default(settings, params):
-@@ -405,36 +422,22 @@
+@@ -425,36 +442,22 @@
    assert '{"UseWideCamera", {PERSISTENT, BOOL, "1"}}' in params_keys
  
  
@@ -8532,7 +8594,7 @@ diff --git a/openpilot/selfdrive/carrot/server/tests/test_settings_schema.py b/o
  
  
  def test_atc_is_directly_accessible_and_stock_settings_source_is_first(settings):
-@@ -819,3 +822,34 @@
+@@ -839,3 +842,34 @@
        assert item['min'] == item['default'] == 0
        assert 0 < item['nonzero_min'] <= item['max']
        assert set(item['zero_label']) == {'ko', 'en', 'zh'}
@@ -9959,8 +10021,8 @@ diff --git a/openpilot/selfdrive/carrot/web/generated/asset-manifest.json b/open
        "kind": "bundle",
        "source": "src/entries/tools.js",
        "path": "js/generated/tools.js",
--      "hash": "e198350fdd341e1a6c255035320dfa76eda4234370ddf95b50b7fe69c00eeaa2"
-+      "hash": "10758108f0d3a7a5eafcc7f2bf0ed7a7ccf67e4e3ed4d14099afc044ca11d224"
+-      "hash": "d8e6a02353c6bd677b60b24cca7c35f1e5b9db05dbaea721a8b015f0831d9e34"
++      "hash": "f6e4842c4311c807f1b8dbbbf32bbeabee6627d69a41967d90c90e9c6e352171"
      },
      {
        "id": "logs.runtime",
@@ -10260,7 +10322,7 @@ diff --git a/openpilot/selfdrive/carrot/web/js/translations/en.js b/openpilot/se
      model_library_change: "Change model",
      model_library_close: "Close",
      model_library_pending_apply: "Apply after restart",
-@@ -895,10 +843,11 @@
+@@ -896,10 +844,11 @@
      video_track_lost_reconnecting: "Reconnecting video",
      video_stalled_reconnecting: "Reconnecting video",
      no_initial_frame_reconnecting: "Waiting for first frame",
@@ -10275,7 +10337,7 @@ diff --git a/openpilot/selfdrive/carrot/web/js/translations/en.js b/openpilot/se
      vision_step_unavailable: "Check the setting.",
      vision_step_inactive: "Waiting to start",
      vision_step_starting: "Preparing camera",
-@@ -1481,8 +1430,6 @@
+@@ -1482,8 +1431,6 @@
      update_ago_seconds: "{s}s ago",
      update_ago_now: "just now",
      git_reset_head_prompt: "Select reset mode based on HEAD.",
@@ -10347,7 +10409,7 @@ diff --git a/openpilot/selfdrive/carrot/web/js/translations/ko.js b/openpilot/se
      model_library_change: "모델 변경",
      model_library_close: "닫기",
      model_library_pending_apply: "재부팅 후 적용",
-@@ -909,10 +857,11 @@
+@@ -914,10 +862,11 @@
      video_track_lost_reconnecting: "영상 재연결 중",
      video_stalled_reconnecting: "영상 재연결 중",
      no_initial_frame_reconnecting: "첫 화면 대기 중",
@@ -10362,7 +10424,7 @@ diff --git a/openpilot/selfdrive/carrot/web/js/translations/ko.js b/openpilot/se
      vision_step_unavailable: "설정을 확인해 주세요.",
      vision_step_inactive: "시작 대기 중",
      vision_step_starting: "카메라 준비 중",
-@@ -1495,8 +1444,6 @@
+@@ -1500,8 +1449,6 @@
      update_ago_seconds: "{s}초 전",
      update_ago_now: "방금 전",
      git_reset_head_prompt: "HEAD 기준 리셋 방식을 선택하세요.",
@@ -10399,7 +10461,7 @@ diff --git a/openpilot/selfdrive/carrot/web/js/translations/zh.js b/openpilot/se
      model_library_change: "更换模型",
      model_library_close: "关闭",
      model_library_pending_apply: "重启后应用",
-@@ -799,10 +782,11 @@
+@@ -804,10 +787,11 @@
      video_track_lost_reconnecting: "重新连接视频",
      video_stalled_reconnecting: "重新连接视频",
      no_initial_frame_reconnecting: "等待首帧",
@@ -10414,7 +10476,7 @@ diff --git a/openpilot/selfdrive/carrot/web/js/translations/zh.js b/openpilot/se
      vision_step_unavailable: "请检查设置。",
      vision_step_inactive: "等待启动",
      vision_step_starting: "准备摄像头",
-@@ -1322,8 +1306,6 @@
+@@ -1327,8 +1311,6 @@
      update_ago_seconds: "{s}秒前",
      update_ago_now: "刚刚",
      git_reset_head_prompt: "请选择基于 HEAD 的重置模式。",
@@ -10423,7 +10485,7 @@ diff --git a/openpilot/selfdrive/carrot/web/js/translations/zh.js b/openpilot/se
      waiting_model: "等待 modelV2...",
      no_selected_segments: "没有选择片段。",
      play: "播放",
-@@ -1397,41 +1379,6 @@
+@@ -1402,41 +1384,6 @@
      qr_restore_camera_unsupported: "此浏览器不支持实时相机。",
      qr_restore_camera_failed: "无法打开相机。",
      qr_restore_preview_failed: "无法读取备份。",
@@ -10673,7 +10735,7 @@ diff --git a/openpilot/selfdrive/carrot_settings.json b/openpilot/selfdrive/carr
 +      "group": "조향일반",
 +      "name": "LanelessCurveCenteringPct",
 +      "title": "레인리스 커브 중앙 보정",
-+      "descr": "쏘렌토 MQ4 HEV의 레인리스(UseLaneLineSpeed=0) 커브에서 양쪽 차선이 안정적이면 안쪽으로 치우친 모델 경로를 중앙 쪽으로 보정합니다. 차선이 끊기면 보정이 서서히 줄어듭니다. 0%는 꺼짐, 30%는 로그 재생에 사용한 강도입니다. 실제 보정량과 변화율에는 별도 제한이 있습니다.",
++      "descr": "쏘렌토 MQ4 HEV의 레인리스(UseLaneLineSpeed=0) 커브에서 양쪽 차선이 안정적이면 안쪽으로 치우친 모델 경로를 중앙 쪽으로 보정함. 차선이 끊기면 보정이 서서히 줄어듦. 0%는 꺼짐, 30%는 로그 재생에 사용한 강도임. 실제 보정량과 변화율에는 별도 제한이 있음.",
 +      "egroup": "LAT",
 +      "etitle": "Laneless Curve Centering",
 +      "edescr": "On the Sorento MQ4 HEV, adjusts inward model paths toward the center on laneless curves (UseLaneLineSpeed=0) when both lane lines are stable. The correction fades when lane lines are lost. 0% disables it. Log replay used 30%. Correction magnitude and rate have separate limits.",
@@ -10691,41 +10753,41 @@ diff --git a/openpilot/selfdrive/carrot_settings.json b/openpilot/selfdrive/carr
        "group": "조향토크",
        "name": "NNFF",
        "title": "NNFF 토크 제어",
-@@ -1555,14 +1572,14 @@
+@@ -1563,14 +1580,14 @@
        "group": "주행튜닝",
        "name": "VEgoStopping",
        "title": "정지출발민감도(50)x0.01",
--      "descr": "계획 속도를 기준으로 정지 진입과 재출발을 판단합니다. 낮추면 정지 판단이 늦어지고 출발 시 정지 상태가 더 빨리 풀릴 수 있습니다. 최저값은 10(0.10m/s)이며, 기존에 10 미만으로 저장된 값도 자동으로 10으로 올립니다.",
-+      "descr": "계획 속도를 기준으로 정지 진입과 재출발을 판단합니다. 낮추면 정지 판단이 늦어지고 출발 시 정지 상태가 더 빨리 풀릴 수 있습니다. 최저값은 1(0.01m/s)이며 기존 저장값을 자동으로 올리지 않습니다.",
+-      "descr": "계획 속도로 정지와 재출발을 판단함.\n낮을수록 정지 판단이 늦어지고 정지 상태가 빨리 풀릴 수 있음.",
++      "descr": "계획 속도를 기준으로 정지 진입과 재출발을 판단함. 낮추면 정지 판단이 늦어지고 출발 시 정지 상태가 더 빨리 풀릴 수 있음. 최저값은 1(0.01m/s)이며 기존 저장값을 자동으로 올리지 않음.",
        "egroup": "LONG",
        "etitle": "VEgoStopping(50)x0.01",
--      "edescr": "Uses planned speeds to determine stop entry and departure. Lower values delay stop recognition and may release stop state sooner on departure. The minimum is 10 (0.10 m/s); previously stored values below 10 are automatically raised to 10.",
+-      "edescr": "Use planned speed to detect stops and starts.\nLower values enter stop mode later and may exit sooner.",
 +      "edescr": "Uses planned speeds to determine stop entry and departure. Lower values delay stop recognition and may release stop state sooner on departure. The minimum is 1 (0.01 m/s); saved values are not automatically raised.",
        "cgroup": "纵向控制",
        "ctitle": "停止/启动灵敏度(50)x0.01",
--      "cdescr": "根据规划速度判断停车与起步。降低数值会推迟停车判断，并可能更早解除停车状态。最低值为10（0.10m/s），此前保存的小于10的值也会自动提高到10。",
+-      "cdescr": "按规划速度判断停车和起步。\n值越小，进入停车状态越晚，起步时可能更早解除。",
 -      "min": 10,
 +      "cdescr": "根据规划速度判断停车与起步。降低数值会推迟停车判断，并可能更早解除停车状态。最低值为1（0.01m/s），不会自动提高已保存的数值。",
 +      "min": 1,
        "max": 100,
        "default": 50,
        "unit": 5
-@@ -2128,16 +2145,16 @@
+@@ -2152,16 +2169,16 @@
      {
        "group": "버튼설정",
        "name": "PaddleMode",
 -      "title": "패들시프트모드(0)",
--      "descr": "0:크루즈ON, 1:크루즈대기, 2:자동감속, 3:CarrotCruise ",
+-      "descr": "0: 크루즈 켬\n1: 크루즈 대기\n2: 자동 감속\n3: 당근크루즈",
 +      "title": "패들시프트 모드",
-+      "descr": "0:크루즈ON, 1:크루즈대기, 2:자동감속, 3:CarrotCruise, 4:차간거리 조절. 4번: 정상 크루즈 ON에서만 오른쪽은 한 단계 감소(최소 1), 왼쪽은 증가(최대 4). 대기·해제·CANCEL·독립 SoftHold 중 회생 조작은 간격을 바꾸지 않으며 다시 ON해도 기존 간격 유지. OFF부터 잡은 패들은 ON 후 놓고 새로 당겨야 변경. ON 접수 요청은 저장 지연 시 OFF 후 완료될 수 있으며 직접 간격 버튼·웹 설정은 OFF도 허용. 길게 당겨도 한 번만 변경. 롱컨·4단계 지원 차량용. 4번으로/에서 모드 변경은 재시작 후 적용되며, 4번 작동 중 간격 조절은 주행 중 반영됩니다. MQ4 HEV CANFD camera-SCC 롱컨 구성의 모드4 정상 ACC에서는 새 패들 조작 중 ACC 요청을 유지합니다. CANCEL·페달 우선 및 독립 SoftHold 인터록은 유지하며, 회생 단계 보존은 실차 확인이 필요합니다.",
++      "descr": "0:크루즈ON, 1:크루즈대기, 2:자동감속, 3:CarrotCruise, 4:차간거리 조절. 4번: 정상 크루즈 ON에서만 오른쪽은 한 단계 감소(최소 1), 왼쪽은 증가(최대 4). 대기·해제·CANCEL·독립 SoftHold 중 회생 조작은 간격을 바꾸지 않으며 다시 ON해도 기존 간격 유지. OFF부터 잡은 패들은 ON 후 놓고 새로 당겨야 변경. ON 접수 요청은 저장 지연 시 OFF 후 완료될 수 있으며 직접 간격 버튼·웹 설정은 OFF도 허용. 길게 당겨도 한 번만 변경. 롱컨·4단계 지원 차량용. 4번으로/에서 모드 변경은 재시작 후 적용되며, 4번 작동 중 간격 조절은 주행 중 반영됨. MQ4 HEV CANFD camera-SCC 롱컨 구성의 모드4 정상 ACC에서는 새 패들 조작 중 ACC 요청을 유지함. CANCEL·페달 우선 및 독립 SoftHold 인터록은 유지하며, 회생 단계 보존은 실차 확인이 필요함.",
        "egroup": "BUTN",
 -      "etitle": "PaddleShift Mode(0)",
--      "edescr": "After Regen paddle, 0:Cruise ON, 1:Cruise Ready, 2: decel & cruise ready, 3: CarrotCruise",
+-      "edescr": "0: Cruise on\n1: Cruise standby\n2: Automatic slowing\n3: Carrot Cruise",
 +      "etitle": "Paddle Shift Mode",
 +      "edescr": "0:Cruise ON, 1:Cruise Ready, 2:Decel, 3:CarrotCruise, 4:Following gap. Mode 4: only during normal cruise ON, right decreases to 1 and left increases to 4. Regen input during standby, OFF, CANCEL or independent SoftHold preserves the saved gap on re-engagement. A paddle held from OFF must be released and newly pressed after ON. An accepted ON request may finish saving after OFF; direct gap button/web changes remain allowed while OFF; one step per press, no hold repeat. Requires openpilot longitudinal control and four gap levels. Entering/leaving mode 4 requires a restart; gap changes while in mode 4 apply while driving. On MQ4 HEV CANFD camera-SCC with openpilot longitudinal control, a new mode-4 gesture in normal ACC keeps the ACC request continuous. CANCEL, pedals and independent SoftHold interlocks remain; regen-state preservation needs vehicle validation.",
        "cgroup": "按键设置",
 -      "ctitle": "换挡拨片模式(0)",
--      "cdescr": "动能回收拨片后, 0: 巡航开启, 1: 巡航就绪, 2: 减速并巡航就绪, 3: 胡萝卜巡航",
+-      "cdescr": "0: 开启巡航\n1: 巡航待命\n2: 自动减速\n3: Carrot 巡航",
 -      "min": 0,
 -      "max": 3,
 +      "ctitle": "换挡拨片模式",
@@ -10735,24 +10797,25 @@ diff --git a/openpilot/selfdrive/carrot_settings.json b/openpilot/selfdrive/carr
        "default": 1,
        "unit": 1
      },
-@@ -2541,85 +2558,19 @@
+@@ -2573,87 +2590,19 @@
      },
      {
        "group": "시작",
 -      "name": "DriverMonitoringEnabled",
 -      "title": "운전자 감시 사용 (예외 설정)",
--      "descr": "기본값은 켜짐이며 그대로 두는 것을 권장합니다. 이 예외 옵션은 DM 카메라가 없거나 고장 나서 정상 운전자 감시를 사용할 수 없는 장치를 위한 것입니다. 끄면 일반 주행의 DM 모델과 경고, 감시로 인한 강제 감속 및 재사용 제한이 비활성화됩니다. 운전자 감시 없이 운행하면 지역 법규, 차량 요건 또는 사용 조건을 위반할 수 있으므로 적용 요건과 안전 책임을 확인한 경우에만 끄세요.",
+-      "descr": "DM 카메라가 없거나 고장 난 경우에만 끄는 예외 설정.\n끄면 운전자 감시·경고·강제 감속·재사용 제한이 해제됨.\n안전 위험과 지역 법규 위반 가능성 확인 필요.",
+-      "related": ["DriverMonitoringMode"],
 +      "name": "DisableDM",
 +      "title": "DisableDM",
 +      "descr": "1.DisableDM, 2: +EnableWebRTC, reboot required",
        "egroup": "START",
 -      "etitle": "Enable Driver Monitoring (Exception)",
--      "edescr": "Enabled by default, and leaving it enabled is recommended. This exception is intended only for devices without a DM camera or with a failed DM camera that cannot provide normal driver monitoring. Turning it off disables the normal-driving DM model and alerts, monitoring-triggered force deceleration, and lockout. Driving without driver monitoring may violate applicable laws, vehicle requirements, or terms of use; turn it off only after checking the requirements and accepting the safety responsibility.",
+-      "edescr": "Disable only for a missing or broken DM camera.\nDisables driver monitoring, warnings, forced slowing and lockouts.\nCheck safety requirements and local laws first.",
 +      "etitle": "DisableDM",
 +      "edescr": "1.DisableDM, 2: +EnableWebRTC, Reboot required",
        "cgroup": "启动设置",
 -      "ctitle": "启用驾驶员监控（例外设置）",
--      "cdescr": "默认开启，建议保持开启。此例外选项仅供未安装 DM 摄像头，或 DM 摄像头故障而无法正常进行驾驶员监控的设备使用。关闭后，正常行驶时的 DM 模型与警告、监控触发的强制减速及锁定都会停用。未启用驾驶员监控时驾驶，可能违反所在地法律、车辆要求或使用条件；请仅在确认适用要求并承担安全责任后关闭。",
+-      "cdescr": "仅在驾驶员监控摄像头缺失或故障时关闭。\n将停用驾驶员监控、警告、强制减速和使用限制。\n须先确认安全要求及当地法规。",
 -      "min": 0,
 -      "max": 1,
 -      "default": 1,
@@ -10765,13 +10828,14 @@ diff --git a/openpilot/selfdrive/carrot_settings.json b/openpilot/selfdrive/carr
 -      "group": "시작",
 -      "name": "DriverMonitoringMode",
 -      "title": "운전자 감시 모드",
--      "descr": "0: 기본, 1: 실험 모드. 실험 모드는 법규에 위배될 수 있으므로 통제된 시험 환경에서만 사용하세요. 카메라 없는 기본 감시는 15/30/45초이며, 실험 모드는 관측 가능한 빈 직선도로에서 30/60/90초로 늘립니다. 주변 이동 차량이 없다가 처음 확인될 때만 20초간 기본 모드 기준으로 감시합니다. 차량 추가나 지속 관측으로 연장하지 않으며 이후 실험 감시로 복귀합니다. 이 구간에는 카메라 조작 유예·전방주시 강제 초기화·검출 완화를 적용하지 않고 이전 유예도 종료합니다. 카메라 있는 0은 콤마 순정입니다. 카메라 있는 1은 10/16/26초, 빈 도로에서는 20/32/52초이며 고개 방향 허용 폭을 20% 늘립니다. 운전자·BT 조작은 감시시간을 초기화하고 카메라 경고를 45초 또는 90초 유예한 뒤 카메라 감시를 시작합니다. 유예는 졸음·눈 감김·휴대전화 경고도 지연합니다. 뚜렷한 전방주시가 2초 유지되면 카메라 감시시간을 초기화합니다. 최고 경고·재사용 제한은 조작으로 해제하지 않습니다. 카메라 고장은 자동으로 조작 감시로 전환합니다. 0도 법적 인증을 보장하지 않습니다. 모드 변경은 재부팅 없이 약 0.5초 주기로 적용됩니다. 전환해도 누적 감시시간·경고 횟수·재사용 제한은 초기화되지 않으며, 이전 조작 유예와 전방주시 연속 판정은 종료됩니다. 현대·기아·제네시스 CAN-FD에서 차종명 제한 없이 수신 형식·체크섬·카운터·최신성이 검증된 원본 STEER_TOUCH_2AF 터치는 카메라 불가 시 접촉 중 감시시간을 초기화하며, 카메라 정상·1번은 새 접촉만 조작으로 인정합니다. 카메라 정상·0번은 그대로입니다. 공통 예외: 카메라 유무와 0·1번 모두 P단·완전 정차·인게이지 해제가 유효한 신호로 1초간 확인되면 누적 경고와 재사용 제한을 초기화합니다. 속도 0이나 OFF/ON만으로는 해제하지 않으며 재인게이지는 수동입니다.",
+-      "descr": "0: 기본 감시\n1: 실험 모드(졸음·휴대전화 등 경고가 늦어질 수 있음)\n법규 위반 가능성이 있어 실험 모드는 통제된 시험 환경에서만 사용함.",
+-      "related": ["DriverMonitoringEnabled"],
 -      "egroup": "START",
 -      "etitle": "Driver Monitoring Mode",
--      "edescr": "0: Standard; 1: Experimental. Experimental mode may violate law; use only in controlled tests. Without a camera, base alerts are 15/30/45 seconds; experimental mode uses 30/60/90 on a verified empty straight road. Only the transition from no moving traffic to confirmed moving traffic starts 20 seconds of standard monitoring. Additional or continuously observed vehicles do not extend it; experimental monitoring resumes afterwards. During the hold, camera interaction grace, special forward-attention resets and detection relaxation are suspended, and previous grace ends. Camera mode 0 retains comma behavior. Camera mode 1 uses 10/16/26 seconds, or 20/32/52 on an empty road, with 20% wider head-pose tolerance. Driver/BT input resets monitoring and defers camera warnings for 45 or 90 seconds before camera monitoring starts. This also delays sleep, eye-closure and phone warnings. Two seconds of confident forward attention resets camera monitoring. Input cannot clear terminal alerts or lockout. Camera faults automatically select interaction monitoring. Mode 0 is not legal certification. Mode changes apply live at roughly half-second intervals without rebooting. Switching preserves accumulated monitoring time, warning counts and lockout, and ends the previous interaction grace and forward-attention streak. Original STEER_TOUCH_2AF input on Hyundai/Kia/Genesis CAN-FD, validated for layout, checksum, counter and freshness without a vehicle-name whitelist, resets interaction timing while held when camera monitoring is unavailable; healthy-camera mode 1 counts only a new contact. Healthy-camera mode 0 stays stock. Shared exception: in both modes with or without a camera, one continuous second of valid Park, standstill and disengaged status resets accumulated warnings and lockout. Zero speed or engagement OFF/ON alone cannot release it; re-engagement is manual.",
+-      "edescr": "0: Standard monitoring\n1: Experimental (may delay drowsiness and phone alerts)\nMode 1 may violate local laws. Controlled testing only.",
 -      "cgroup": "启动设置",
 -      "ctitle": "驾驶员监控模式",
--      "cdescr": "0：标准；1：实验。实验模式可能违反法规，仅限受控测试。无摄像头时基础警告为15/30/45秒；实验模式在确认的空旷直道上为30/60/90秒。周围从无移动车辆变为首次确认有移动车辆时，才启用20秒标准监测。持续观测或新增车辆不会延长，之后恢复实验监测。此期间停止摄像头操作宽限、特殊前方注视重置和检测放宽，并结束此前宽限。有摄像头的0模式保留comma行为；1模式为10/16/26秒，空旷道路为20/32/52秒，头部姿态容差增加20%。驾驶员或蓝牙按键操作重置计时，推迟摄像头警告45或90秒后开始摄像头监控；这也会延迟困倦、闭眼和手机警告。连续2秒明确注视前方可重置摄像头计时。操作不能解除最高警告或锁定。摄像头故障自动切换为操作监控。标准模式不保证合法认证。模式更改无需重启，约每0.5秒实时应用。切换保留累计监控时间、警告次数和锁定，并结束此前的操作宽限及连续前方注视判定。 现代/起亚/捷尼赛思CAN-FD中不按车型名称限制、通过格式、校验和、计数器及新鲜度验证的原始STEER_TOUCH_2AF触摸在摄像头不可用时持续重置操作计时；摄像头正常的1模式仅将新接触视为操作，0模式保持原样。 共同例外：无论摄像头是否可用，两种模式均在有效信号持续确认P挡、完全静止及辅助驾驶解除1秒后重置累计警告和锁定。仅零速或关闭再开启不能解除，必须手动重新启用。",
+-      "cdescr": "0: 标准监控\n1: 实验模式（疲劳、手机等警告可能延迟）\n模式 1 可能违反当地法规，仅限受控环境测试。",
 -      "min": 0,
 -      "max": 1,
 -      "default": 0,
@@ -10797,13 +10861,13 @@ diff --git a/openpilot/selfdrive/carrot_settings.json b/openpilot/selfdrive/carr
 -      "group": "시작",
 -      "name": "CarrotVisionEnabled",
 -      "title": "Carrot Vision 사용",
--      "descr": "웹 도로 영상 스트리밍을 활성화합니다. 운전자 감시와 독립적으로 동작하며 외부 HUD와 함께 사용할 수 있습니다. 동시 영상 사용 시 기기 부하가 증가할 수 있습니다.",
+-      "descr": "전방 영상을 웹으로 전송함.\n외부 HUD와 함께 쓰면 기기 부하가 커질 수 있음.",
 -      "egroup": "START",
 -      "etitle": "Enable Carrot Vision",
--      "edescr": "Enables web road-camera streaming independently of driver monitoring, including while the external HUD is enabled. Simultaneous video use may increase device load.",
+-      "edescr": "Stream road video to the web. Using an external HUD at the same time may increase load.",
 -      "cgroup": "启动设置",
 -      "ctitle": "启用 Carrot Vision",
--      "cdescr": "独立于驾驶员监控启用网页道路视频，可与外部HUD同时使用。同时使用视频可能增加设备负载。",
+-      "cdescr": "向网页传输路况视频。与外接 HUD 同时使用可能增加设备负载。",
 -      "min": 0,
 -      "max": 1,
 -      "default": 0,
@@ -10994,7 +11058,7 @@ diff --git a/openpilot/selfdrive/controls/lib/desire_helper.py b/openpilot/selfd
  from openpilot.selfdrive.controls.lib.desire_lib.tesla_turn import TeslaTurnJourney
  
  from openpilot.selfdrive.controls.lib.desire_lib.constants import (
-@@ -40,8 +39,7 @@
+@@ -39,8 +38,7 @@
  EARLIER_EXIT_TAPER_SEARCH_M = 450.0
  
  class DesireHelper:
@@ -11004,7 +11068,7 @@ diff --git a/openpilot/selfdrive/controls/lib/desire_helper.py b/openpilot/selfd
      self.params = Params()
      self.external_indicator_supported = boundary_indicator_supported
      self.boundary_indicator_supported = boundary_indicator_supported or kick_supported
-@@ -50,14 +48,13 @@
+@@ -49,14 +47,13 @@
      journal = read_json(RUNTIME/'boundary-indicator.json', {}) if fingerprint or self.boundary_indicator_supported else {}
      journal = journal if isinstance(journal, dict) else {}
      self.boundary_indicator = BoundaryIndicator(
@@ -11020,7 +11084,7 @@ diff --git a/openpilot/selfdrive/controls/lib/desire_helper.py b/openpilot/selfd
      # Only a car whose carcontroller may kick the lamp (CanfdBlinkerKick: HyundaiSafetyFlags.CANFD_BLINKER_KICK, set by
      # modeld from CarParams) takes lamp ownership for it; every other car keeps the previous lamp interpretation.
      self.kick_supported = kick_supported
-@@ -71,6 +68,7 @@
+@@ -70,6 +67,7 @@
      self.lane_change_state = LaneChangeState.off
      self.lane_change_direction = LaneChangeDirection.none
      self.lane_change_timer = 0.0
@@ -11028,7 +11092,7 @@ diff --git a/openpilot/selfdrive/controls/lib/desire_helper.py b/openpilot/selfd
      self.lane_change_ll_prob = 1.0
      self.lane_change_delay = 0.0
      self.maneuver_type = "none"  # "none" / "turn" / "lane_change"
-@@ -494,7 +492,7 @@
+@@ -492,7 +490,7 @@
    # main update
    # ─────────────────────────────────────────────
    def update(self, carstate, modeldata, lateral_active, lane_change_prob, carrotMan, radarState, *,
@@ -11037,7 +11101,7 @@ diff --git a/openpilot/selfdrive/controls/lib/desire_helper.py b/openpilot/selfd
               indicator_yaw_rate=None, atc_valid=False):
      self.frame += 1
      self._update_params_periodic()
-@@ -520,10 +518,6 @@
+@@ -518,10 +516,6 @@
          manual_turn_enabled=self.manual_turn_indicator_enabled, yaw_rate=indicator_yaw_rate,
          manual_minimum=self.manual_indicator_minimum)
  
@@ -11048,7 +11112,7 @@ diff --git a/openpilot/selfdrive/controls/lib/desire_helper.py b/openpilot/selfd
      # counts
      self.carrot_lane_change_count = max(0, self.carrot_lane_change_count - 1)
      self.lane_change_delay = max(0.0, self.lane_change_delay - DT_MDL)
-@@ -533,6 +527,7 @@
+@@ -531,6 +525,7 @@
      trailer_maneuver_blocked = carstate.trailerConnected
  
      prev_lane_change_state = self.lane_change_state
@@ -11056,7 +11120,7 @@ diff --git a/openpilot/selfdrive/controls/lib/desire_helper.py b/openpilot/selfd
      lever_decided_turn = False
  
      # per-side compute (좌/우 모두)
-@@ -562,54 +557,6 @@
+@@ -560,54 +555,6 @@
        driver_enabled = driver_changed = False  # one-touch request timed out: ignore the lamp until it goes dark
      remote = self.bluetooth_commands.read(allowed=(lateral_active and carstate.canValid and
        not below_lane_change_speed and not trailer_maneuver_blocked))
@@ -11111,7 +11175,7 @@ diff --git a/openpilot/selfdrive/controls/lib/desire_helper.py b/openpilot/selfd
      if self.tesla_auto_signals:
        self._update_auto_app_request(carstate, lateral_active, carrotMan, remote, driver_st, stalk_press)
      earlier_exit = self._earlier_exit(carstate, carrotMan)
-@@ -738,16 +685,6 @@
+@@ -749,16 +696,6 @@
          new_type = "none"
        if self.tesla_auto_signals and self._auto_app_direction:
          new_type = "lane_change"
@@ -11128,10 +11192,10 @@ diff --git a/openpilot/selfdrive/controls/lib/desire_helper.py b/openpilot/selfd
        # BlinkerLatchedTurn: the driver's lever replaces the speed/lane-line guess (see lever_maneuver).
        lever_type, lever_undecided = (None, False)
        if driver_enabled and side is not None:
-@@ -884,17 +821,6 @@
-                 oem_bsd = getattr(carstate, "leftBlindspotOem" if target_left else "rightBlindspotOem", False)
-                 can_start = (not earlier_exit and not oem_bsd and
-                              now - self.atc_solid_time.get(blinker_state, -1e9) >= ATC_SOLID_HOLD_S)
+@@ -895,17 +832,6 @@
+                 # Raw 0 also occurs on cars without OEM lane-type input. Retain their geometry path.
+                 if right_atc_lane_change and side.lane_line_info_raw != 0:
+                   can_start = can_start and (atc_dashed_ready if side.lane_line_info_mod in (0, 5) else atc_inputs_clear)
 -              if can_start and assistant_direction and not self.tesla_auto_signals and self.assistant_lane.signal_route != 'ordinary':
 -                # Reserve our lamp before publishing its intent. A delayed blink must never become driver input.
 -                self.boundary_indicator.own(time.monotonic(), blinker_state)
@@ -11146,7 +11210,7 @@ diff --git a/openpilot/selfdrive/controls/lib/desire_helper.py b/openpilot/selfd
                if can_start:
                  self.lane_change_state = LaneChangeState.laneChangeStarting
  
-@@ -918,6 +844,7 @@
+@@ -929,6 +855,7 @@
              self.queued_lane_change = stalk_press
            self.lane_change_ll_prob = min(self.lane_change_ll_prob + DT_MDL, 1.0)
            if self.lane_change_ll_prob > 0.99:
@@ -11154,7 +11218,7 @@ diff --git a/openpilot/selfdrive/controls/lib/desire_helper.py b/openpilot/selfd
              self.lane_change_direction = LaneChangeDirection.none
              if desire_enabled:
                self.lane_change_state = LaneChangeState.preLaneChange
-@@ -950,6 +877,8 @@
+@@ -964,6 +891,8 @@
        self.lane_change_direction = LaneChangeDirection.none
        self.lane_change_state = LaneChangeState.off
        self.blinker_ignore = True
@@ -11163,7 +11227,7 @@ diff --git a/openpilot/selfdrive/controls/lib/desire_helper.py b/openpilot/selfd
  
      if self.lane_change_state in (LaneChangeState.off, LaneChangeState.preLaneChange):
        self.crossing = LaneCrossing()
-@@ -983,14 +912,6 @@
+@@ -997,14 +926,6 @@
      if self.tesla_auto_signals and (self.lane_change_state == LaneChangeState.off or self._auto_lane_completed):
        self._auto_app_direction = BLINKER_NONE
  
@@ -11178,7 +11242,7 @@ diff --git a/openpilot/selfdrive/controls/lib/desire_helper.py b/openpilot/selfd
  
      # keep pulse
      if self.lane_change_state in (LaneChangeState.off, LaneChangeState.laneChangeStarting):
-@@ -1012,7 +933,7 @@
+@@ -1026,7 +947,7 @@
        self.atc_lane_change = False
      elif prev_lane_change_state not in (LaneChangeState.laneChangeStarting, LaneChangeState.laneChangeFinishing):
        self.atc_lane_change = bool(
@@ -15426,7 +15490,7 @@ diff --git a/openpilot/selfdrive/selfdrived/selfdrived.py b/openpilot/selfdrive/
        # No entry conditions
        if self.sm['driverMonitoringState'].lockout or self.sm['driverMonitoringState'].alwaysOnLockout:
          self.events.add(EventName.tooDistracted)
-@@ -428,10 +423,7 @@
+@@ -431,10 +426,7 @@
        if not_running != self.not_running_prev:
          cloudlog.event("process_not_running", not_running=not_running, error=True)
        self.not_running_prev = not_running
@@ -15438,7 +15502,7 @@ diff --git a/openpilot/selfdrive/selfdrived/selfdrived.py b/openpilot/selfdrive/
        self.events.add(EventName.processNotRunning)
      else:
        if not SIMULATION and not self.rk.lagging:
-@@ -570,19 +562,6 @@
+@@ -573,19 +565,6 @@
      #    self.params.put_nonblocking('LongitudinalPersonality', str(self.personality))
      #    self.events.add(EventName.personalityChanged)
  

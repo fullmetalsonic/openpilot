@@ -18,7 +18,7 @@ def action_functions():
     'log': SimpleNamespace(ModelDataV2=SimpleNamespace(Action=SimpleNamespace)),
     'DT_MDL': .05,
   }
-  names = {'get_action_from_model', 'get_accel_from_plan', 'get_curvature_from_plan',
+  names = {'get_action_from_model', 'get_lat_smooth_seconds_dynamic', 'get_accel_from_plan', 'get_curvature_from_plan',
            'curv_from_psis', 'smooth_value', 'MIN_SPEED', 'LONG_SMOOTH_SECONDS', 'MIN_LAT_CONTROL_SPEED'}
   for source in (helpers, modeld):
     tree = ast.parse(source.read_text(encoding='utf8'))
@@ -27,6 +27,29 @@ def action_functions():
             (isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id in names for t in node.targets))]
     exec(compile(ast.Module(body=body, type_ignores=[]), str(source), 'exec'), namespace)
   return SimpleNamespace(**namespace)
+
+
+@pytest.mark.parametrize('std,base,expected', [
+  (.15, .13, .13), (.20, .13, .26), (.25, .13, .39), (.35, .25, .60),
+])
+def test_dynamic_smoothing_reads_lateral_position_std(action_functions, std, base, expected):
+  stds = np.zeros((1, ModelConstants.IDX_N, ModelConstants.PLAN_WIDTH))
+  stds[0, 10, Plan.POSITION] = [.5, std, .01]
+  tau, measured, _ = action_functions.get_lat_smooth_seconds_dynamic({'plan_stds': stds}, base)
+  assert (tau, measured) == pytest.approx((expected, std))
+
+
+@pytest.mark.parametrize('output', [
+  {}, {'plan_stds': np.zeros((1, 10, 15))},
+  *[{'plan_stds': np.full((1, 33, 15), value)} for value in (np.nan, np.inf, -.1)],
+])
+def test_dynamic_smoothing_invalid_prediction_keeps_base(action_functions, output):
+  assert action_functions.get_lat_smooth_seconds_dynamic(output, .13) == (.13, 0., 0.)
+
+
+def test_dynamic_smoothing_disabled(action_functions):
+  output = {'plan_stds': np.full((1, 33, 15), .25)}
+  assert action_functions.get_lat_smooth_seconds_dynamic(output, 0.) == (0., 0., 0.)
 
 
 def run_action(functions, speed, lateral_accel, smoothing=0.):

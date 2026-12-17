@@ -1,6 +1,6 @@
 --- a/openpilot/selfdrive/carrot/server/tests/test_settings_schema.py
 +++ b/openpilot/selfdrive/carrot/server/tests/test_settings_schema.py
-@@ -98,6 +98,23 @@
+@@ -118,6 +118,23 @@
    section = next(section for category in categories for group in category["groups"] for section in group["sections"]
                   if "TFollowGap1" in section["items"])
    assert section["items"].index("CruiseGapLevels") < section["items"].index("TFollowGap1")
@@ -24,7 +24,7 @@
  
  
  def test_rear_camera_hold_uses_meter_values_and_persistent_default(settings, params):
-@@ -405,36 +422,22 @@
+@@ -425,36 +442,22 @@
    assert '{"UseWideCamera", {PERSISTENT, BOOL, "1"}}' in params_keys
  
  
@@ -74,7 +74,7 @@
  
  
  def test_atc_is_directly_accessible_and_stock_settings_source_is_first(settings):
-@@ -819,3 +822,34 @@
+@@ -839,3 +842,34 @@
        assert item['min'] == item['default'] == 0
        assert 0 < item['nonzero_min'] <= item['max']
        assert set(item['zero_label']) == {'ko', 'en', 'zh'}

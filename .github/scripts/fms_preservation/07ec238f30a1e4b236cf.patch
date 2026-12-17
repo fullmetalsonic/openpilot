@@ -60,7 +60,7 @@
      model_library_change: "Change model",
      model_library_close: "Close",
      model_library_pending_apply: "Apply after restart",
-@@ -895,10 +843,11 @@
+@@ -896,10 +844,11 @@
      video_track_lost_reconnecting: "Reconnecting video",
      video_stalled_reconnecting: "Reconnecting video",
      no_initial_frame_reconnecting: "Waiting for first frame",
@@ -75,7 +75,7 @@
      vision_step_unavailable: "Check the setting.",
      vision_step_inactive: "Waiting to start",
      vision_step_starting: "Preparing camera",
-@@ -1481,8 +1430,6 @@
+@@ -1482,8 +1431,6 @@
      update_ago_seconds: "{s}s ago",
      update_ago_now: "just now",
      git_reset_head_prompt: "Select reset mode based on HEAD.",

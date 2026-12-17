@@ -1,14 +1,6 @@
 --- a/opendbc_repo/opendbc/car/hyundai/tests/test_speed_camera.py
 +++ b/opendbc_repo/opendbc/car/hyundai/tests/test_speed_camera.py
-@@ -3,6 +3,7 @@
- from pathlib import Path
- from types import SimpleNamespace
- 
-+import numpy as np
- import pytest
- 
- from opendbc.can import CANParser
-@@ -1437,6 +1438,18 @@
+@@ -1453,6 +1453,18 @@
    assert ret.speedLimitDistance == pytest.approx(1500.0)    # end camera spot deceleration preserved
  
  
