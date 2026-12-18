@@ -4,8 +4,8 @@ import { createHash } from 'node:crypto';
 const bytes = readFileSync(new URL('./catalog.json', import.meta.url));
 const catalog = JSON.parse(bytes);
 export const source = {
-  commit: '24d12a928707c76ca7c3a4fa62d05f78a13ce11c',
-  url: 'https://github.com/fullmetalsonic/openpilot/blob/24d12a928707c76ca7c3a4fa62d05f78a13ce11c/openpilot/selfdrive/carrot_settings.json',
+  commit: 'b6b64a7558b50d4d3e58550c9bf70ba7c4eff15b',
+  url: 'https://github.com/fullmetalsonic/openpilot/blob/b6b64a7558b50d4d3e58550c9bf70ba7c4eff15b/openpilot/selfdrive/carrot_settings.json',
   sha256: createHash('sha256').update(bytes).digest('hex'),
   count: catalog.params.length,
 };
