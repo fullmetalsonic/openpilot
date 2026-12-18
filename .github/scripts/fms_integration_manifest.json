@@ -1984,10 +1984,10 @@
     {
       "path": "tools/carrot_assistant/catalog.mjs",
       "before_sha256": "e1e7fe339c20369815d740a1cf14ab2ef30a0157409f729cec3d21a31c83b8d5",
-      "after_sha256": "1eeccd15a5b2933b970072ecef1909957cb3fbf2dda30bbb358fc96299dbe5c8",
+      "after_sha256": "24c5a3270a5472d86ea69caf6ac5d1a75a989efcfce89e86949c00c252cccc6b",
       "kind": "hunks",
       "asset": "fms_preservation/fd19743ea9729aa5c929.patch",
-      "asset_sha256": "988d00a84d7cbabc89e9c34d0f693b71f0d66cd6a0b03cc8dc6685cd49a97d65"
+      "asset_sha256": "1c7ea67f1a367e827d36bda379c6c6f4aa8fb0590e3ed694970f7bfe3bb0dbb3"
     },
     {
       "path": "tools/carrot_assistant/test.mjs",
