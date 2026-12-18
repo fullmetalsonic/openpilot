@@ -1,25 +1,26 @@
 --- a/openpilot/selfdrive/carrot/server/tests/test_setting_profiles.py
 +++ b/openpilot/selfdrive/carrot/server/tests/test_setting_profiles.py
-@@ -19,7 +19,8 @@
+@@ -19,8 +19,9 @@
    "ApplyModelSpeed": {"default": 0, "min": -120, "max": 120},
    "TFollowDecelBoost": {"default": 50, "min": 0, "max": 100},
    "CruiseSpeed1": {"default": 30, "min": 0, "max": 160},
 -  "DriverMonitoringEnabled": {"default": 1, "search_only": True},
 +  "NNFF": {"default": 0, "search_only": True},
+   "ModelVSignalDecel": {"default": 0},
 +  "DisableDM": {"default": 0, "min": 0, "max": 2},
  }
  
  
-@@ -36,7 +37,7 @@
+@@ -37,7 +38,7 @@
                        lambda: {
                          "ApplyModelSpeed": 0,
                          "TFollowDecelBoost": 50,
 -                        "DriverMonitoringEnabled": 0,
 +                        "NNFF": 0,
+                         "ModelVSignalDecel": 1,
                        })
    return path
- 
-@@ -65,7 +66,7 @@
+@@ -67,7 +68,7 @@
  
  def test_search_only_parameters_are_excluded_from_new_profiles(profile_store):
    created = setting_profiles.create_setting_profile("p")
@@ -28,18 +29,20 @@
  
  
  def test_snapshot_does_not_read_search_only_parameters(profile_store, monkeypatch):
-@@ -80,8 +81,8 @@
+@@ -82,9 +83,10 @@
  
    values = setting_profiles.snapshot_current_setting_values()
  
 -  assert "DriverMonitoringEnabled" not in requested
--  assert "DriverMonitoringEnabled" not in values
 +  assert "NNFF" not in requested
+   assert "ModelVSignalDecel" not in requested
+-  assert "DriverMonitoringEnabled" not in values
++  assert "ModelVSignalDecel" not in values
 +  assert "NNFF" not in values
  
  
  def test_search_only_only_update_is_rejected_without_changing_profile(profile_store):
-@@ -89,7 +90,7 @@
+@@ -92,7 +94,7 @@
  
    with pytest.raises(setting_profiles.SettingProfileError) as no_values:
      setting_profiles.update_setting_profile(
@@ -48,7 +51,7 @@
      )
  
    assert no_values.value.code == "PROFILE_NO_VALUES"
-@@ -103,7 +104,7 @@
+@@ -106,7 +108,7 @@
      "name": "old profile",
      "values": {
        "ApplyModelSpeed": 5,
@@ -57,7 +60,7 @@
      },
    }]}), encoding="utf-8")
  
-@@ -207,3 +208,11 @@
+@@ -210,3 +212,11 @@
    assert not (profile_store.parent / (profile_store.name + ".tmp")).exists()
    on_disk = json.loads(profile_store.read_text(encoding="utf-8"))
    assert len(on_disk["profiles"]) == 1

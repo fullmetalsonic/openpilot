@@ -16,7 +16,7 @@ diff --git a/.gitattributes b/.gitattributes
 diff --git a/AGENTS.md b/AGENTS.md
 --- a/AGENTS.md
 +++ b/AGENTS.md
-@@ -1,16 +1,197 @@
+@@ -1,26 +1,197 @@
 +# CarrotPilot 제품 작업 지침
 +
 +## 2026-12-17 CarrotAssist 복원 이후의 기준
@@ -212,6 +212,16 @@ diff --git a/AGENTS.md b/AGENTS.md
 +
  # Repository memory
 -
+-- 2026-12-18: Restore only the manual right lane indication's 2.5 m clearance
+-  from right boundary to road edge at samples 0/4/8. Check at request time,
+-  preserving intent and active holds. Full approach gating lost 12 requests
+-  versus 5 with this check. Fixed-input replay of 527 segments/68 routes:
+-  native 471->466, delayed 470->465, external 472->467. Suppresses owner
+-  12a1/4+0.86 curb case. Video confirms a lost right-turn-lane entry at
+-  11f5/8+24.29 (2.32 m), and four manual starts delayed 0.30..0.65 s.
+-  Not all video available, no closed-loop or physical lamp proof. No vehicle
+-  writes. Private .analysis/scratch/2026-12-18-indicator-edge.
+-
 -- 2026-12-13: Owner wants route slowing 1–2 s earlier, ATC lane change and
 -  indicator cancellation on countersteer, and external-only bump control when
 -  connected. Extend route response by up to 2 s, using at most half of the
@@ -226,7 +236,7 @@ diff --git a/AGENTS.md b/AGENTS.md
  
  - 2026-12-12 evening: Owner reports late route braking in three uploaded segments
    and authorizes fix/commit/push. All use afc25184a. First turn has route58.7->48.8
-@@ -171,203 +352,6 @@
+@@ -181,203 +352,6 @@
    KO/EN guides and manual ATC Wiki updated. No vehicle writes. Private evidence:
    at/work/atc-audio-origin. Native CI follows publication.
  
@@ -430,7 +440,7 @@ diff --git a/AGENTS.md b/AGENTS.md
  
  - 2026-11-27: Review PR588..591 before applying to carrot-wip. Preserve first
    interrupted-build cutoff, reject failed clean/sync and clock rollback, and only
-@@ -1533,1313 +1517,6 @@
+@@ -1543,1313 +1517,6 @@
    GitPull/comma restart. See docs/ev5_cluster_corner_display.md correction.
  
  
@@ -1744,7 +1754,7 @@ diff --git a/AGENTS.md b/AGENTS.md
  - On 2026-10-17, user requested central-priority signal improvement and historical
    validation. Offline 122 segments/56,612 observations: any-colour peripheral
    rejection removes1,035 reds; do not activate it. Preserve every red/red-history
-@@ -4408,25 +3085,6 @@
+@@ -4418,25 +3085,6 @@
    first message of the analyzed service (for example `can` or `carState`) rather than `initData`,
    whose boot-time timestamp can make later segments appear cumulatively longer.
  
@@ -1807,8 +1817,14 @@ diff --git a/docs/branch_catalog.md b/docs/branch_catalog.md
 diff --git a/docs/fms_integration_contract.md b/docs/fms_integration_contract.md
 --- /dev/null
 +++ b/docs/fms_integration_contract.md
-@@ -0,0 +1,310 @@
+@@ -0,0 +1,316 @@
 +# FMS 최신 원본 통합과 개인 기능 계약
++
++## 2026-12-18 원본 2a12d23 통합
++
++WIP 77d7bec에 원본 d572736 이후 7개 커밋을 반영했다. 개인 패치 9개와 기존 DM의 권한 기반 음성 변경, 원본 로그 전송을 유지한다. 블루투스 명령 조회를 줄여도 CANCEL 전 시작한 입력은 재생하지 않는다.
++
++수동 조향에 따른 우측 자동 점등은 요청 시점에 우측 차선과 도로 가장자리 사이 세 지점에서 각각 2.5m 이상을 요구한다. 기존 HOLD 해제와 ATC의 차선 판단은 별개다. 새 ModelVSignalDecel은 폐쇄 코스 시험용으로 기본 OFF다. 매니저 시작과 주행 종료 시 해제하고 백업·복원·프로필에서 제외한다. SignalAssistMode나 차량의 저장값을 자동으로 바꾸지 않는다.
 +
 +## 2026-12-17 원본 d572736 내비·커브 계산 최적화
 +
@@ -5673,7 +5689,7 @@ diff --git a/openpilot/cereal/log.capnp b/openpilot/cereal/log.capnp
 diff --git a/openpilot/common/params_keys.h b/openpilot/common/params_keys.h
 --- a/openpilot/common/params_keys.h
 +++ b/openpilot/common/params_keys.h
-@@ -399,6 +399,7 @@
+@@ -400,6 +400,7 @@
  
      {"PathOffset", {PERSISTENT, INT, "0"}},
      {"CameraYawTrimDeg", {PERSISTENT, INT, "0"}},
@@ -5681,7 +5697,7 @@ diff --git a/openpilot/common/params_keys.h b/openpilot/common/params_keys.h
  
      {"LateralTorqueCustom", {PERSISTENT, INT, "0"}},
      {"LateralTorqueAccelFactor", {PERSISTENT, INT, "2500"}},
-@@ -424,11 +425,7 @@
+@@ -425,11 +426,7 @@
      {"TeslaModelDesireSignals", {PERSISTENT, BOOL, "0"}},
      {"TeslaModelPathSignals", {PERSISTENT, BOOL, "0"}},
  
@@ -6456,7 +6472,7 @@ diff --git a/openpilot/selfdrive/carrot/bluetooth/daemon.py b/openpilot/selfdriv
 diff --git a/openpilot/selfdrive/carrot/bluetooth/model.py b/openpilot/selfdrive/carrot/bluetooth/model.py
 --- a/openpilot/selfdrive/carrot/bluetooth/model.py
 +++ b/openpilot/selfdrive/carrot/bluetooth/model.py
-@@ -89,6 +89,14 @@
+@@ -90,6 +90,14 @@
      return {'version': 1, 'devices': {}}
  
  
@@ -6471,7 +6487,7 @@ diff --git a/openpilot/selfdrive/carrot/bluetooth/model.py b/openpilot/selfdrive
  class Clicks:
    """Release-triggered gestures. Single clicks wait only when double is assigned."""
    def __init__(self, mapping=None, learning=False, gestures=None):
-@@ -103,30 +111,31 @@
+@@ -104,30 +112,31 @@
  
    def flush(self, now):
      result = []
@@ -6513,7 +6529,7 @@ diff --git a/openpilot/selfdrive/carrot/bluetooth/model.py b/openpilot/selfdrive
  
  
  class Decoder:
-@@ -135,6 +144,7 @@
+@@ -136,6 +145,7 @@
      self.profile = profile
      self.x = self.y = 0
      self.touch = False
@@ -6521,7 +6537,7 @@ diff --git a/openpilot/selfdrive/carrot/bluetooth/model.py b/openpilot/selfdrive
      self.start = None
      self.last = None
      self.started = 0.0
-@@ -213,7 +223,7 @@
+@@ -214,7 +224,7 @@
          self.repeated.add(long_token)
        hold['fired'] = True
        hold['last'] = now  # Never catch up missed ticks after a scheduler stall.
@@ -6530,7 +6546,7 @@ diff --git a/openpilot/selfdrive/carrot/bluetooth/model.py b/openpilot/selfdrive
      return result
  
    def feed(self, kind, code, value, now):
-@@ -234,12 +244,15 @@
+@@ -235,12 +245,15 @@
          self.y = value
      elif kind == 1:
        if code == 330:
@@ -6547,7 +6563,7 @@ diff --git a/openpilot/selfdrive/carrot/bluetooth/model.py b/openpilot/selfdrive
      if kind != 0 or code != 0:
        return []
      if self.dropped:
-@@ -248,16 +261,16 @@
+@@ -249,16 +262,16 @@
          self.dropped = False
        return []
      releases, tokens = [], []
@@ -6567,7 +6583,7 @@ diff --git a/openpilot/selfdrive/carrot/bluetooth/model.py b/openpilot/selfdrive
          hold['short_fired'] = True
      if self.touch:
        if self.start is None:
-@@ -270,7 +283,7 @@
+@@ -271,7 +284,7 @@
        # confirmed direction can fire early; taps still complete on release.
        moving = max(abs(self.last[i] - self.start[i]) for i in (0, 1)) >= 120
        if moving and hold and self.immediate(hold['token']) and not hold.get('short_fired') and not hold['expired']:
@@ -6576,7 +6592,7 @@ diff --git a/openpilot/selfdrive/carrot/bluetooth/model.py b/openpilot/selfdrive
          hold['short_fired'] = True
      elif self.start is not None:
        token = self.touch_token()
-@@ -279,9 +292,9 @@
+@@ -280,9 +293,9 @@
        duration = now - self.started
        if token and not hold.get('fired') and not hold.get('expired') and not hold.get('short_fired') and 0 <= duration <= MAX_HOLD_SECONDS:
          if duration <= 1.5 or self.clicks.assigned(token, 'long'):
@@ -6589,7 +6605,7 @@ diff --git a/openpilot/selfdrive/carrot/bluetooth/model.py b/openpilot/selfdrive
      return tokens
  
  
-@@ -304,18 +317,19 @@
+@@ -305,18 +318,19 @@
          self.events[channel] = kept
          self.publish(channel)
  
@@ -6613,7 +6629,7 @@ diff --git a/openpilot/selfdrive/carrot/bluetooth/model.py b/openpilot/selfdrive
      self.events[channel] = events[-64:]
      self.publish(channel)
  
-@@ -329,10 +343,15 @@
+@@ -332,10 +346,15 @@
      self.seen = deque(maxlen=128)
      self.last_check = 0.0
      self.is_repeat = False
@@ -6631,16 +6647,23 @@ diff --git a/openpilot/selfdrive/carrot/bluetooth/model.py b/openpilot/selfdrive
      if now - self.last_check < 0.02:
        return None
      self.last_check = now
-@@ -352,8 +371,14 @@
+@@ -354,14 +373,19 @@
        created = message.get('time', 0)
        if not isinstance(created, (int, float)) or not self.started <= created <= now or now - created > COMMAND_TTL:
          continue
+-      # Most polls are empty or already consumed. Never reuse permission
+-      # information across polls, even for repeated presses from one device.
 +      started = message.get('started', created)
 +      if not isinstance(started, (int, float)) or not 0 <= started <= created:
 +        continue
 +      # Emission/TTL may be fresh while a delayed click or held repeat predates CANCEL.
 +      if started <= self.cancel_cutoff:
 +        continue
++      # Check the device once per poll, only for new gestures after CANCEL.
+       if not checked:
+         learning = read_json(self.learning_path, {})
+         cancelled = read_json(self.cancelled_path, {})
+         checked = True
        cutoff = cancelled.get(message.get('address'), 0) if isinstance(cancelled, dict) else 0
 -      if isinstance(cutoff, (int, float)) and created <= cutoff:
 +      if isinstance(cutoff, (int, float)) and started <= cutoff:
@@ -6682,7 +6705,7 @@ diff --git a/openpilot/selfdrive/carrot/bluetooth/tests/test_input.py b/openpilo
  
  
  def test_recorded_seven_yiser_buttons():
-@@ -343,3 +363,211 @@
+@@ -375,3 +395,211 @@
    devices['00:00:00:00:00:FF'] = devices['00:00:00:00:00:00']
    with pytest.raises(ValueError, match='16'):
      validate_config({'devices': devices})
@@ -7782,25 +7805,18 @@ diff --git a/openpilot/selfdrive/carrot/server/services/fork_remote.py b/openpil
 diff --git a/openpilot/selfdrive/carrot/server/services/params.py b/openpilot/selfdrive/carrot/server/services/params.py
 --- a/openpilot/selfdrive/carrot/server/services/params.py
 +++ b/openpilot/selfdrive/carrot/server/services/params.py
-@@ -373,15 +373,14 @@
+@@ -373,8 +373,8 @@
      params.put(key, str(value))
  
  
 -INTERNAL_SESSION_PARAMS = frozenset({"DriverMonitoringSessionDisabled", "JetsonLegacyUpdatePending"})
--BACKUP_EXCLUDED_PARAMS = frozenset({"DriverMonitoringEnabled"})
+-BACKUP_EXCLUDED_PARAMS = frozenset({"DriverMonitoringEnabled", "ModelVSignalDecel"})
 +INTERNAL_SESSION_PARAMS = frozenset({"JetsonLegacyUpdatePending"})
++BACKUP_EXCLUDED_PARAMS = frozenset({"ModelVSignalDecel"})
  
  
  def filter_param_backup_values(values: dict[str, Any]) -> dict[str, Any]:
-   return {
-     str(key): value
-     for key, value in values.items()
--    if str(key) not in INTERNAL_SESSION_PARAMS and str(key) not in BACKUP_EXCLUDED_PARAMS
-+    if str(key) not in INTERNAL_SESSION_PARAMS
-   }
- 
- 
-@@ -407,8 +406,6 @@
+@@ -407,8 +407,6 @@
        raise
      _put_unregistered_setting(params, name, value, p)
  
@@ -7809,19 +7825,12 @@ diff --git a/openpilot/selfdrive/carrot/server/services/params.py b/openpilot/se
  
  # -----------------------
  # Bulk backup / restore
-@@ -429,7 +426,7 @@
-     else:
-       key = str(k)
- 
--    if key in INTERNAL_SESSION_PARAMS or key in BACKUP_EXCLUDED_PARAMS:
-+    if key in INTERNAL_SESSION_PARAMS:
+@@ -512,6 +510,16 @@
+     except Exception:
        continue
- 
-     try:
-@@ -514,6 +511,16 @@
    return type_map
- 
- 
++
++
 +def _normalize_restore_value(key: str, t: Any, value: Any) -> Any:
 +  if key == "AutoTurnControlRightLaneChange" and t == ParamKeyType.INT:
 +    # Older file backups store boolean strings, and older QR backups store 0/1.
@@ -7830,21 +7839,10 @@ diff --git a/openpilot/selfdrive/carrot/server/services/params.py b/openpilot/se
 +    distance = _to_int(value)
 +    return 250 if distance == 1 else distance
 +  return value
-+
-+
- def restore_param_values_from_backup(values: Dict[str, Any], source: str = "restore") -> Dict[str, Any]:
-   if not HAS_PARAMS or ParamKeyType is None:
-     raise RuntimeError("Params/ParamKeyType not available")
-@@ -530,8 +537,6 @@
  
-   for key, value in values.items():
-     if key in INTERNAL_SESSION_PARAMS:
--      continue
--    if source != "reset_defaults" and key in BACKUP_EXCLUDED_PARAMS:
-       continue
-     try:
-       definition = definitions.get(key)
-@@ -545,7 +550,7 @@
+ 
+ def restore_param_values_from_backup(values: Dict[str, Any], source: str = "restore") -> Dict[str, Any]:
+@@ -545,7 +553,7 @@
        # The single write path: same clamping, inference and unregistered-key
        # fallback the settings screen uses, so a profile cannot fail on a key a
        # single write would have saved.
@@ -7853,18 +7851,7 @@ diff --git a/openpilot/selfdrive/carrot/server/services/params.py b/openpilot/se
        ok_cnt += 1
  
        # Recording each write individually — bulk writes are the hardest changes
-@@ -1295,10 +1300,6 @@
-       status = "invalid"
-       reason = "controlled internally"
-       can_apply = False
--    elif source != "reset_defaults" and key in BACKUP_EXCLUDED_PARAMS:
--      status = "skipped"
--      reason = "excluded from backup restore"
--      can_apply = False
-     else:
-       try:
-         # Same type resolution as the write path: a not-yet-registered key is
-@@ -1315,7 +1316,7 @@
+@@ -1315,7 +1323,7 @@
              reason = "unsupported type"
              can_apply = False
            else:
@@ -8118,7 +8105,7 @@ diff --git a/openpilot/selfdrive/carrot/server/tests/test_params_compat.py b/ope
  
  
  class StaleParams:
-@@ -85,242 +96,107 @@
+@@ -85,242 +96,111 @@
      params_service.set_param_value("FutureIntSetting", 1, int_setting())
  
  
@@ -8249,7 +8236,7 @@ diff --git a/openpilot/selfdrive/carrot/server/tests/test_params_compat.py b/ope
 +  class LegacyParams:
      def all_keys(self):
 -      return ["DriverMonitoringEnabled", "DriverMonitoringMode", "CarrotVisionEnabled"]
-+      return ["DisableDM", "JetsonLegacyUpdatePending"]
++      return ["DisableDM", "JetsonLegacyUpdatePending", "ModelVSignalDecel"]
  
      def get_type(self, key):
 -      return FakeParamKeyType.INT if key == "DriverMonitoringMode" else FakeParamKeyType.BOOL
@@ -8369,11 +8356,15 @@ diff --git a/openpilot/selfdrive/carrot/server/tests/test_params_compat.py b/ope
 +  backup = params_service.get_all_param_values_for_backup()
 +  assert backup == {"DisableDM": str(mode)}
 +  path = tmp_path / "params_backup.json"
-+  path.write_text(json.dumps({**backup, "JetsonLegacyUpdatePending": "1"}), encoding="utf-8")
++  supplied = {**backup, "JetsonLegacyUpdatePending": "1", "ModelVSignalDecel": "1"}
++  path.write_text(json.dumps(supplied), encoding="utf-8")
 +  assert params_service.read_param_backup_values(str(path)) == backup
-+  qr = params_service.build_params_qr_payload({**backup, "JetsonLegacyUpdatePending": "1"})
++  qr = params_service.build_params_qr_payload(supplied)
 +  assert params_service.parse_params_qr_payload(qr["payload"]) == backup
-+  restored = params_service.restore_param_values_validated(backup)
++  trial = {"ModelVSignalDecel": "1"}
++  assert params_service.restore_param_values_from_backup(trial)["ok_cnt"] == 0
++  restored = params_service.restore_param_values_validated({**backup, **trial})
++  assert restored["preview"]["summary"]["skipped"] == 1
 +  assert restored["result"] == {"ok_cnt": 1, "fail_cnt": 0, "fails": []}
 +  assert writes == [("DisableDM", mode)]
 +
@@ -8454,26 +8445,27 @@ diff --git a/openpilot/selfdrive/carrot/server/tests/test_params_compat.py b/ope
 diff --git a/openpilot/selfdrive/carrot/server/tests/test_setting_profiles.py b/openpilot/selfdrive/carrot/server/tests/test_setting_profiles.py
 --- a/openpilot/selfdrive/carrot/server/tests/test_setting_profiles.py
 +++ b/openpilot/selfdrive/carrot/server/tests/test_setting_profiles.py
-@@ -19,7 +19,8 @@
+@@ -19,8 +19,9 @@
    "ApplyModelSpeed": {"default": 0, "min": -120, "max": 120},
    "TFollowDecelBoost": {"default": 50, "min": 0, "max": 100},
    "CruiseSpeed1": {"default": 30, "min": 0, "max": 160},
 -  "DriverMonitoringEnabled": {"default": 1, "search_only": True},
 +  "NNFF": {"default": 0, "search_only": True},
+   "ModelVSignalDecel": {"default": 0},
 +  "DisableDM": {"default": 0, "min": 0, "max": 2},
  }
  
  
-@@ -36,7 +37,7 @@
+@@ -37,7 +38,7 @@
                        lambda: {
                          "ApplyModelSpeed": 0,
                          "TFollowDecelBoost": 50,
 -                        "DriverMonitoringEnabled": 0,
 +                        "NNFF": 0,
+                         "ModelVSignalDecel": 1,
                        })
    return path
- 
-@@ -65,7 +66,7 @@
+@@ -67,7 +68,7 @@
  
  def test_search_only_parameters_are_excluded_from_new_profiles(profile_store):
    created = setting_profiles.create_setting_profile("p")
@@ -8482,18 +8474,20 @@ diff --git a/openpilot/selfdrive/carrot/server/tests/test_setting_profiles.py b/
  
  
  def test_snapshot_does_not_read_search_only_parameters(profile_store, monkeypatch):
-@@ -80,8 +81,8 @@
+@@ -82,9 +83,10 @@
  
    values = setting_profiles.snapshot_current_setting_values()
  
 -  assert "DriverMonitoringEnabled" not in requested
--  assert "DriverMonitoringEnabled" not in values
 +  assert "NNFF" not in requested
+   assert "ModelVSignalDecel" not in requested
+-  assert "DriverMonitoringEnabled" not in values
++  assert "ModelVSignalDecel" not in values
 +  assert "NNFF" not in values
  
  
  def test_search_only_only_update_is_rejected_without_changing_profile(profile_store):
-@@ -89,7 +90,7 @@
+@@ -92,7 +94,7 @@
  
    with pytest.raises(setting_profiles.SettingProfileError) as no_values:
      setting_profiles.update_setting_profile(
@@ -8502,7 +8496,7 @@ diff --git a/openpilot/selfdrive/carrot/server/tests/test_setting_profiles.py b/
      )
  
    assert no_values.value.code == "PROFILE_NO_VALUES"
-@@ -103,7 +104,7 @@
+@@ -106,7 +108,7 @@
      "name": "old profile",
      "values": {
        "ApplyModelSpeed": 5,
@@ -8511,7 +8505,7 @@ diff --git a/openpilot/selfdrive/carrot/server/tests/test_setting_profiles.py b/
      },
    }]}), encoding="utf-8")
  
-@@ -207,3 +208,11 @@
+@@ -210,3 +212,11 @@
    assert not (profile_store.parent / (profile_store.name + ".tmp")).exists()
    on_disk = json.loads(profile_store.read_text(encoding="utf-8"))
    assert len(on_disk["profiles"]) == 1
@@ -8526,7 +8520,7 @@ diff --git a/openpilot/selfdrive/carrot/server/tests/test_setting_profiles.py b/
 diff --git a/openpilot/selfdrive/carrot/server/tests/test_settings_schema.py b/openpilot/selfdrive/carrot/server/tests/test_settings_schema.py
 --- a/openpilot/selfdrive/carrot/server/tests/test_settings_schema.py
 +++ b/openpilot/selfdrive/carrot/server/tests/test_settings_schema.py
-@@ -118,6 +118,23 @@
+@@ -139,6 +139,23 @@
    section = next(section for category in categories for group in category["groups"] for section in group["sections"]
                   if "TFollowGap1" in section["items"])
    assert section["items"].index("CruiseGapLevels") < section["items"].index("TFollowGap1")
@@ -8550,7 +8544,7 @@ diff --git a/openpilot/selfdrive/carrot/server/tests/test_settings_schema.py b/o
  
  
  def test_rear_camera_hold_uses_meter_values_and_persistent_default(settings, params):
-@@ -425,36 +442,22 @@
+@@ -446,36 +463,22 @@
    assert '{"UseWideCamera", {PERSISTENT, BOOL, "1"}}' in params_keys
  
  
@@ -8600,7 +8594,7 @@ diff --git a/openpilot/selfdrive/carrot/server/tests/test_settings_schema.py b/o
  
  
  def test_atc_is_directly_accessible_and_stock_settings_source_is_first(settings):
-@@ -839,3 +842,34 @@
+@@ -860,3 +863,34 @@
        assert item['min'] == item['default'] == 0
        assert 0 < item['nonzero_min'] <= item['max']
        assert set(item['zero_label']) == {'ko', 'en', 'zh'}
@@ -10525,7 +10519,7 @@ diff --git a/openpilot/selfdrive/carrot_settings.json b/openpilot/selfdrive/carr
                ]
              },
              {
-@@ -583,9 +584,7 @@
+@@ -584,9 +585,7 @@
            "en": "Driver Monitor",
            "zh": "驾驶员监控",
            "params": [
@@ -10536,7 +10530,7 @@ diff --git a/openpilot/selfdrive/carrot_settings.json b/openpilot/selfdrive/carr
              "MuteDoor",
              "MuteSeatbelt"
            ]
-@@ -819,6 +818,24 @@
+@@ -820,6 +819,24 @@
        "unit": 1
      },
      {
@@ -10561,7 +10555,7 @@ diff --git a/openpilot/selfdrive/carrot_settings.json b/openpilot/selfdrive/carr
        "group": "조향토크",
        "name": "NNFF",
        "title": "NNFF 토크 제어",
-@@ -1563,14 +1580,14 @@
+@@ -1564,14 +1581,14 @@
        "group": "주행튜닝",
        "name": "VEgoStopping",
        "title": "정지출발민감도(50)x0.01",
@@ -10580,7 +10574,7 @@ diff --git a/openpilot/selfdrive/carrot_settings.json b/openpilot/selfdrive/carr
        "max": 100,
        "default": 50,
        "unit": 5
-@@ -2152,16 +2169,16 @@
+@@ -2153,16 +2170,16 @@
      {
        "group": "버튼설정",
        "name": "PaddleMode",
@@ -10605,7 +10599,7 @@ diff --git a/openpilot/selfdrive/carrot_settings.json b/openpilot/selfdrive/carr
        "default": 1,
        "unit": 1
      },
-@@ -2573,87 +2590,19 @@
+@@ -2574,87 +2591,19 @@
      },
      {
        "group": "시작",
@@ -16979,8 +16973,8 @@ diff --git a/tools/docs/wiki_settings/tests/test_ci_check.py b/tools/docs/wiki_s
        self.assertTrue((output / "summary.md").is_file())
        self.assertTrue((output / "pages.diff").is_file())
        stored = json.loads((output / "summary.json").read_text(encoding="utf-8"))
--      self.assertEqual(stored["result"]["settings"], 230)
-+      self.assertEqual(stored["result"]["settings"], 229)
+-      self.assertEqual(stored["result"]["settings"], 231)
++      self.assertEqual(stored["result"]["settings"], 230)
        self.assertEqual(stored["validationIssues"], [])
        self.assertIn("Settings-Catalog.md", (output / "pages.diff").read_text(encoding="utf-8"))
  
@@ -16991,13 +16985,13 @@ diff --git a/tools/docs/wiki_settings/tests/test_generate.py b/tools/docs/wiki_s
        catalog_commit=COMMIT,
        generated_at=STAMP,
      )
--    self.assertEqual(len(result.generated_settings), 230)
-+    self.assertEqual(len(result.generated_settings), 229)
+-    self.assertEqual(len(result.generated_settings), 231)
++    self.assertEqual(len(result.generated_settings), 230)
      self.assertIn("TeslaAutoSpeedLimit", result.index["settings"])
      self.assertIn("TeslaAutoTurnSignals", result.index["settings"])
      self.assertIn("NNFF", result.index["settings"])
-@@ -101,26 +101,23 @@
-     self.assertIn("SignalAssistMode", result.index["settings"])
+@@ -102,26 +102,23 @@
+     self.assertIn("ModelVSignalDecel", result.index["settings"])
      self.assertIn("CruiseCoastingPercent", result.index["settings"])
      self.assertIn("RadarTrackFlip", result.index["settings"])
 -    self.assertIn("DriverMonitoringEnabled", result.index["settings"])
@@ -17015,18 +17009,18 @@ diff --git a/tools/docs/wiki_settings/tests/test_generate.py b/tools/docs/wiki_s
 +                    "DriverMonitoringEnabled", "DriverMonitoringSessionDisabled", "DriverMonitoringMode", "CarrotVisionEnabled",
 +                    "CarrotYouTubeLive", "CarrotYouTubeQuality", "CarrotYouTubeTimestamp"):
        self.assertNotIn(retired, result.index["settings"])
--    self.assertEqual(result.index["review"], {"current": 0, "needs_review": 230})
-+    self.assertEqual(result.index["review"], {"current": 0, "needs_review": 229})
+-    self.assertEqual(result.index["review"], {"current": 0, "needs_review": 231})
++    self.assertEqual(result.index["review"], {"current": 0, "needs_review": 230})
      self.assertEqual(result.index["locales"], ["ko", "en", "zh"])
--    self.assertEqual(len(result.pages), (230 * 3) + 2)
-+    self.assertEqual(len(result.pages), (229 * 3) + 2)
+-    self.assertEqual(len(result.pages), (231 * 3) + 2)
++    self.assertEqual(len(result.pages), (230 * 3) + 2)
      setting_pages = {
        name: text
        for name, text in result.pages.items()
        if GENERATOR.GENERATED_PAGE_RE.fullmatch(name)
      }
--    self.assertEqual(len(setting_pages), 230 * 3)
-+    self.assertEqual(len(setting_pages), 229 * 3)
+-    self.assertEqual(len(setting_pages), 231 * 3)
++    self.assertEqual(len(setting_pages), 230 * 3)
      self.assertTrue(all(text.count("<!-- CARROT:SETTING:BEGIN ") == 1 for text in setting_pages.values()))
      for name, text in result.pages.items():
        if name.endswith(".md"):

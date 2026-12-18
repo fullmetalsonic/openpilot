@@ -1,11 +1,11 @@
 {
   "format": 1,
-  "upstream": "d572736421ec8c156ba3fda195bde73468c9679a",
-  "reviewed_through_upstream": "d572736421ec8c156ba3fda195bde73468c9679a",
+  "upstream": "2a12d238d55b95cfa755884120b0c4c4c8291b2c",
+  "reviewed_through_upstream": "2a12d238d55b95cfa755884120b0c4c4c8291b2c",
   "policy": "Latest pinned upstream is the default; only explicit FMS personal contracts are exceptions. Replaces old fixed0389 selective-adoption and blanket GPS/SPAS/Tesla exclusion policies. No automatic publication or device activation.",
-  "before_fms": "7763d723fa2d310c4ebb91e65e46bea3f118e3e7",
-  "source_start": "Upstream d572736 with navigation and curve CPU optimizations, CarrotAssist, CD210/Scarab selection and nine FMS contracts.",
-  "git_history": "Apply upstream 44540dd..d572736 to WIP 7763d72.",
+  "before_fms": "77d7bec54b8f9b7697beab486ca0ea3da916b8fc",
+  "source_start": "Upstream 2a12d23 with the opt-in model speed trial, CarrotAssist, CD210/Scarab selection and nine FMS contracts.",
+  "git_history": "Apply upstream d572736..2a12d23 to WIP 77d7bec.",
   "contracts": [
     "독립 SoftHold/CANFD 정차 호환",
     "패들 모드4 간격/회생 분리",
@@ -51,11 +51,11 @@
     },
     {
       "path": "AGENTS.md",
-      "before_sha256": "ef867f36e66e8e9b10148311e6b21b92978726af55cdc90ffbc40c82a2643c23",
+      "before_sha256": "517f9b831d4458aa35a0464d2b184bf01b2343d465dbdd32fd54595b14823946",
       "after_sha256": "4107e3b2abbac4487982d2caf560dc1a363a429d49cfc0122f37865f11ec181f",
       "kind": "hunks",
       "asset": "fms_preservation/a54ff182c7e8acf56acf.patch",
-      "asset_sha256": "2e6462a7252af56087fe12295a7c5c074d171d422e90e847154b4215e6f000a6"
+      "asset_sha256": "1217568962315884408c19d93107d142b94edd92ca994c5c258f91635694c510"
     },
     {
       "path": "docs/branch_catalog.md",
@@ -73,10 +73,10 @@
     {
       "path": "docs/fms_integration_contract.md",
       "before_sha256": null,
-      "after_sha256": "d396637724c411d310f5ef05b22d02ba997c53c67dc2812e876f79f835aa5b64",
+      "after_sha256": "bc3030edf8e572b3910b6e5bfda10756001894707aa96943e455f13dd118e9df",
       "kind": "blob",
       "asset": "fms_preservation/a24dd8e36e1f59ba0523.blob",
-      "asset_sha256": "d396637724c411d310f5ef05b22d02ba997c53c67dc2812e876f79f835aa5b64"
+      "asset_sha256": "bc3030edf8e572b3910b6e5bfda10756001894707aa96943e455f13dd118e9df"
     },
     {
       "path": "docs/paddle_mode4.md",
@@ -143,8 +143,8 @@
     },
     {
       "path": "docs/user/en/settings.md",
-      "before_sha256": "7e5512e3539e24d75a9a8a906752cc23cdf585ee92db6bcc04dfa4420d666d78",
-      "after_sha256": "0ad21b6ad525edc56ba7482c13b862cc2527f069b2096115ff46a2985eca386d",
+      "before_sha256": "71a7d66de5a4d1de0c8b8e21799b5ee679c9900899df2b66c3c5b15902ee4b00",
+      "after_sha256": "cdd32d685eb39fc3ded3c50dbe1720b383ad9df67deb2ef5d4ad56d2cf74881d",
       "kind": "hunks",
       "asset": "fms_preservation/81ad15a66b87a9ae04bc.patch",
       "asset_sha256": "d784121a618af71d4a1307f1430c738d8faaaaaa82a1e402822b612fdb2c2903"
@@ -201,8 +201,8 @@
     },
     {
       "path": "docs/user/ko/settings.md",
-      "before_sha256": "35dcb53b0f9a1fa354ffe3d802c3ccf1f738fde7ab53933bc2cecbbc1e57deaf",
-      "after_sha256": "df29f89c5640ccfb32347f1c2a66b64ee9067b307c46410abfda4fa3df66ad45",
+      "before_sha256": "278b74fc8e0b3e65134e1ba34c0d9f4a7b7c7c93ce40e25e46c65e1f33931ff8",
+      "after_sha256": "52ae307e5125663465f8fa740301bc9a9781e6b8cd136015b099444f24217607",
       "kind": "hunks",
       "asset": "fms_preservation/e47e44fda7cd0c5ed09f.patch",
       "asset_sha256": "bd78d5a13b66c99b97bfce54620cd083c9dfaa56fc243cfac024e1579f9de791"
@@ -485,11 +485,11 @@
     },
     {
       "path": "openpilot/common/params_keys.h",
-      "before_sha256": "ccb5de4b898c1b636dcaff445ea76fa974ae3927d83dc42d04e7d435c16ac259",
-      "after_sha256": "65467396d925fd691d69567c77239d4046b3c9c38dd88da47c49d9bde5dd0bfb",
+      "before_sha256": "582e776b17868242b50bf4688c7e74022b424e52daaf00d89947939af4b35457",
+      "after_sha256": "3da829560a2ac803af44d31f43daff81ba65ba4bc4a0f9d93a7fde0de4eaafec",
       "kind": "hunks",
       "asset": "fms_preservation/b368b9282ecd7af0ea13.patch",
-      "asset_sha256": "65b0354274d7e1196e2f2fbd7f9a1572786b9ae88747f9bc71d5e7a89f368eb3"
+      "asset_sha256": "1601bc0a093df114cb04cd16cc68028f9be55b93e2a37272f52e185d428b3964"
     },
     {
       "path": "openpilot/common/stopping_params.py",
@@ -616,11 +616,11 @@
     },
     {
       "path": "openpilot/selfdrive/carrot/bluetooth/model.py",
-      "before_sha256": "42a3c568f997a0ef28e361624db14998ac0da480f78f06a5f8ca0a288d32029d",
-      "after_sha256": "23e3127ee8a3c3ceb07be00de6699fc69ed0775f04997fce4fae3a5f592a7e38",
+      "before_sha256": "1144270ed9b25a174c97697b92117f764ffb76dbe4e81dfb3ad9407721210867",
+      "after_sha256": "1ffb5ba0e9c035cfffb4b066a284e8dffe3a244ee5d21e4e831430b5b5d60fda",
       "kind": "hunks",
       "asset": "fms_preservation/8f8d3c4929853bfc1e82.patch",
-      "asset_sha256": "7672c153e327fb7d8ae2b63feaea65b331179cb44aba9fbb28daf80f97909cbf",
+      "asset_sha256": "7382f3c7ce7dfd9e072c0410d28e219e9b56816b3970f8496031511755ddc307",
       "contract_exceptions": [
         {
           "reason": "Approved repair or regression/documentation of seven personal exceptions and common protections; preserve gesture origin/CANCEL boundary and explicit normal-completion HOLD detector retirement only",
@@ -630,11 +630,11 @@
     },
     {
       "path": "openpilot/selfdrive/carrot/bluetooth/tests/test_input.py",
-      "before_sha256": "6c977408ba33125fada00526c91774be027dae3540865e8ecbe7254328fdd26c",
-      "after_sha256": "a0da3e33201aee85c1c916932e130fa491ad6728a3075977969592818b3ff79d",
+      "before_sha256": "08434679c758bd433c754c086e4bf9dcde90a4c364682d1fe7908f72b6b2e535",
+      "after_sha256": "37d22e90d6a17a0c15d6c6b71ba9681363a4ba281f804e59b3a7db71514fa994",
       "kind": "hunks",
       "asset": "fms_preservation/f8d255e9ba65f884714c.patch",
-      "asset_sha256": "ca0f8170d88fff3f212156c576b56cdd8d1deeb64774fbb8d93b264662bf637f",
+      "asset_sha256": "fdc67742a545cf80902fa50393b063b146a5d0b6189ac52d48cd05044ee63e68",
       "contract_exceptions": [
         {
           "reason": "Approved repair or regression/documentation of seven personal exceptions and common protections; preserve gesture origin/CANCEL boundary and explicit normal-completion HOLD detector retirement only",
@@ -812,11 +812,11 @@
     },
     {
       "path": "openpilot/selfdrive/carrot/server/services/params.py",
-      "before_sha256": "a1065ee80c2feb835a864b5263e13c195744b5b69af110e35291e049d15bb507",
-      "after_sha256": "d7edb0b45998f5dcbb803952d15fddf70690e10580adc1f018f89f2f26d48263",
+      "before_sha256": "01b8396e7bebb75dc7c377e9b9c47601e083987afefe191d7390c9492b666f7e",
+      "after_sha256": "270a74eaba45fd05870a1df66d50e230efbe96562cf401a91d52b0ba22fba193",
       "kind": "hunks",
       "asset": "fms_preservation/f54c49e19a0259112361.patch",
-      "asset_sha256": "22270541ebf71cee398bed48ce7f2c64fd694dc936738df8292f62ee50295ec9",
+      "asset_sha256": "e39af90886c41b6c19e6f516987ac8f56ca084c79479b6da2ef54a3b04f83861",
       "contract_exceptions": [
         {
           "functions": [
@@ -876,10 +876,10 @@
     {
       "path": "openpilot/selfdrive/carrot/server/tests/test_params_compat.py",
       "before_sha256": "64c8b8acdf7cea0c7138af65ef813ef02734b4f2e602b5b0682e24ddd6455518",
-      "after_sha256": "249a9b589c04cc49e64526b05a60ce28aadc273f0014a4b7b3b1421d508a488e",
+      "after_sha256": "d61f6984007ab7140cf8007e22d7219495ffd2af38ffd4bf2fdcdc4330a02ae5",
       "kind": "hunks",
       "asset": "fms_preservation/848a865e99d7d67dd883.patch",
-      "asset_sha256": "6ca1b603806a38d0ce27766b4350507804cfc4bc8935be0a173c9d9dceb8ebd8",
+      "asset_sha256": "04473f0a2bc11f237f02204ba68459249cabe16f60279cd8d534fa67ee725ee3",
       "contract_exceptions": [
         {
           "reason": "Explicit personal behavior or its aligned tests/docs; detailed owner evidence and current integration contract define boundaries"
@@ -888,11 +888,11 @@
     },
     {
       "path": "openpilot/selfdrive/carrot/server/tests/test_setting_profiles.py",
-      "before_sha256": "008cfc2d3e0d8b4a43a336feaaef1e37d85ff1d546ce19c9fd57ee9f73f024ab",
-      "after_sha256": "881634f980078d03374b73852dd81ca238c6330647f91fcf5cad1eaf029d4e4e",
+      "before_sha256": "7a21d273fc80fe260109880cda4e9627db2234b735171a5911cd966a920cbb7c",
+      "after_sha256": "42acb51824a0a2e5633280b0315384d6450e1b6e76d508a8cb37d4698a80a5e8",
       "kind": "hunks",
       "asset": "fms_preservation/cd37e0d091667faa6fc5.patch",
-      "asset_sha256": "703482590e5e666bd5f97f201f44bd99ba89644561bcc10ffa3cdd9735464950",
+      "asset_sha256": "15234cb8ccde4eb514a3854413a9fff5a888524beeb36149bfd25d9f6c9b5409",
       "contract_exceptions": [
         {
           "reason": "Explicit personal behavior or its aligned tests/docs; detailed owner evidence and current integration contract define boundaries"
@@ -901,11 +901,11 @@
     },
     {
       "path": "openpilot/selfdrive/carrot/server/tests/test_settings_schema.py",
-      "before_sha256": "74f01c24d3bf060619fb9fd442fc09250e35a352d38d75b417e12b7347903c52",
-      "after_sha256": "145271c5d4b0b5e9caf0fea1b9599bf719bc22eb9cd270508938bb73ac02e0b8",
+      "before_sha256": "fa9e0ac8756f60718a5b94d534e38577e2fc70bbbcc5656166b271c06d08fcc0",
+      "after_sha256": "eef29a1a259e29e334c8cea931e5325b8a12507675de97ed6c12720dd9c379a8",
       "kind": "hunks",
       "asset": "fms_preservation/dacde753d630b3108b5f.patch",
-      "asset_sha256": "db9b1d317cd21518109c9fec37ca8f8d94a8a20b2fd3305f7871077b7be03a4c"
+      "asset_sha256": "4ba1f4f13f4ed60280372454e3c6e76ffd9091a194621cc9975775fefa54ffb5"
     },
     {
       "path": "openpilot/selfdrive/carrot/tests/test_cluster_ev6_hud.py",
@@ -1243,11 +1243,11 @@
     },
     {
       "path": "openpilot/selfdrive/carrot_settings.json",
-      "before_sha256": "7276d493adffba529c07153ae378a632883d77b2e58757c7ab4edcdaf94f22c1",
-      "after_sha256": "f001b80aec2a495972f9c88e159687e299e28ae4fb7ab72dddeaa031f85731cc",
+      "before_sha256": "59e35ae2f739d28adb891ded400307ead5092c2faf55a5a78ab50b4024fc9a35",
+      "after_sha256": "03a8620efc2825070ca00460662ec04dfd55a5d5a78e73e93a2f26cc36d3e332",
       "kind": "hunks",
       "asset": "fms_preservation/b2b2e0d9301c6a4eba46.patch",
-      "asset_sha256": "6a6577ede32de06e845fdee36bc98db1c4b5fce3bef0101e778a623542d8bbcf"
+      "asset_sha256": "1379d14a36fe52398e3d34faa17f09f0790c72894831e62f2db4af5cb4065d56"
     },
     {
       "path": "openpilot/selfdrive/controls/controlsd.py",
@@ -1275,11 +1275,11 @@
     },
     {
       "path": "openpilot/selfdrive/controls/lib/longitudinal_planner.py",
-      "before_sha256": "204374dcab0f3b7a7571518db737857e1ebe6e6eca46e404a703414e775d61d3",
-      "after_sha256": "0547614e737b5c612ffec666145988c1d68e047533b53f2fe3a3c04229653f9d",
+      "before_sha256": "e8a3eb9dfab81a57513f243930fdb7b4deeb87d806b7118b930ef6d1d8e76355",
+      "after_sha256": "5241e7c96d68f9e9c8298d47075fe56401a7d67fe5a362c66dc7817b51cf6086",
       "kind": "hunks",
       "asset": "fms_preservation/843fbbd5b573292e7d4a.patch",
-      "asset_sha256": "fa30378204e87a7ece088d366eeb875a8e126be8c465f2db9cafb865512fe75c"
+      "asset_sha256": "f7de72b06517c1511cd4726e87847ba5153196e64e07af758fe0c1da2583654b"
     },
     {
       "path": "openpilot/selfdrive/controls/tests/test_assistant_lane.py",
@@ -1976,10 +1976,10 @@
     {
       "path": "tools/carrot_assistant/catalog.json",
       "before_sha256": "bec5c2a63fc98fb611b4c4d284645b30785eb3011a01065e268ee304a8e036d6",
-      "after_sha256": "f001b80aec2a495972f9c88e159687e299e28ae4fb7ab72dddeaa031f85731cc",
+      "after_sha256": "03a8620efc2825070ca00460662ec04dfd55a5d5a78e73e93a2f26cc36d3e332",
       "kind": "hunks",
       "asset": "fms_preservation/bf1ae3e5ffbe3c88b249.patch",
-      "asset_sha256": "f05331adaf33fd3d79420b5ec9efab9e3378416b58ba34f243d4b545aa221a6d"
+      "asset_sha256": "19d98a0d568199eff9a16fd97b07fa1ac6d5975ed182c18510d62a267bafaa75"
     },
     {
       "path": "tools/carrot_assistant/catalog.mjs",
@@ -1999,19 +1999,19 @@
     },
     {
       "path": "tools/docs/wiki_settings/tests/test_ci_check.py",
-      "before_sha256": "ccd0e56c58559f063b8e0732a2fb3d1c728381c44f165e44f691e97afc98fa9e",
-      "after_sha256": "4b21ffef6f0a898e585acdceffa293ca7623078a161538d2a21945fe7323360d",
+      "before_sha256": "40d22627d0234643760e95d53a49e744595d164db32b9c37f90de8d4807a433c",
+      "after_sha256": "ccd0e56c58559f063b8e0732a2fb3d1c728381c44f165e44f691e97afc98fa9e",
       "kind": "hunks",
       "asset": "fms_preservation/f82ca541ebcad10754b5.patch",
-      "asset_sha256": "3f92c0ba53213eb0d0247f60a2a8a43f2134abf252ec053ec4f1d5a93a8d406b"
+      "asset_sha256": "66763bab5e4eac9d3e979ca447ce54da5f025bce889cb3557ff145793eac7e19"
     },
     {
       "path": "tools/docs/wiki_settings/tests/test_generate.py",
-      "before_sha256": "805602889d2dce054fc91c52032ab7f60ad67f71382a8a84946fa6cde5d2def3",
-      "after_sha256": "8f9f0f668a2250bb424622134eca0c5554df7ff4fc40b4ed80bb8b1753a7f6e7",
+      "before_sha256": "be165ce45d2140ed7d3144fc87f882a74d349a3ad7c692c31803b8631ad90058",
+      "after_sha256": "b18c46013ed10138d0fd478282e89450713f5b2cba0c7f6967eb7b14c1a96f16",
       "kind": "hunks",
       "asset": "fms_preservation/afe96cbe56f8172891d2.patch",
-      "asset_sha256": "519f0ff9cca554f3a887a44e85b60bad3641bd143b9c7b20055a6f96fbb4d7a6"
+      "asset_sha256": "b0cb1d704cb0cf012ffd5e65de62a5a13087bfd07309a497bbcd7dd8a012e256"
     },
     {
       "path": "tools/jetlink/blink_source.py",

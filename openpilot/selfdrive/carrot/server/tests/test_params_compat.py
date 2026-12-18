@@ -132,7 +132,7 @@ def test_disable_dm_survives_file_qr_and_restore(mode, tmp_path, monkeypatch):
 
   class LegacyParams:
     def all_keys(self):
-      return ["DisableDM", "JetsonLegacyUpdatePending"]
+      return ["DisableDM", "JetsonLegacyUpdatePending", "ModelVSignalDecel"]
 
     def get_type(self, key):
       return FakeParamKeyType.INT if key == "DisableDM" else FakeParamKeyType.BOOL
@@ -157,11 +157,15 @@ def test_disable_dm_survives_file_qr_and_restore(mode, tmp_path, monkeypatch):
   backup = params_service.get_all_param_values_for_backup()
   assert backup == {"DisableDM": str(mode)}
   path = tmp_path / "params_backup.json"
-  path.write_text(json.dumps({**backup, "JetsonLegacyUpdatePending": "1"}), encoding="utf-8")
+  supplied = {**backup, "JetsonLegacyUpdatePending": "1", "ModelVSignalDecel": "1"}
+  path.write_text(json.dumps(supplied), encoding="utf-8")
   assert params_service.read_param_backup_values(str(path)) == backup
-  qr = params_service.build_params_qr_payload({**backup, "JetsonLegacyUpdatePending": "1"})
+  qr = params_service.build_params_qr_payload(supplied)
   assert params_service.parse_params_qr_payload(qr["payload"]) == backup
-  restored = params_service.restore_param_values_validated(backup)
+  trial = {"ModelVSignalDecel": "1"}
+  assert params_service.restore_param_values_from_backup(trial)["ok_cnt"] == 0
+  restored = params_service.restore_param_values_validated({**backup, **trial})
+  assert restored["preview"]["summary"]["skipped"] == 1
   assert restored["result"] == {"ok_cnt": 1, "fail_cnt": 0, "fails": []}
   assert writes == [("DisableDM", mode)]
 

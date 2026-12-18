@@ -1,24 +1,17 @@
 --- a/openpilot/selfdrive/carrot/server/services/params.py
 +++ b/openpilot/selfdrive/carrot/server/services/params.py
-@@ -373,15 +373,14 @@
+@@ -373,8 +373,8 @@
      params.put(key, str(value))
  
  
 -INTERNAL_SESSION_PARAMS = frozenset({"DriverMonitoringSessionDisabled", "JetsonLegacyUpdatePending"})
--BACKUP_EXCLUDED_PARAMS = frozenset({"DriverMonitoringEnabled"})
+-BACKUP_EXCLUDED_PARAMS = frozenset({"DriverMonitoringEnabled", "ModelVSignalDecel"})
 +INTERNAL_SESSION_PARAMS = frozenset({"JetsonLegacyUpdatePending"})
++BACKUP_EXCLUDED_PARAMS = frozenset({"ModelVSignalDecel"})
  
  
  def filter_param_backup_values(values: dict[str, Any]) -> dict[str, Any]:
-   return {
-     str(key): value
-     for key, value in values.items()
--    if str(key) not in INTERNAL_SESSION_PARAMS and str(key) not in BACKUP_EXCLUDED_PARAMS
-+    if str(key) not in INTERNAL_SESSION_PARAMS
-   }
- 
- 
-@@ -407,8 +406,6 @@
+@@ -407,8 +407,6 @@
        raise
      _put_unregistered_setting(params, name, value, p)
  
@@ -27,19 +20,12 @@
  
  # -----------------------
  # Bulk backup / restore
-@@ -429,7 +426,7 @@
-     else:
-       key = str(k)
- 
--    if key in INTERNAL_SESSION_PARAMS or key in BACKUP_EXCLUDED_PARAMS:
-+    if key in INTERNAL_SESSION_PARAMS:
+@@ -512,6 +510,16 @@
+     except Exception:
        continue
- 
-     try:
-@@ -514,6 +511,16 @@
    return type_map
- 
- 
++
++
 +def _normalize_restore_value(key: str, t: Any, value: Any) -> Any:
 +  if key == "AutoTurnControlRightLaneChange" and t == ParamKeyType.INT:
 +    # Older file backups store boolean strings, and older QR backups store 0/1.
@@ -48,21 +34,10 @@
 +    distance = _to_int(value)
 +    return 250 if distance == 1 else distance
 +  return value
-+
-+
- def restore_param_values_from_backup(values: Dict[str, Any], source: str = "restore") -> Dict[str, Any]:
-   if not HAS_PARAMS or ParamKeyType is None:
-     raise RuntimeError("Params/ParamKeyType not available")
-@@ -530,8 +537,6 @@
  
-   for key, value in values.items():
-     if key in INTERNAL_SESSION_PARAMS:
--      continue
--    if source != "reset_defaults" and key in BACKUP_EXCLUDED_PARAMS:
-       continue
-     try:
-       definition = definitions.get(key)
-@@ -545,7 +550,7 @@
+ 
+ def restore_param_values_from_backup(values: Dict[str, Any], source: str = "restore") -> Dict[str, Any]:
+@@ -545,7 +553,7 @@
        # The single write path: same clamping, inference and unregistered-key
        # fallback the settings screen uses, so a profile cannot fail on a key a
        # single write would have saved.
@@ -71,18 +46,7 @@
        ok_cnt += 1
  
        # Recording each write individually — bulk writes are the hardest changes
-@@ -1295,10 +1300,6 @@
-       status = "invalid"
-       reason = "controlled internally"
-       can_apply = False
--    elif source != "reset_defaults" and key in BACKUP_EXCLUDED_PARAMS:
--      status = "skipped"
--      reason = "excluded from backup restore"
--      can_apply = False
-     else:
-       try:
-         # Same type resolution as the write path: a not-yet-registered key is
-@@ -1315,7 +1316,7 @@
+@@ -1315,7 +1323,7 @@
              reason = "unsupported type"
              can_apply = False
            else:

@@ -32,7 +32,7 @@
  
  
  def test_recorded_seven_yiser_buttons():
-@@ -343,3 +363,211 @@
+@@ -375,3 +395,211 @@
    devices['00:00:00:00:00:FF'] = devices['00:00:00:00:00:00']
    with pytest.raises(ValueError, match='16'):
      validate_config({'devices': devices})
