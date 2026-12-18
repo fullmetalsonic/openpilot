@@ -278,7 +278,7 @@ VW MEB(ID.4 포함)에도 수동 조향비와 학습 비율이 적용됩니다. 
 | [가감속 튜닝](cruise-gap.md#longitudinal-tuning) | `LongTuningKpV`, `LongTuningKiV`, `LongTuningKf`, `LongActuatorDelay` | 레이 EV 콤마페달은 저장 게인 적용; 그 외 현기차 `100/0/100`, 토요타·렉서스 `0/0/100` 고정·숨김; VW MEB(ID.4 포함)는 저장 게인 적용 |
 | [차간거리](cruise-gap.md#following-gap) | `TFollowGap1`, `TFollowGap2`, `TFollowGap3`, `TFollowGap4`, `DynamicTFollowLC`, `SpeedTFFactor`, `TFollowDecelBoost` | 차간 단계별 시간, 정상 선택 앞차 기준 차로 변경 완화와 감속 여유(기본 0%) |
 | [추종응답성](cruise-gap.md#lead-response) | `LeadAccelResponse`, `LeadAccelResponseTF1`–`LeadAccelResponseTF4` | 모든 차간 단계의 앞차 출발·가속 추종과 접근 반응 |
-| [당근 크루즈](cruise-gap.md#carrot-cruise) | `CruiseEcoControl`, `CruiseCoastingPercent`, `CarrotCruiseDecel`, `CarrotCruiseAtcDecel` | 연비 제어, 진입 기준속도를 고정하는 코스팅 여유(기본 0%: 기존 제어), 당근 크루즈 감속 특성 |
+| [당근 크루즈](cruise-gap.md#carrot-cruise) | `CruiseEcoControl`, `CruiseCoastingPercent`, `CarrotCruiseMode`, `CarrotCruiseDecel`, `CarrotCruiseAtcDecel` | 연비 제어, 진입 기준속도를 고정하는 코스팅 여유(기본 0%: 기존 제어), 당근 크루즈 감속 특성 |
 
 `MyDrivingMode`는 `1` 연비, `2` 안전, `3` 일반, `4` 고속 모드입니다. 고속 모드는 신호 감지를 무시하고 가속 성향을 높이므로 모드 이름만 보고 선택하지 말고 설명을 확인하세요.
 
@@ -529,7 +529,7 @@ CCNC 계기판(`CcncClusterDisplay`에 적은 차량):
 
 `SignalAssistMode`의 기본값은 `0`입니다. `0`은 신호보조를 끄고, `1`은 판정·표시·알림과 정차 중 적색 출발 제한을 사용하며, `2`는 여기에 주행 중 감속 준비를 추가합니다.
 
-[모델 속도 감속 보조](speed-deceleration.md#model-v-signal-decel)(`ModelVSignalDecel`)는 openpilot이 가감속을 제어하는 모든 차종의 폐쇄 코스 시험용입니다. 기본은 꺼짐입니다. 신호보조 2와 신호감지를 켠 상태에서 별도로 켜면 커브 진입 시 적색 신호와 모델의 감속 예측을 함께 확인해 최대 3초간 감속을 돕습니다. 주행 종료 시 꺼집니다. 오감속이나 미감지가 가능하므로 정지가 필요하면 직접 제동하세요.
+[모델 속도 감속 보조](speed-deceleration.md#model-v-signal-decel)(`ModelVSignalDecel`)는 openpilot이 가감속을 제어하는 모든 차종의 폐쇄 코스 시험용입니다. 기본은 꺼짐입니다. 신호보조 2와 신호감지를 켠 상태에서 별도로 켜면 커브 진입 시 적색 신호와 모델의 감속 예측을 함께 확인해 최대 3초간 감속을 돕습니다. 직접 끌 때까지 다음 주행에도 유지되므로 공도 진입 전에 끄세요. 오감속이나 미감지가 가능하므로 정지가 필요하면 직접 제동하세요.
 
 정차 중 적색 출발 제한은 5km/h 이하의 정차·저속 출발 구간에서만 유지합니다. 5km/h를 넘으면 이전 정지 기억을 해제하므로, 출발 후 앞차 인식이 끊겨도 그 기억으로 다시 정지시키지 않습니다. 이는 녹색 확인이나 가속 허가가 아니며, 기존 모델·앞차 제어와 운전자가 지정한 정지는 유지됩니다.
 

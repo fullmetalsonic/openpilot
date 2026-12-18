@@ -1,5 +1,7 @@
 # Driver monitoring
 
+Selecting Parallax steering in [Carrot Cruise Mode](cruise-gap.md#carrot-cruise) leaves the existing driver monitoring and disengagement rules in effect.
+
 Set `DisableDM` in Carrot Web under Vehicle and hardware > Driver monitoring. The default is `0`; reboot the device after changing it.
 
 | Value | Behavior |

@@ -1817,8 +1817,15 @@ diff --git a/docs/branch_catalog.md b/docs/branch_catalog.md
 diff --git a/docs/fms_integration_contract.md b/docs/fms_integration_contract.md
 --- /dev/null
 +++ b/docs/fms_integration_contract.md
-@@ -0,0 +1,316 @@
+@@ -0,0 +1,323 @@
 +# FMS 최신 원본 통합과 개인 기능 계약
++
++## 2026-12-18 원본 562c031 통합
++
++2a12d23 이후 원본 10개 커밋을 반영한다. 아래 9개 개인 기능, 앞차 재출발·CANCEL 보호 및 58번 직렬화 회귀 검사를 유지한다. CarrotAssist와 로그 전송은 원본을 따르며 기존 DisableDM의 권한·값 검사를 유지한다.
++
++- ModelVSignalDecel은 기본 OFF다. 직접 선택한 값은 주행 종료와 재시작 뒤에도 유지된다. 백업·복원·프로필 제외는 유지한다. 이전 2a12d23 절의 자동 해제 설명은 과거 동작이다.
++- CarrotCruiseMode는 기본 0이다. Jetson Parallax가 원본의 제어 허가와 신선도 조건을 통과하면 1은 종방향, 2는 조향까지 사용한다. 실제 2번 조향이 적용될 때만 쏘렌토 중앙 보정을 해제하고 기존 곡률 제한으로 전환한다. 0·1번과 후보 거부 시 기존 레인리스 조건을 따른다. 기기 모델과 설정은 자동 전환하지 않는다.
 +
 +## 2026-12-18 원본 2a12d23 통합
 +
@@ -2186,8 +2193,9 @@ diff --git a/docs/user/en/cruise-gap.md b/docs/user/en/cruise-gap.md
 diff --git a/docs/user/en/driver-monitoring.md b/docs/user/en/driver-monitoring.md
 --- a/docs/user/en/driver-monitoring.md
 +++ b/docs/user/en/driver-monitoring.md
-@@ -1,104 +1,15 @@
- # Driver monitoring
+@@ -2,105 +2,16 @@
+ 
+ Selecting Parallax steering in [Carrot Cruise Mode](cruise-gap.md#carrot-cruise) leaves the existing driver monitoring and disengagement rules in effect.
  
 -`DriverMonitoringEnabled` defaults to ON and saves your choice across drives and restarts. While monitoring is enabled, `DriverMonitoringMode` defaults to `0: Standard`; select `1: Experimental` separately. Mode changes apply live at roughly half-second intervals without rebooting. Switching preserves accumulated monitoring time, warning counts and lockout, and ends the previous interaction grace and forward-attention streak. Old `DisableDM` values do not opt into experimental monitoring.
 +Set `DisableDM` in Carrot Web under Vehicle and hardware > Driver monitoring. The default is `0`; reboot the device after changing it.
@@ -2473,9 +2481,11 @@ diff --git a/docs/user/ko/cruise-gap.md b/docs/user/ko/cruise-gap.md
 diff --git a/docs/user/ko/driver-monitoring.md b/docs/user/ko/driver-monitoring.md
 --- a/docs/user/ko/driver-monitoring.md
 +++ b/docs/user/ko/driver-monitoring.md
-@@ -1,104 +1,15 @@
+@@ -1,106 +1,17 @@
 -# 운전자 감시
 +# 운전자 모니터링
+ 
+ [당근크루즈모드](cruise-gap.md#carrot-cruise)에서 Parallax 조향을 선택해도 운전자 감시와 제어 해제 조건은 그대로 적용됩니다.
  
 -`DriverMonitoringEnabled`의 기본값은 켜짐이며 선택한 값은 다음 주행과 재시작 후에도 유지됩니다. 감시가 켜져 있을 때 `DriverMonitoringMode`는 `0: 기본`이 기본값이며 `1: 실험 모드`를 따로 선택합니다. 모드 변경은 재부팅 없이 약 0.5초 주기로 적용됩니다. 전환해도 누적 감시시간·경고 횟수·재사용 제한은 초기화되지 않으며, 이전 조작 유예와 전방주시 연속 판정은 종료됩니다. 기존 `DisableDM` 값은 실험 모드로 승계하지 않습니다.
 +Carrot Web의 차량·하드웨어 > 운전자 모니터링에서 `DisableDM`을 설정합니다. 기본값은 `0`이며 변경 뒤 기기를 재부팅해야 적용됩니다.
@@ -2717,7 +2727,7 @@ diff --git a/opendbc_repo/opendbc/car/car.capnp b/opendbc_repo/opendbc/car/car.c
    leftBlinkerStalkCount @100 :UInt8;  # +1 (wrapping) on every left turn-signal lever press; the lamp-based leftBlinker cannot show a press while the lamp is already flashing
    rightBlinkerStalkCount @101 :UInt8; # +1 (wrapping) on every right turn-signal lever press
    blinkerLever @102 :UInt8;           # turn-signal lever position: 0 released, 1 one-touch (half) detent, 2 latched
-@@ -595,7 +595,7 @@
+@@ -596,7 +596,7 @@
      naviEventSpeed @20: Int16;  # VW MEB cluster: 목표속도 kph (커브는 부호=방향: +우/-좌) -> ACC_Event_Wunschgeschw
      leadLimiting @21: Bool;     # VW MEB cluster: 앞차가 속도를 제한 중(xState lead) -> 앞차 하이라이트 우선
  
@@ -4009,7 +4019,7 @@ diff --git a/opendbc_repo/opendbc/car/hyundai/tests/test_fms_nav_input_integrati
 diff --git a/opendbc_repo/opendbc/car/hyundai/tests/test_jerk.py b/opendbc_repo/opendbc/car/hyundai/tests/test_jerk.py
 --- a/opendbc_repo/opendbc/car/hyundai/tests/test_jerk.py
 +++ b/opendbc_repo/opendbc/car/hyundai/tests/test_jerk.py
-@@ -232,7 +232,7 @@
+@@ -251,7 +251,7 @@
  
  
  @pytest.mark.parametrize("camera_scc", [False, True])
@@ -4018,7 +4028,7 @@ diff --git a/opendbc_repo/opendbc/car/hyundai/tests/test_jerk.py b/opendbc_repo/
    class FakePacker:
      @staticmethod
      def make_can_msg(name, bus, values):
-@@ -253,16 +253,44 @@
+@@ -272,16 +272,44 @@
      msg, accel_value = create_acc_control_scc2(
        FakePacker(), CAN, False, -0.5, 0.0, False, False, 30.0, hud_control, jerk, CS,
      )
@@ -5659,7 +5669,7 @@ diff --git a/openpilot/cereal/log.capnp b/openpilot/cereal/log.capnp
  
  
      deprecated :group {
-@@ -2267,16 +2268,16 @@
+@@ -2272,16 +2273,16 @@
    alert3Count @12 :Int8;
    noResponseCount @13 :Int8;
    noResponseForceDecel @14 :Bool;
@@ -5689,7 +5699,7 @@ diff --git a/openpilot/cereal/log.capnp b/openpilot/cereal/log.capnp
 diff --git a/openpilot/common/params_keys.h b/openpilot/common/params_keys.h
 --- a/openpilot/common/params_keys.h
 +++ b/openpilot/common/params_keys.h
-@@ -400,6 +400,7 @@
+@@ -401,6 +401,7 @@
  
      {"PathOffset", {PERSISTENT, INT, "0"}},
      {"CameraYawTrimDeg", {PERSISTENT, INT, "0"}},
@@ -5697,7 +5707,7 @@ diff --git a/openpilot/common/params_keys.h b/openpilot/common/params_keys.h
  
      {"LateralTorqueCustom", {PERSISTENT, INT, "0"}},
      {"LateralTorqueAccelFactor", {PERSISTENT, INT, "2500"}},
-@@ -425,11 +426,7 @@
+@@ -426,11 +427,7 @@
      {"TeslaModelDesireSignals", {PERSISTENT, BOOL, "0"}},
      {"TeslaModelPathSignals", {PERSISTENT, BOOL, "0"}},
  
@@ -5713,7 +5723,7 @@ diff --git a/openpilot/common/params_keys.h b/openpilot/common/params_keys.h
 diff --git a/openpilot/common/tests/test_params.py b/openpilot/common/tests/test_params.py
 --- a/openpilot/common/tests/test_params.py
 +++ b/openpilot/common/tests/test_params.py
-@@ -93,11 +93,12 @@
+@@ -121,11 +121,12 @@
      assert not self.params.get_bool("IsMetric")
  
    @pytest.mark.parametrize("flag", [ParamKeyFlag.CLEAR_ON_MANAGER_START, ParamKeyFlag.CLEAR_ON_IGNITION_ON])
@@ -8594,12 +8604,10 @@ diff --git a/openpilot/selfdrive/carrot/server/tests/test_settings_schema.py b/o
  
  
  def test_atc_is_directly_accessible_and_stock_settings_source_is_first(settings):
-@@ -860,3 +863,34 @@
-       assert item['min'] == item['default'] == 0
-       assert 0 < item['nonzero_min'] <= item['max']
+@@ -862,6 +865,37 @@
        assert set(item['zero_label']) == {'ko', 'en', 'zh'}
-+
-+
+ 
+ 
 +def test_paddle_mode_four_uses_common_dropdown_and_restart_description(params):
 +  paddle = next(p for p in params if p["name"] == "PaddleMode")
 +  assert (paddle["min"], paddle["max"], paddle["default"], paddle["unit"]) == (0, 4, 1, 1)
@@ -8629,6 +8637,11 @@ diff --git a/openpilot/selfdrive/carrot/server/tests/test_settings_schema.py b/o
 +    not p.get("search_only") and not p.get("detail_parent") for p in params)
 +  assert sum(group["count"] for group in group_list) == sum(
 +    not p.get("search_only") and not p.get("detail_parent") for p in params)
++
++
+ def test_carrot_cruise_mode(params):
+   item = next(p for p in params if p['name'] == 'CarrotCruiseMode')
+   assert (item['min'], item['default'], item['max'], item['unit']) == (0, 0, 2, 1)
 diff --git a/openpilot/selfdrive/carrot/tests/test_signal_departure.py b/openpilot/selfdrive/carrot/tests/test_signal_departure.py
 --- a/openpilot/selfdrive/carrot/tests/test_signal_departure.py
 +++ b/openpilot/selfdrive/carrot/tests/test_signal_departure.py
@@ -10519,7 +10532,7 @@ diff --git a/openpilot/selfdrive/carrot_settings.json b/openpilot/selfdrive/carr
                ]
              },
              {
-@@ -584,9 +585,7 @@
+@@ -585,9 +586,7 @@
            "en": "Driver Monitor",
            "zh": "驾驶员监控",
            "params": [
@@ -10530,7 +10543,7 @@ diff --git a/openpilot/selfdrive/carrot_settings.json b/openpilot/selfdrive/carr
              "MuteDoor",
              "MuteSeatbelt"
            ]
-@@ -820,6 +819,24 @@
+@@ -821,6 +820,24 @@
        "unit": 1
      },
      {
@@ -10555,7 +10568,7 @@ diff --git a/openpilot/selfdrive/carrot_settings.json b/openpilot/selfdrive/carr
        "group": "조향토크",
        "name": "NNFF",
        "title": "NNFF 토크 제어",
-@@ -1564,14 +1581,14 @@
+@@ -1585,14 +1602,14 @@
        "group": "주행튜닝",
        "name": "VEgoStopping",
        "title": "정지출발민감도(50)x0.01",
@@ -10574,7 +10587,7 @@ diff --git a/openpilot/selfdrive/carrot_settings.json b/openpilot/selfdrive/carr
        "max": 100,
        "default": 50,
        "unit": 5
-@@ -2153,16 +2170,16 @@
+@@ -2174,16 +2191,16 @@
      {
        "group": "버튼설정",
        "name": "PaddleMode",
@@ -10599,7 +10612,7 @@ diff --git a/openpilot/selfdrive/carrot_settings.json b/openpilot/selfdrive/carr
        "default": 1,
        "unit": 1
      },
-@@ -2574,87 +2591,19 @@
+@@ -2595,87 +2612,19 @@
      },
      {
        "group": "시작",
@@ -10717,7 +10730,7 @@ diff --git a/openpilot/selfdrive/controls/controlsd.py b/openpilot/selfdrive/con
  from openpilot.selfdrive.controls.lib.latcontrol import LatControl, MIN_LATERAL_CONTROL_SPEED
  from openpilot.selfdrive.controls.lib.latcontrol_pid import LatControlPID
  from openpilot.selfdrive.controls.lib.latcontrol_angle import LatControlAngle, STEER_ANGLE_SATURATION_THRESHOLD
-@@ -37,7 +39,6 @@
+@@ -38,7 +40,6 @@
  
  from openpilot.selfdrive.carrot.carrot_controls import CarrotControls
  from openpilot.selfdrive.carrot.carrot_man_input import get_carrot_man
@@ -10725,7 +10738,7 @@ diff --git a/openpilot/selfdrive/controls/controlsd.py b/openpilot/selfdrive/con
  from openpilot.selfdrive.carrot.bluetooth.physical import HoldReader
  from openpilot.selfdrive.selfdrived.vehicle_faults import inhibit_faulted_controls
  
-@@ -75,6 +76,11 @@
+@@ -76,6 +77,11 @@
      self.steer_limited_by_safety = False
      self.curvature = 0.0
      self.desired_curvature = 0.0
@@ -10737,7 +10750,7 @@ diff --git a/openpilot/selfdrive/controls/controlsd.py b/openpilot/selfdrive/con
      self.lateral_startup = LateralStartupGate()
      self.lateral_started = False
  
-@@ -109,11 +115,51 @@
+@@ -110,11 +116,53 @@
  
    def update(self):
      self.sm.update(15)
@@ -10757,7 +10770,9 @@ diff --git a/openpilot/selfdrive/controls/controlsd.py b/openpilot/selfdrive/con
 +      self.curve_steer_target = None
 +      return nominal, limited
 +
-+    enabled = (self.curve_centering_pct > 0 and CS.useLaneLineSpeed == 0 and not self.lanefull_mode_enabled and
++    # Parallax steering has its own curvature target. Release any existing trim through the normal rate limit.
++    parallax_lateral = CC.actuators.parallaxActive and model.action.parallaxMode == 2
++    enabled = (not parallax_lateral and self.curve_centering_pct > 0 and CS.useLaneLineSpeed == 0 and not self.lanefull_mode_enabled and
 +               not self.sm['lateralPlan'].useLaneLines and self.sm.valid['carState'] and
 +               CS.gearShifter == car.CarState.GearShifter.drive and not CS.steeringPressed and
 +               not (CS.leftBlinker or CS.rightBlinker or CC.leftBlinker or CC.rightBlinker) and
@@ -10789,7 +10804,7 @@ diff --git a/openpilot/selfdrive/controls/controlsd.py b/openpilot/selfdrive/con
  
    def state_control(self):
      CS = self.sm['carState']
-@@ -227,9 +273,15 @@
+@@ -232,9 +280,15 @@
        laneless_tau = laneless_curvature_smooth_tau(CS.vEgo, target_curvature, self.desired_curvature)
        new_desired_curvature = smooth_value(target_curvature, self.desired_curvature, laneless_tau)
  
@@ -10807,7 +10822,7 @@ diff --git a/openpilot/selfdrive/controls/controlsd.py b/openpilot/selfdrive/con
  
      # VW MEB 폐루프 곡률 보정 = infiniteCable2 LatControlCurvature.update() 정확 복제.
      # carrot엔 곡률 전용 횡제어기가 없어 모델 목표곡률을 open-loop로 보내면 EPS가 명령만큼 안 꺾여
-@@ -263,7 +315,7 @@
+@@ -268,7 +322,7 @@
      # 주의: MEB는 위 곡률 PID가 실제 조향을 만들고, 아래 LaC(LatControlAngle)와 lac_log는
      # 파이프라인 형식 유지를 위한 더미임 (로그의 angleState는 실제 제어 상태가 아님).
      steer, steeringAngleDeg, lac_log = self.LaC.update(CC.latActive, CS, self.VM, lp,
@@ -10816,7 +10831,7 @@ diff --git a/openpilot/selfdrive/controls/controlsd.py b/openpilot/selfdrive/con
                                                         CC, curvature_limited,
                                                         model_data=self.sm['modelV2'])
      actuators.torque = float(steer)
-@@ -388,7 +440,6 @@
+@@ -393,7 +447,6 @@
      hudControl.leadVisible = self.sm['longitudinalPlan'].hasLead
      hudControl.leadDistanceBars = self.sm['selfdriveState'].personality.raw + 1
      hudControl.visualAlert = self.sm['selfdriveState'].alertHudVisual
@@ -10824,7 +10839,7 @@ diff --git a/openpilot/selfdrive/controls/controlsd.py b/openpilot/selfdrive/con
      # Read only by the Hyundai CAN-FD CCNC cluster (CcncClusterDisplay / CcncTrafficBackground): traffic-light
      # background, lane highlight, target ring at the gap openpilot keeps, and stock texts for openpilot alerts.
      hudControl.trafficState = self.sm['longitudinalPlan'].trafficState
-@@ -466,9 +517,10 @@
+@@ -471,9 +524,10 @@
      cs.upAccelCmd = float(self.LoC.pid.p)
      cs.uiAccelCmd = float(self.LoC.pid.i)
      cs.ufAccelCmd = float(self.LoC.pid.f)
@@ -11537,7 +11552,11 @@ diff --git a/openpilot/selfdrive/controls/tests/test_desire_lever.py b/openpilot
 diff --git a/openpilot/selfdrive/controls/tests/test_lateral_startup_control.py b/openpilot/selfdrive/controls/tests/test_lateral_startup_control.py
 --- a/openpilot/selfdrive/controls/tests/test_lateral_startup_control.py
 +++ b/openpilot/selfdrive/controls/tests/test_lateral_startup_control.py
-@@ -4,6 +4,7 @@
+@@ -1,10 +1,10 @@
+ import ast
+ import math
+-import time
+ from functools import partial
  from numbers import Number
  from pathlib import Path
  from types import SimpleNamespace as NS
@@ -11545,17 +11564,17 @@ diff --git a/openpilot/selfdrive/controls/tests/test_lateral_startup_control.py 
  
  import numpy as np
  import pytest
-@@ -15,7 +16,8 @@
- from openpilot.selfdrive.selfdrived.vehicle_faults import inhibit_faulted_controls
+@@ -17,7 +17,8 @@
  from opendbc.car.vehicle_model import VehicleModel
  from opendbc.car.interfaces import CarInterfaceBase
+ from openpilot.selfdrive.controls.lib.carrot_cruise import candidate as carrot_cruise_candidate
 -from openpilot.selfdrive.controls.lib.drive_helpers import clip_curvature, get_lag_adjusted_curvature, laneless_curvature_smooth_tau
 +from openpilot.selfdrive.controls.lib.drive_helpers import laneless_curvature_smooth_tau, clip_curvature, get_lag_adjusted_curvature
 +from openpilot.selfdrive.controls.lib.laneless_curve_centering import LanelessCurveCentering
  from openpilot.selfdrive.controls.lib.latcontrol import MIN_LATERAL_CONTROL_SPEED
  from openpilot.selfdrive.controls.lib.latcontrol_torque import LatControlTorque
  from openpilot.selfdrive.controls.lib.lateral_readiness import LateralStartupGate, lateral_vehicle_parameters
-@@ -29,18 +31,18 @@
+@@ -31,19 +32,19 @@
    path = Path(__file__).parents[1] / 'controlsd.py'
    tree = ast.parse(path.read_text(encoding='utf8'))
    cls = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == 'Controls')
@@ -11565,6 +11584,7 @@ diff --git a/openpilot/selfdrive/controls/tests/test_lateral_startup_control.py 
    ns = {'math': math, 'np': np, 'Number': Number, 'car': car, 'DT_CTRL': DT_CTRL, 'CV': CV,
 -        'MIN_LATERAL_CONTROL_SPEED': MIN_LATERAL_CONTROL_SPEED, 'LaneChangeState': log.LaneChangeState,
 -        'LaneChangeDirection': log.LaneChangeDirection, 'ACTUATOR_FIELDS': tuple(car.CarControl.Actuators.schema.fields),
+-        'time': time, 'carrot_cruise_candidate': carrot_cruise_candidate,
 +        'MIN_LATERAL_CONTROL_SPEED': MIN_LATERAL_CONTROL_SPEED,
 +        'ACTUATOR_FIELDS': tuple(car.CarControl.Actuators.schema.fields),
          'clip_curvature': clip_curvature, 'get_lag_adjusted_curvature': get_lag_adjusted_curvature,
@@ -11574,11 +11594,12 @@ diff --git a/openpilot/selfdrive/controls/tests/test_lateral_startup_control.py 
          'set_lane_change_blinkers': set_lane_change_blinkers,
          'inhibit_faulted_controls': inhibit_faulted_controls,
 -        'cloudlog': NS(error=lambda msg: pytest.fail(msg))}
-+        'cloudlog': NS(error=lambda msg: pytest.fail(msg)), 'log': log, 'time': NS(monotonic_ns=lambda: 0)}
++        'cloudlog': NS(error=lambda msg: pytest.fail(msg)), 'log': log, 'time': NS(monotonic_ns=lambda: 0),
++        'carrot_cruise_candidate': carrot_cruise_candidate}
    exec(compile(ast.Module(body=nodes, type_ignores=[]), str(path), 'exec'), ns)
    cp = car.CarParams.new_message(brand='hyundai', steerRatio=12.81, wheelbase=2.84, mass=1600,
                                   rotationalInertia=2700, centerToFront=1.136,
-@@ -65,12 +67,33 @@
+@@ -68,12 +69,34 @@
    settings = {'AlwaysLateral': True, 'SteerRatioRate': 88, 'CustomSR': 0, 'LatSmoothSec': 13}
    params = NS(get_float=lambda k: float(settings.get(k, 0)), get_int=lambda k: int(settings.get(k, 0)),
                get_bool=lambda k: bool(settings.get(k, False)))
@@ -11595,6 +11616,7 @@ diff --git a/openpilot/selfdrive/controls/tests/test_lateral_startup_control.py 
                 steer_limited_by_safety=False)
 +  control.curve_centered_target = partial(ns['curve_centered_target'], control)
 +  control.clock = ns['time']
++  control.clock.monotonic = lambda: control.clock.monotonic_ns() * 1e-9
    return control, lambda: ns['state_control'](control)
 +
 +
@@ -11613,7 +11635,7 @@ diff --git a/openpilot/selfdrive/controls/tests/test_lateral_startup_control.py 
  
  
  @pytest.mark.parametrize('fault', ['pandaCanFault', 'stockSccFault'])
-@@ -162,6 +185,87 @@
+@@ -165,6 +188,111 @@
      assert 'SteerRatioRate' in reads and 'CustomSR' in reads
  
  
@@ -11659,7 +11681,7 @@ diff --git a/openpilot/selfdrive/controls/tests/test_lateral_startup_control.py 
 +  assert max(map(abs, limited)) <= .000602
 +
 +
-+@pytest.mark.parametrize('veto', ['driver', 'lane_setting', 'blinker'])
++@pytest.mark.parametrize('veto', ['driver', 'lane_setting', 'blinker', 'parallax'])
 +def test_curve_centering_reaches_torque_target_without_changing_shared_curvature(veto):
 +  control, step = control_fixture()
 +  control.lateral_startup.ready = True
@@ -11685,7 +11707,26 @@ diff --git a/openpilot/selfdrive/controls/tests/test_lateral_startup_control.py 
 +  assert cc.actuators.curvature == pytest.approx(.003, abs=1e-8)
 +  assert torque.desiredLateralAccel < cc.actuators.curvature * sm['carState'].vEgo**2 - .1
 +
-+  if veto == 'driver':
++  if veto == 'parallax':
++    cp = control.CP.as_builder()
++    cp.openpilotLongitudinalControl = True
++    control.CP = cp.as_reader()
++    sm['selfdriveState'].enabled = True
++    sm['carState'].carrotCruise = 1
++    sm.valid['longitudinalPlan'] = sm.alive['longitudinalPlan'] = True
++    sm.logMonoTime.update(longitudinalPlan=now, carState=now)
++    model = sm['modelV2'].as_builder()
++    model.timestampEof = now
++    model.action.parallaxCurvature = .002
++    model.action.parallaxMode = 1
++    sm['modelV2'] = model
++    get_int = control.params.get_int
++    control.params.get_int = lambda key: model.action.parallaxMode if key == 'CarrotCruiseMode' else get_int(key)
++    cc, torque = step()
++    assert cc.actuators.parallaxActive and control.curve_steer_target is not None
++    assert torque.desiredLateralAccel < cc.actuators.curvature * sm['carState'].vEgo**2 - .1
++    model.action.parallaxMode = 2
++  elif veto == 'driver':
 +    sm['carState'].steeringPressed = True
 +  elif veto == 'lane_setting':
 +    sm['carState'].useLaneLineSpeed = 30
@@ -11696,6 +11737,11 @@ diff --git a/openpilot/selfdrive/controls/tests/test_lateral_startup_control.py 
 +    cc, torque = step()
 +  assert torque.desiredLateralAccel == pytest.approx(cc.actuators.curvature * sm['carState'].vEgo**2)
 +  assert control.curve_steer_target is None
++  if veto == 'parallax':
++    assert cc.actuators.parallaxActive and cc.actuators.curvature == pytest.approx(.002)
++    now += 200_000_000
++    cc, _ = step()
++    assert not cc.actuators.parallaxActive
 +
 +
  def test_laneless_low_speed_smooth_tau_damps_straight_wobble_only():
@@ -16973,8 +17019,8 @@ diff --git a/tools/docs/wiki_settings/tests/test_ci_check.py b/tools/docs/wiki_s
        self.assertTrue((output / "summary.md").is_file())
        self.assertTrue((output / "pages.diff").is_file())
        stored = json.loads((output / "summary.json").read_text(encoding="utf-8"))
--      self.assertEqual(stored["result"]["settings"], 231)
-+      self.assertEqual(stored["result"]["settings"], 230)
+-      self.assertEqual(stored["result"]["settings"], 232)
++      self.assertEqual(stored["result"]["settings"], 231)
        self.assertEqual(stored["validationIssues"], [])
        self.assertIn("Settings-Catalog.md", (output / "pages.diff").read_text(encoding="utf-8"))
  
@@ -16985,8 +17031,8 @@ diff --git a/tools/docs/wiki_settings/tests/test_generate.py b/tools/docs/wiki_s
        catalog_commit=COMMIT,
        generated_at=STAMP,
      )
--    self.assertEqual(len(result.generated_settings), 231)
-+    self.assertEqual(len(result.generated_settings), 230)
+-    self.assertEqual(len(result.generated_settings), 232)
++    self.assertEqual(len(result.generated_settings), 231)
      self.assertIn("TeslaAutoSpeedLimit", result.index["settings"])
      self.assertIn("TeslaAutoTurnSignals", result.index["settings"])
      self.assertIn("NNFF", result.index["settings"])
@@ -17009,18 +17055,18 @@ diff --git a/tools/docs/wiki_settings/tests/test_generate.py b/tools/docs/wiki_s
 +                    "DriverMonitoringEnabled", "DriverMonitoringSessionDisabled", "DriverMonitoringMode", "CarrotVisionEnabled",
 +                    "CarrotYouTubeLive", "CarrotYouTubeQuality", "CarrotYouTubeTimestamp"):
        self.assertNotIn(retired, result.index["settings"])
--    self.assertEqual(result.index["review"], {"current": 0, "needs_review": 231})
-+    self.assertEqual(result.index["review"], {"current": 0, "needs_review": 230})
+-    self.assertEqual(result.index["review"], {"current": 0, "needs_review": 232})
++    self.assertEqual(result.index["review"], {"current": 0, "needs_review": 231})
      self.assertEqual(result.index["locales"], ["ko", "en", "zh"])
--    self.assertEqual(len(result.pages), (231 * 3) + 2)
-+    self.assertEqual(len(result.pages), (230 * 3) + 2)
+-    self.assertEqual(len(result.pages), (232 * 3) + 2)
++    self.assertEqual(len(result.pages), (231 * 3) + 2)
      setting_pages = {
        name: text
        for name, text in result.pages.items()
        if GENERATOR.GENERATED_PAGE_RE.fullmatch(name)
      }
--    self.assertEqual(len(setting_pages), 231 * 3)
-+    self.assertEqual(len(setting_pages), 230 * 3)
+-    self.assertEqual(len(setting_pages), 232 * 3)
++    self.assertEqual(len(setting_pages), 231 * 3)
      self.assertTrue(all(text.count("<!-- CARROT:SETTING:BEGIN ") == 1 for text in setting_pages.values()))
      for name, text in result.pages.items():
        if name.endswith(".md"):

@@ -27,6 +27,7 @@ from openpilot.selfdrive.controls.lib.latcontrol_pid import LatControlPID
 from openpilot.selfdrive.controls.lib.latcontrol_angle import LatControlAngle, STEER_ANGLE_SATURATION_THRESHOLD
 from openpilot.selfdrive.controls.lib.latcontrol_torque import LatControlTorque
 from openpilot.selfdrive.controls.lib.longcontrol import LongControl
+from openpilot.selfdrive.controls.lib.carrot_cruise import candidate as carrot_cruise_candidate
 from openpilot.selfdrive.controls.lib.steer_ratio import resolve_vehicle_model_steer_ratio
 from openpilot.selfdrive.controls.lib.lateral_readiness import LateralStartupGate, lateral_vehicle_parameters
 
@@ -131,7 +132,9 @@ class Controls:
       self.curve_steer_target = None
       return nominal, limited
 
-    enabled = (self.curve_centering_pct > 0 and CS.useLaneLineSpeed == 0 and not self.lanefull_mode_enabled and
+    # Parallax steering has its own curvature target. Release any existing trim through the normal rate limit.
+    parallax_lateral = CC.actuators.parallaxActive and model.action.parallaxMode == 2
+    enabled = (not parallax_lateral and self.curve_centering_pct > 0 and CS.useLaneLineSpeed == 0 and not self.lanefull_mode_enabled and
                not self.sm['lateralPlan'].useLaneLines and self.sm.valid['carState'] and
                CS.gearShifter == car.CarState.GearShifter.drive and not CS.steeringPressed and
                not (CS.leftBlinker or CS.rightBlinker or CC.leftBlinker or CC.rightBlinker) and
@@ -230,7 +233,9 @@ class Controls:
     # accel PID loop
     pid_accel_limits = self.CI.get_pid_accel_limits(self.CP, CS.vEgo, CS.vCruise * CV.KPH_TO_MS)
     t_since_plan = (self.sm.frame - self.sm.recv_frame['longitudinalPlan']) * DT_CTRL
-    accel, aTarget, jerk = self.LoC.update(CC.longActive, CS, long_plan, pid_accel_limits, t_since_plan, self.sm['radarState'])
+    parallax = carrot_cruise_candidate(self.sm, CS, CC.longActive, time.monotonic(), self.params)
+    accel, aTarget, jerk = self.LoC.update(CC.longActive, CS, long_plan, pid_accel_limits, t_since_plan, self.sm['radarState'], parallax)
+    actuators.parallaxActive = parallax is not None
     actuators.longControlState = self.LoC.long_control_state
     actuators.accel = float(accel)
     actuators.aTarget = float(aTarget)
@@ -252,6 +257,8 @@ class Controls:
 
     if not CC.latActive:
       new_desired_curvature = self.curvature
+    elif parallax is not None and parallax.parallaxMode == 2:
+      new_desired_curvature = parallax.parallaxCurvature
     elif self.is_vw_meb:
       # VW MEB(ID.4/ID.5): 기본은 레인리스(raw 모델곡률 = infiniteCable2 동일).
       # carrot 횡플래너가 레인모드 활성(lat_plan.useLaneLines, UseLaneLineSpeed>0 & 차선감지)일 때만
