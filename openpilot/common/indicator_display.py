@@ -33,9 +33,13 @@ def clean(value, now):
   try:
     stamp = value['stamp']
     if (type(stamp) not in (int, float) or not math.isfinite(stamp) or not 0 <= now-stamp < MAX_AGE or
-        value.get('version') != 1 or value['state'] not in STATES or value['origin'] not in ORIGINS or
-        value['direction'] not in ('left', 'right') or value['reason'] not in REASONS or
-        value['lamp'] not in ('left', 'right', 'both', 'off', 'unknown')):
+        value.get('version') != 1 or value['lamp'] not in ('left', 'right', 'both', 'off', 'unknown')):
+      return None
+    if value['state'] == 'paused':
+      if (value['origin'], value['direction'], value['reason']) != ('auto', 'none', 'cruise_cancel'):
+        return None
+    elif (value['state'] not in STATES or value['origin'] not in ORIGINS or
+          value['direction'] not in ('left', 'right') or value['reason'] not in REASONS):
       return None
     return {k: value[k] for k in ('version', 'stamp', 'state', 'origin', 'direction', 'reason', 'lamp')}
   except (KeyError, TypeError, ValueError):
@@ -67,6 +71,8 @@ def current():
 
 
 def lines(value):
+  if value['state'] == 'paused':
+    return '자동 깜박이 일시정지', '크루즈 CANCEL'
   direction = '좌' if value['direction'] == 'left' else '우'
   lamp = {'left': '좌 ON', 'right': '우 ON', 'both': '양쪽 ON', 'off': 'OFF', 'unknown': '미확인'}[value['lamp']]
   return (f"{direction} · {ORIGINS[value['origin']]} · {STATES[value['state']]}",
@@ -81,7 +87,7 @@ def draw(x, y, width, font, size):
   if value is None:
     return
   import pyray as rl
-  colors = {'prepare': (255, 200, 80), 'request': (120, 200, 255),
+  colors = {'paused': (255, 200, 80), 'prepare': (255, 200, 80), 'request': (120, 200, 255),
             'confirmed': (100, 240, 150), 'ended': (190, 190, 190)}
   color = rl.Color(*colors[value['state']], 255)
   rl.draw_rectangle(int(x), int(y), int(width), int(size*2.7), rl.Color(0, 0, 0, 180))

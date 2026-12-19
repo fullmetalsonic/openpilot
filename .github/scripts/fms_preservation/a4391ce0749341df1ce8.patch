@@ -1,0 +1,11 @@
+--- a/docs/user/en/lane-change.md
++++ b/docs/user/en/lane-change.md
+@@ -15,7 +15,7 @@
+ 
+ ## Manual lane-change indicator (trial)
+ 
+-Cruise CANCEL stops automatic indicator requests and releases an automatic hold. Parking maneuvers no longer trigger an indication until SET/RES or +/− clears the cruise cancel state. The stock lever and explicit Bluetooth indicator buttons remain available.
++Cruise CANCEL stops automatic indicator requests and releases an automatic hold. SET/RES or +/− clears the cruise cancel state. On a fourth-generation Sorento HEV with CANFD Kick, use two short presses of the steering assist button in Drive to switch assist off and back on. Cruise stays cancelled. Indicators can resume for new turn cues and subsequent lane changes. The advance right signal that can initiate a lane change stays blocked. The stock lever and explicit Bluetooth indicator buttons remain available.
+ 
+ A valid explicit Bluetooth indicator tap enters ordinary lane-change admission once its matching physical lamp is on. Starting requires at least 30 km/h, active lateral control and the existing lane, blind-spot and steering-confirmation conditions. Model observation and automatic manual-turn indications do not become lane-change requests. Residual flashes after the request ends or the remote disconnects cannot start a new lane change.
+ 

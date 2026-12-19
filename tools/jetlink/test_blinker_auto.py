@@ -754,3 +754,75 @@ def test_hold_capability_is_protocol_based(fault):
   record = dict(stamp=10., mode=1, fingerprint=cp.carFingerprint, direction='right', override=True)
   assert lease_value(record, 10.1, cp.carFingerprint) == 3
   assert lease_value(record, 10.1, 'PREVIOUS_CAR') == 0
+
+
+@pytest.mark.parametrize('case', ['turn', 'lane', 'expired', 'future', 'other_car', 'disabled', 'lever'])
+def test_sorento_lfa_source_loop_requires_a_new_cue(monkeypatch, case):
+  import json
+  from contextlib import nullcontext
+  from types import SimpleNamespace as NS
+
+  import blink_source as source
+  from test_blinker import Vehicle
+  from openpilot.selfdrive.carrot.bluetooth import model
+  from opendbc.car.hyundai.values import HyundaiSafetyFlags
+
+  sm = Vehicle(speed=12., engaged=False)
+  sm['modelV2'] = NS(meta=NS(desire='none', autoTurnSignal='right', autoTurnSignalLaneChange=False, laneChangeState='off'))
+  sm['carrotMan'] = NS(atcType='turn right', xDistToTurn=43, xTurnInfo=2)
+  sm['livePose'] = NS(inputsOK=True, sensorsOK=True, posenetOK=True, orientationNED=NS(valid=True, z=0.))
+  sm.services, sm.valid, sm.alive = list(sm), dict.fromkeys(sm, True), dict.fromkeys(sm, True)
+  sent, received, badges = [], set(), []
+  clock, resume = [10.], 10_150_000_000
+
+  def tick(_):
+    i = len(sent)
+    clock[0] = 10 + i * .05
+    sm.recv_time = dict.fromkeys(sm, clock[0])
+    sm['carState'].cruiseCancelState = True
+    sm['carState'].latEnabled = sm['carControl'].latActive = i != 2
+    # A missed pre-resume cue reaches the worker while still younger than 350 ms.
+    ss, meta = sm['selfdriveState'], sm['modelV2'].meta
+    ss.atcTurnDirection = 'right'
+    ss.atcTurnStartMonoTime = 0 if i < 4 else 10_140_000_000 if i < 6 or case == 'lane' else 10_300_000_000
+    meta.autoTurnSignalLaneChange = i in (3, 4) or (i >= 6 and case == 'lane')
+    meta.laneChangeState = 'laneChangeStarting' if meta.autoTurnSignalLaneChange else 'off'
+
+  def receive(_):
+    i = len(sent)
+    received.add(i)
+    if i == 10:
+      return b''
+    stamp = 10 + i * .05
+    return json.dumps({'stamp': stamp - (.3 if case == 'expired' else 0.),
+                       'state': 'driver_override' if case == 'lever' else 'ready',
+                       'lfa_resume_ns': (11_000_000_000 if case == 'future' else resume) if 3 <= i < 8 else 0}).encode()
+
+  sm.update = tick
+  settings = {'AutoBlinkerControl': 0 if case == 'disabled' else 2, 'AutoTurnControl': 2,
+              'AutoTurnControlRightLaneChange': 250}
+  cp = NS(carFingerprint='OTHER' if case == 'other_car' else 'KIA_SORENTO_HEV_4TH_GEN',
+          brand='hyundai', passive=False, openpilotLongitudinalControl=True, extFlags=1 << 19,
+          safetyConfigs=[NS(safetyParam=HyundaiSafetyFlags.CANFD_BLINKER_KICK)])
+  monkeypatch.setitem(sys.modules, 'openpilot.common.params', NS(Params=lambda: NS(
+    get=lambda _: b'cp', get_int=lambda key: settings.get(key, 0), get_bool=lambda key: key == 'AlwaysLateral')))
+  monkeypatch.setitem(sys.modules, 'openpilot.cereal', NS(messaging=NS(SubMaster=lambda _: sm),
+    car=NS(CarParams=NS(from_bytes=lambda _: nullcontext(cp)))))
+  sock = NS(setblocking=lambda _: None, recv=receive, send=lambda raw: sent.append(json.loads(raw)))
+  monkeypatch.setattr(source.socket, 'socket', lambda **kw: sock)
+  monkeypatch.setattr(source.select, 'select', lambda *args: ([sock] if len(sent) not in received else [], [], []))
+  monkeypatch.setattr(source.time, 'monotonic', lambda: clock[0])
+  monkeypatch.setattr(source.time, 'sleep', lambda _: None)
+  monkeypatch.setattr(model, 'read_json', lambda *args: {})
+  monkeypatch.setattr(model, 'config', dict)
+  monkeypatch.setattr(model, 'atomic_json', lambda *args: None)
+  monkeypatch.setattr(source.Publisher, 'update', lambda *args, **kw: badges.append(kw['paused']))
+  source.main(0, kick=True)
+  assert not any(packet['tbt_lane_request'] or packet['events'] for packet in sent)
+  assert not any(packet['hold'] for packet in sent[:6] + sent[8:])
+  if case in ('turn', 'lane'):
+    assert badges[1] and not badges[4] and badges[8]
+    assert all(p['hold']['source'] == case and p['hold']['direction'] == 'right' and p['lfa_resume_ns'] == resume
+               for p in sent[6:8])
+  else:
+    assert not any(packet['hold'] for packet in sent)

@@ -1,5 +1,6 @@
 """Coordinate native Kick output with external adapters and model lamp isolation."""
 from collections import deque
+import time
 from openpilot.common.tbt_signal import lane_request
 from openpilot.common.runtime_diagnostics import PhaseTiming
 from openpilot.selfdrive.car.bluetooth_tap import BluetoothTap
@@ -47,6 +48,32 @@ class KickOutput:
     self.request_started = self.tap_until = 0.
     self.tapping = False
     self.ready = False
+    self.lfa_resume_supported = self.configured and getattr(cp, 'carFingerprint', '') == 'KIA_SORENTO_HEV_4TH_GEN'
+    self.lfa_press_lat = None
+    self.lfa_off_seen = False
+    self.lfa_resume_ns = 0
+
+  def observe_lfa(self, cs, button):
+    # Only two accepted physical short clicks after the last CANCEL may resume lamps.
+    # A stop, steering suspension, synthetic button or automatic engagement is not a click.
+    events = cs.buttonEvents
+    if (not cs.cruiseCancelState or button == 'cancel' or not cs.canValid or str(cs.gearShifter) != 'drive' or
+        cs.steerFaultTemporary or cs.steerFaultPermanent or any(str(e.type) == 'cancel' for e in events)):
+      self.lfa_press_lat, self.lfa_off_seen, self.lfa_resume_ns = None, False, 0
+      return
+    if not cs.latEnabled:
+      self.lfa_resume_ns = 0
+    if events:
+      pressed_lat, self.lfa_press_lat = self.lfa_press_lat, None
+      if len(events) == 1 and str(events[0].type) == 'lfaButton':
+        if events[0].pressed:
+          self.lfa_press_lat = cs.latEnabled
+        elif button == 'lfa' and pressed_lat is not None and pressed_lat != cs.latEnabled:
+          if cs.latEnabled and self.lfa_off_seen:
+            self.lfa_resume_ns = time.monotonic_ns()
+          self.lfa_off_seen = not cs.latEnabled
+    if cs.latEnabled:
+      self.lfa_off_seen = False
 
   def observe_driver(self, frames, cs, now):
     if not self.configured:
@@ -159,6 +186,20 @@ class KickOutput:
     ident = candidate.get('id')
     side = {'left': 3, 'right': 4}.get(candidate.get('direction'), 0)
     valid_request = isinstance(ident, str) and 0 < len(ident) <= 100 and side != 0
+    allow_start = True
+    # A queued worker packet must not re-light after a second CANCEL, even while
+    # cruiseCancelState never fell. Keep explicit Bluetooth taps/holds independent.
+    if self.lfa_resume_supported and cs.cruiseCancelState:
+      devices = record.get('devices', [])
+      device = candidate.get('device')
+      manual = (candidate.get('source') == 'bluetooth' or
+                (not hold and isinstance(device, str) and isinstance(devices, list) and device in devices))
+      if not manual:
+        allow_start = (cs.latEnabled and self.lfa_resume_ns > 0 and record.get('lfa_resume_ns') == self.lfa_resume_ns and
+                       not record.get('tbt_lane_request') and isinstance(hold, dict) and hold.get('source') in ('turn', 'lane') and
+                       fresh(hold.get('time'), now, 300.) and hold['time'] > self.lfa_resume_ns / 1e9)
+        if self.bluetooth_tap is None:
+          healthy = healthy and allow_start
     if self.request_id is not None:
       continuing = (self.tapping and now < self.tap_until or
                     not self.tapping and valid_request and ident == self.request_id and side == self.request_side)
@@ -203,7 +244,7 @@ class KickOutput:
     if valid_request and ident not in self.seen:
       # Consume rejected/expired requests too. Recovery requires a new policy edge.
       self.seen.append(ident)
-      if healthy and self.request_id is None and fresh(candidate.get('time'), now, .4) and not (cs.leftBlinker or cs.rightBlinker):
+      if healthy and allow_start and self.request_id is None and fresh(candidate.get('time'), now, .4) and not (cs.leftBlinker or cs.rightBlinker):
         self.request_id, self.request_side = ident, side
         self.request_started, self.tap_until = now, now + 1.6
         self.tbt_lane_id = (ident if side == 4 and isinstance(hold, dict) and hold.get('source') == 'lane' and
@@ -246,6 +287,7 @@ class KickOutput:
       driver = cs.blinkerLever or self.driver_direction not in (None, 0) or now - self.driver_pressed_at < .2
       state = 'driver_override' if driver else 'ready' if self.ready else 'waiting'
       self.worker.send({'stamp': now, 'state': state, 'available': self.ready,
+                        'lfa_resume_ns': self.lfa_resume_ns,
                         'accepted_id': self.accepted_id if self.ready else None,
                         'first_sent': self.first_sent if self.ready and self.accepted_id else None})
       self.feedback_at = now + .05

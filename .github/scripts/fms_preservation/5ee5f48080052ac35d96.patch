@@ -1,0 +1,23 @@
+--- a/tools/jetlink/test_blink_display.py
++++ b/tools/jetlink/test_blink_display.py
+@@ -124,3 +124,20 @@
+   value={'indicator_display':record(), 'events':{}, 'cameras':{'image':'x'*(96*1024-100)}}
+   result=json.loads(encode_snapshot(value))
+   assert 'indicator_display' not in result and result['cameras']['image']
++
++
++def test_cancel_badge_has_no_direction_and_disappears_on_resume(tmp_path):
++  path = tmp_path/'display'
++  display, args = Publisher(path), inputs()
++  display.update(10, paused=True, **args)
++  value = d.clean(json.loads(path.read_text()), 10.1)
++  assert d.lines(value) == ('자동 깜박이 일시정지', '크루즈 CANCEL')
++  assert value['direction'] == 'none' and value['lamp'] == 'off'
++  assert d.clean(dict(value, direction='left'), 10.1) is None
++  assert d.clean(dict(value, origin='lane'), 10.1) is None
++  assert d.clean(value, 20) is None
++  display.update(10.3, paused=False, **args)
++  assert json.loads(path.read_text()) is None
++  args['mode'] = 0
++  display.update(10.6, paused=True, **args)
++  assert json.loads(path.read_text()) is None

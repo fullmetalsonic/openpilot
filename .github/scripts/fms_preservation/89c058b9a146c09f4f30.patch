@@ -151,7 +151,7 @@
      assistant_end, assistant_cpu_end = time.monotonic_ns(), time.thread_time_ns()
      self.command_timing = {
        'cruise_bluetooth_ms': (bluetooth_end - command_start) / 1e6,
-@@ -643,18 +689,36 @@
+@@ -643,18 +689,38 @@
      }
      if voice_speed and 'gap_target' in voice_speed:
        try:
@@ -166,6 +166,8 @@
          self.assistant_speed.publish('unverified', 'gap_write_failed')
      if voice_speed and voice_speed['action'] == 'speed_up':
        remote = 'accelCruise'  # Same RES/+ handling, without driver-attention input.
++    # One-cycle evidence for the indicator worker. Never infer a driver toggle from latActive.
++    self.indicator_button = 'cancel' if cancel_seen or remote in ('cancel', 'cancelLong') else None
      button_kph, button_type, long_pressed = self._prepare_buttons(CS, v_cruise_kph, remote)
 +    if cancel_seen:
 +      # Keep CANCEL's own short/long decoder and lateral-setting policy. Other
@@ -190,7 +192,7 @@
      if voice_speed and 'target' in voice_speed:
        v_cruise_kph = voice_speed['target']
        self._pause_auto_speed_up = True
-@@ -749,11 +813,17 @@
+@@ -749,15 +815,23 @@
          gap_levels = cruise_gap_levels(self.params.get_int("CruiseGapLevels"), longitudinalPersonalityMax)
          if not self.CP.openpilotLongitudinalControl:
            gap_levels = longitudinalPersonalityMax
@@ -210,7 +212,13 @@
          #self.events.append(EventName.personalityChanged)
        elif button_type == ButtonType.lfaButton:
          if self._lfa_button_mode == 0:
-@@ -802,6 +872,10 @@
+           self._lat_enabled = not self._lat_enabled
++          if remote is None:
++            self.indicator_button = 'lfa'
+           self._add_log("Lateral " + "enabled" if self._lat_enabled else "disabled")
+         elif self._lfa_button_mode == 2:
+           self.carrot_cruise_active = True
+@@ -802,6 +876,10 @@
      elif remote == 'paddleDecel':
        self._cruise_control(-2, -1, "Cruise off & Ready (Bluetooth paddle)")
        self._paddle_decel_active = True
@@ -221,7 +229,7 @@
      elif self._paddle_mode > 0 and button_type in [ButtonType.paddleLeft, ButtonType.paddleRight]:  # paddle button
        if self._paddle_mode == 3:
          self.carrot_cruise_active = True
-@@ -818,12 +892,23 @@
+@@ -818,12 +896,23 @@
      # own the speed selected on this frame (e.g. simultaneous pedal release).
      if button_type not in (ButtonType.setCruise, ButtonType.resumeCruise):
        v_cruise_kph = updated_speed
@@ -246,7 +254,7 @@
      return v_cruise_kph
  
    ## desiredSpeed :
-@@ -888,7 +973,10 @@
+@@ -888,7 +977,10 @@
      # Interlocks and the cancel latch in _cruise_control still apply (the latch starts False after a restart, so it
      # only blocks a cancel the driver gave since). Re-request every 0.5 s: engage needs a rising edge, and an early one
      # can fall on a no-entry frame (e.g. still initializing). carstate ends the wait on any cancel / off request.
@@ -258,7 +266,7 @@
        return v_cruise_kph
      if self.frame % 50 == 0:
        self._cruise_control(1, -1, "Cruise on (stock SCC)", manual=True)
-@@ -943,7 +1031,7 @@
+@@ -943,7 +1035,7 @@
  
    def _engage_soft_hold(self):
      self._soft_hold_active = 2
@@ -267,7 +275,7 @@
  
    def _update_cruise_state(self, CS, CC, v_cruise_kph):
      if not CC.enabled:
-@@ -953,16 +1041,17 @@
+@@ -953,16 +1045,17 @@
          #self.autoCruiseControl_cancel_timer = 0
          self._engage_soft_hold()
        # GM: autoResume
@@ -289,7 +297,7 @@
  
      if not self.disengage_on_accelerator and self._gas_tok and self.v_ego_kph_set >= self.autoGasTokSpeed:
        if not CC.enabled:
-@@ -1104,8 +1193,7 @@
+@@ -1104,8 +1197,7 @@
        if self._brake_pressed_count == 1 and self.enabled_last:
          self._v_cruise_kph_at_brake = self.v_cruise_kph
          self._add_log(f"{self.v_cruise_kph} Cruise speed at brake")

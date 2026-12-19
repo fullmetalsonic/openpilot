@@ -1817,8 +1817,14 @@ diff --git a/docs/branch_catalog.md b/docs/branch_catalog.md
 diff --git a/docs/fms_integration_contract.md b/docs/fms_integration_contract.md
 --- /dev/null
 +++ b/docs/fms_integration_contract.md
-@@ -0,0 +1,327 @@
+@@ -0,0 +1,333 @@
 +# FMS 최신 원본 통합과 개인 기능 계약
++
++## 2026-12-19 쏘렌토 HEV의 자동 깜박이 일시정지와 재개
++
++개인 패치 ③의 추가 동작이다. 쏘렌토 HEV 4세대의 순정 CANFD Kick 경로에서만 D단의 정상 입력으로 물리 LFA 버튼을 짧게 두 번 조작해 실제 조향 허용이 ON → OFF → ON으로 바뀌면 마지막 CANCEL 이후의 자동 깜박이 일시정지를 해제한다. 취소 후 꺼져 있던 조향을 켜기만 하거나 정차·조향 일시 중지로 출력이 바뀌는 경우, 원격 입력, 긴 누름은 인정하지 않는다. 주차·무효 CAN·조향 오류·새 CANCEL은 진행 중인 조작과 재개 허용을 지운다. SET/RES와 +/−의 기존 동작은 유지한다.
++
++새 ATC 회전 안내와 대기 상태를 거친 다음 차선변경 표시만 허용한다. 이전 점등을 재생하지 않으며 수신 측에서도 같은 재개 시각과 새 요청을 확인한다. 조향 입력으로 쓰이는 우회전 전 차선변경 요청과 음성 차선변경, 별도 운전자·모델 감지 기능의 CANCEL 보호는 유지한다. 크루즈 취소, 독립 SoftHold, 패들 모드4, 레버 우선 및 새 운전자 개입 시 HOLD만 해제하는 동작을 바꾸지 않는다. D단에서 기능이 켜진 채 일시정지 중이면 기존 표시 영역에 방향 없는 상태 문구를 보인다. 실제 램프 점등과 계기판 표시는 실차에서 별도 확인한다.
 +
 +## 2026-12-19 순정 내비 연속 경고의 박스형 감지
 +
@@ -2418,6 +2424,15 @@ diff --git a/docs/user/en/settings.md b/docs/user/en/settings.md
  
  | Group | Parameters | Purpose |
  |---|---|---|
+@@ -561,7 +551,7 @@
+ 
+ ## Automatic turn signals (supported vehicles)
+ 
+-`AutoBlinkerControl` — Settings > Vehicle & Hardware > Indicator Control > Automatic Indication. Default: 0. External output uses the existing supported USB2CAN/B1 profiles. Supported vehicles can also select Panda/SPAS output. Cruise CANCEL stops automatic indicator requests and releases an automatic hold. Parking maneuvers no longer trigger an indication until SET/RES or +/− clears the cruise cancel state. The stock lever and explicit Bluetooth indicator buttons remain available.
++`AutoBlinkerControl` — Settings > Vehicle & Hardware > Indicator Control > Automatic Indication. Default: 0. External output uses the existing supported USB2CAN/B1 profiles. Supported vehicles can also select Panda/SPAS output. Cruise CANCEL stops automatic indicator requests and releases an automatic hold. SET/RES or +/− clears the cruise cancel state. On a fourth-generation Sorento HEV with CANFD Kick, use two short presses of the steering assist button in Drive to switch assist off and back on. Cruise stays cancelled. Indicators can resume for new turn cues and subsequent lane changes. The advance right signal that can initiate a lane change stays blocked. The stock lever and explicit Bluetooth indicator buttons remain available.
+ 
+ Confirmed USB2CAN/BT2CAN TBT holds retain the existing receiver driver_override handling. A verified physical lever operation on Panda/SPAS ends the TBT hold.
+ 
 diff --git a/docs/user/ko/buttons-presets.md b/docs/user/ko/buttons-presets.md
 --- a/docs/user/ko/buttons-presets.md
 +++ b/docs/user/ko/buttons-presets.md
@@ -2718,6 +2733,15 @@ diff --git a/docs/user/ko/settings.md b/docs/user/ko/settings.md
 +- `DisableDM`
  
  ## 신호보조 모드 (시험)
+ 
+@@ -582,7 +570,7 @@
+ 
+ ## 깜박이 자동제어 (시험 브랜치)
+ 
+-`AutoBlinkerControl` — 설정 > 차량·하드웨어 > 깜박이 제어 > 자동 점등. 기본값은 0입니다. 외부 출력은 기존 지원 USB2CAN·B1 조합을 사용하며, 지원 차종에서는 Panda/SPAS 출력도 선택할 수 있습니다. 크루즈 CANCEL을 누르면 자동 깜빡이 요청과 유지가 중단됩니다. 주차 중 핸들을 돌려도 새로 켜지지 않으며, SET/RES 또는 +/−로 기존 크루즈 취소 상태를 해제하면 새 동작부터 재개합니다. 직접 쓰는 레버와 블루투스 깜빡이 버튼은 계속 사용할 수 있습니다.
++`AutoBlinkerControl` — 설정 > 차량·하드웨어 > 깜박이 제어 > 자동 점등. 기본값은 0입니다. 외부 출력은 기존 지원 USB2CAN·B1 조합을 사용하며, 지원 차종에서는 Panda/SPAS 출력도 선택할 수 있습니다. 크루즈 CANCEL을 누르면 자동 깜빡이 요청과 유지가 중단됩니다. SET/RES 또는 +/−로 크루즈 취소 상태를 해제하면 새 동작부터 재개합니다. 쏘렌토 HEV 4세대의 CANFD Kick 사용 시 D단에서 핸들의 조향 보조 버튼을 짧게 눌러 직접 껐다가 다시 켜면, 크루즈는 취소된 채 다음 회전 안내와 새 차선변경의 깜박이 표시만 재개합니다. 우회전 전 차선변경을 유도하는 점등은 계속 차단됩니다. 직접 쓰는 레버와 블루투스 깜빡이 버튼은 계속 사용할 수 있습니다.
+ 
+ USB2CAN·BT2CAN에서 전송 승인과 점등을 확인한 TBT 유지에는 기존 수신기 driver_override 처리가 적용됩니다. Panda/SPAS에서 확인한 실제 레버 조작은 TBT 유지도 종료합니다.
  
 diff --git a/opendbc_repo/opendbc/car/car.capnp b/opendbc_repo/opendbc/car/car.capnp
 --- a/opendbc_repo/opendbc/car/car.capnp
@@ -17077,7 +17101,7 @@ diff --git a/tools/docs/wiki_settings/tests/test_generate.py b/tools/docs/wiki_s
 diff --git a/tools/jetlink/blink_source.py b/tools/jetlink/blink_source.py
 --- a/tools/jetlink/blink_source.py
 +++ b/tools/jetlink/blink_source.py
-@@ -108,6 +108,10 @@
+@@ -108,7 +108,13 @@
    trial_until = 0.
    last_trial = None
    policy, params = Policy(), Params()
@@ -17086,9 +17110,57 @@ diff --git a/tools/jetlink/blink_source.py b/tools/jetlink/blink_source.py
 +    from opendbc.car.hyundai.hyundaicanfd import BlinkerHold
 +    fms_hold = BlinkerHold()
    automatic = AutomaticSignals()
++  lfa_supported = kick and fingerprint == 'KIA_SORENTO_HEV_4TH_GEN'
++  last_resume_ns, lane_idle = 0, False
    voice, voice_tap = VoiceLaneSignal(), ObservationFeedback()
    tbt = TbtBlinker()
-@@ -204,6 +208,8 @@
+   boundary = BoundaryEvents(read_json(RUNTIME/'boundary-indicator.json', {}))
+@@ -158,7 +164,14 @@
+     mode = params.get_int('AutoBlinkerControl')
+     mode = mode if mode in (0, 1, 2) else 0
+     # Physical lever and explicit Bluetooth taps/holds keep their normal behavior.
+-    auto_paused = getattr(cs, 'cruiseCancelState', False)
++    cruise_cancelled = getattr(cs, 'cruiseCancelState', False)
++    resume_ns = feedback.get('lfa_resume_ns')
++    if not (lfa_supported and cruise_cancelled and cs.latEnabled and fresh(feedback.get('stamp'), now, .2) and
++            type(resume_ns) is int and 0 < resume_ns <= now * 1e9):
++      resume_ns = 0
++    auto_paused = cruise_cancelled and not resume_ns
++    if resume_ns != last_resume_ns:
++      last_resume_ns, lane_idle = resume_ns, False
+     auto_fresh = all(k in sm.services and sm.valid[k] and sm.alive[k] and
+                      fresh(sm.recv_time[k], now, 1.0 if k == 'carrotMan' and automatic.direction else .35)
+                      for k in ('modelV2', 'carrotMan'))
+@@ -170,9 +183,16 @@
+     if auto_fresh:
+       meta, ss = sm['modelV2'].meta, sm['selfdriveState']
+       position, target = turn_observations(sm, now)
++      # Re-arming is not a turn cue. Consume old cues and require an idle gap
++      # before allowing the lamp of a subsequent lane change.
++      if (resume_ns and auto_valid and sm.recv_time['modelV2'] > resume_ns / 1e9 and
++          not meta.autoTurnSignalLaneChange and str(meta.laneChangeState) == 'off'):
++        lane_idle = True
++      lane = meta.autoTurnSignalLaneChange and sm['carControl'].latActive and (not resume_ns or lane_idle)
++      cue = ss.atcTurnStartMonoTime if ss.atcTurnStartMonoTime > resume_ns else 0
+       auto = automatic.update(now, mode, auto_valid,
+-                              ss.atcTurnStartMonoTime / 1e9, str(ss.atcTurnDirection), sm['carrotMan'].atcType,
+-                              str(meta.desire), str(meta.autoTurnSignal) if meta.autoTurnSignalLaneChange and sm['carControl'].latActive else None,
++                              cue / 1e9, str(ss.atcTurnDirection), sm['carrotMan'].atcType,
++                              str(meta.desire), str(meta.autoTurnSignal) if lane else None,
+                               speed=cs.vEgo, angle=cs.steeringAngleDeg, heading=turn_heading(sm, now),
+                               distance=sm['carrotMan'].xDistToTurn, position=position, target=target,
+                               travel=travelled, use_travel=True,
+@@ -193,7 +213,8 @@
+                    right_front_clear(sm['radarState']))
+     tbt_auto = tbt.update(now, enabled=tbt_enabled, distance_limit=tbt_distance,
+                           front_clear=front_clear,
+-                          valid=(auto_valid and fresh(sm.recv_time['carrotMan'], now, .35) and
++                          # This lamp can authorize steering. Only a real cruise reset may restore it.
++                          valid=(not cruise_cancelled and auto_valid and fresh(sm.recv_time['carrotMan'], now, .35) and
+                                  sm['carControl'].latActive and params.get_int('LaneChangeNeedTorque') == 0),
+                           cs=cs, model=sm['modelV2'] if auto_fresh else None, nav=sm['carrotMan'] if auto_fresh else None,
+                           manual=bool(commands) or (fresh(feedback.get('stamp'), now, .35) and feedback.get('state') == 'driver_override'),
+@@ -204,6 +225,8 @@
          auto = tbt_auto
      model_fresh = ('modelV2' in sm.services and sm.valid['modelV2'] and sm.alive['modelV2'] and fresh(sm.recv_time['modelV2'], now, .35))
      meta = sm['modelV2'].meta if model_fresh else None
@@ -17097,7 +17169,25 @@ diff --git a/tools/jetlink/blink_source.py b/tools/jetlink/blink_source.py
      observed_source = str(getattr(meta, 'observedIndicatorSource', ''))
      observation_enabled = (params.get_bool('ManualLaneChangeIndicator') if observed_source == 'manual' else
                             params.get_bool('ManualTurnIndicator') if observed_source == 'manual_turn' else
-@@ -274,6 +280,9 @@
+@@ -212,7 +235,7 @@
+     own_tap = (observation.owned is not None and tap_echo.matches(
+       now, cs, observation.owned[1], observation.owned[0], observation_feedback.value))
+     observe_auto = observation.update(now, meta,
+-      allowed=(not auto_paused and mode in (1, 2) and observation_enabled and ok and model_fresh and
++      allowed=(not cruise_cancelled and mode in (1, 2) and observation_enabled and ok and model_fresh and
+                observation_allowed(cs, sm['carControl'], sm['modelV2'], observed_source, now, observation.owned is not None, own_tap) and
+                (observation.owned is not None or fresh(feedback.get('stamp'), now, .35) and feedback.get('state') == 'ready')),
+       busy=bool(commands) or auto is not None or (policy.hold is not None and policy.hold['source'] != 'observation') or
+@@ -227,7 +250,7 @@
+       ('ready', 'waiting', 'sending', 'waiting_previous_signal', 'driver_override'),
+       lambda record: atomic_json(ASSISTANT_LANE_ROOT/'indicator-device.json', record))
+     voice_auto = voice.select(meta, cs,
+-      allowed=(mode == 2 and auto_valid and sm['carControl'].latActive),
++      allowed=(mode == 2 and not cruise_cancelled and auto_valid and sm['carControl'].latActive),
+       peer_ready=peer_fresh and not feedback.get('lamps') and not feedback.get('accepted_id') and (
+         feedback.get('state') == 'ready'), hold=policy.hold,
+       busy=(auto is not None or bool(commands) or not peer_fresh or feedback.get('state') == 'driver_override'))
+@@ -274,12 +297,15 @@
      if policy.relight(now, activated_id, acknowledged and not receiver_override, cs.leftBlinker, cs.rightBlinker,
                                    retry_unlit=auto_valid and automatic.direction is not None and feedback.get('state') == 'ready'):
        hold, activated_id = policy.hold, None
@@ -17107,6 +17197,29 @@ diff --git a/tools/jetlink/blink_source.py b/tools/jetlink/blink_source.py
      model_fresh = ('modelV2' in sm.services and sm.valid['modelV2'] and sm.alive['modelV2'] and fresh(sm.recv_time['modelV2'], now, .35))
      meta = sm['modelV2'].meta if model_fresh else None
      boundary_direction = {'left':1, 'right':2}.get(str(getattr(meta, 'manualLaneIndicator', 'none')), 0)
+     boundary_commands = boundary.read(now, boundary_direction,
+       getattr(meta, 'manualLaneIndicatorMonoTime', 0)/1e9,
+-      allowed=(not auto_paused and not hasattr(meta, 'observedIndicator') and mode in (1, 2) and params.get_bool('ManualLaneChangeIndicator') and
++      allowed=(not cruise_cancelled and not hasattr(meta, 'observedIndicator') and mode in (1, 2) and params.get_bool('ManualLaneChangeIndicator') and
+                ok and model_fresh and not commands and not hold and
+                boundary_vehicle_allowed(cs, boundary_direction) and
+                adjacent_lane(cs, sm['modelV2'], boundary_direction, now) and
+@@ -288,6 +314,7 @@
+       record=record_ownership)
+     commands = commands + boundary_commands
+     display.update(now, mode=mode, ok=ok, cs=cs, meta=meta, hold=hold,
++      paused=lfa_supported and auto_paused and str(cs.gearShifter) == 'drive',
+       activated=hold is not None and activated_id == hold['id'],
+       peer=feedback.get('state') if fresh(feedback.get('stamp'), now, .35) else 'missing',
+       automatic=automatic, tbt=tbt, tbt_enabled=tbt_enabled and auto_fresh, front_clear=front_clear,
+@@ -312,6 +339,7 @@
+     submitted = False
+     try:
+       sock.send(encode({'stamp': now, 'ok': bool(ok), 'events': commands, 'hold': wire_hold(hold), 'devices':devices,
++                        **({'lfa_resume_ns': resume_ns} if resume_ns else {}),
+                         'activated':activated_id is not None, 'relights':policy.relights,
+                         'b1_hold':ble and not native_hold,
+                         'turn_phase':automatic.reason, 'turn_position':bool(automatic.journey.active and automatic.journey.active['target'] is not None),
 diff --git a/tools/jetlink/test_blinker_auto.py b/tools/jetlink/test_blinker_auto.py
 --- a/tools/jetlink/test_blinker_auto.py
 +++ b/tools/jetlink/test_blinker_auto.py
@@ -17253,6 +17366,82 @@ diff --git a/tools/jetlink/test_blinker_auto.py b/tools/jetlink/test_blinker_aut
  @pytest.mark.parametrize('fault', ['busy', 'stale', 'restart'])
  def test_voice_hold_never_rejoins_same_request(fault):
    from types import SimpleNamespace as NS
+@@ -618,3 +754,75 @@
+   record = dict(stamp=10., mode=1, fingerprint=cp.carFingerprint, direction='right', override=True)
+   assert lease_value(record, 10.1, cp.carFingerprint) == 3
+   assert lease_value(record, 10.1, 'PREVIOUS_CAR') == 0
++
++
++@pytest.mark.parametrize('case', ['turn', 'lane', 'expired', 'future', 'other_car', 'disabled', 'lever'])
++def test_sorento_lfa_source_loop_requires_a_new_cue(monkeypatch, case):
++  import json
++  from contextlib import nullcontext
++  from types import SimpleNamespace as NS
++
++  import blink_source as source
++  from test_blinker import Vehicle
++  from openpilot.selfdrive.carrot.bluetooth import model
++  from opendbc.car.hyundai.values import HyundaiSafetyFlags
++
++  sm = Vehicle(speed=12., engaged=False)
++  sm['modelV2'] = NS(meta=NS(desire='none', autoTurnSignal='right', autoTurnSignalLaneChange=False, laneChangeState='off'))
++  sm['carrotMan'] = NS(atcType='turn right', xDistToTurn=43, xTurnInfo=2)
++  sm['livePose'] = NS(inputsOK=True, sensorsOK=True, posenetOK=True, orientationNED=NS(valid=True, z=0.))
++  sm.services, sm.valid, sm.alive = list(sm), dict.fromkeys(sm, True), dict.fromkeys(sm, True)
++  sent, received, badges = [], set(), []
++  clock, resume = [10.], 10_150_000_000
++
++  def tick(_):
++    i = len(sent)
++    clock[0] = 10 + i * .05
++    sm.recv_time = dict.fromkeys(sm, clock[0])
++    sm['carState'].cruiseCancelState = True
++    sm['carState'].latEnabled = sm['carControl'].latActive = i != 2
++    # A missed pre-resume cue reaches the worker while still younger than 350 ms.
++    ss, meta = sm['selfdriveState'], sm['modelV2'].meta
++    ss.atcTurnDirection = 'right'
++    ss.atcTurnStartMonoTime = 0 if i < 4 else 10_140_000_000 if i < 6 or case == 'lane' else 10_300_000_000
++    meta.autoTurnSignalLaneChange = i in (3, 4) or (i >= 6 and case == 'lane')
++    meta.laneChangeState = 'laneChangeStarting' if meta.autoTurnSignalLaneChange else 'off'
++
++  def receive(_):
++    i = len(sent)
++    received.add(i)
++    if i == 10:
++      return b''
++    stamp = 10 + i * .05
++    return json.dumps({'stamp': stamp - (.3 if case == 'expired' else 0.),
++                       'state': 'driver_override' if case == 'lever' else 'ready',
++                       'lfa_resume_ns': (11_000_000_000 if case == 'future' else resume) if 3 <= i < 8 else 0}).encode()
++
++  sm.update = tick
++  settings = {'AutoBlinkerControl': 0 if case == 'disabled' else 2, 'AutoTurnControl': 2,
++              'AutoTurnControlRightLaneChange': 250}
++  cp = NS(carFingerprint='OTHER' if case == 'other_car' else 'KIA_SORENTO_HEV_4TH_GEN',
++          brand='hyundai', passive=False, openpilotLongitudinalControl=True, extFlags=1 << 19,
++          safetyConfigs=[NS(safetyParam=HyundaiSafetyFlags.CANFD_BLINKER_KICK)])
++  monkeypatch.setitem(sys.modules, 'openpilot.common.params', NS(Params=lambda: NS(
++    get=lambda _: b'cp', get_int=lambda key: settings.get(key, 0), get_bool=lambda key: key == 'AlwaysLateral')))
++  monkeypatch.setitem(sys.modules, 'openpilot.cereal', NS(messaging=NS(SubMaster=lambda _: sm),
++    car=NS(CarParams=NS(from_bytes=lambda _: nullcontext(cp)))))
++  sock = NS(setblocking=lambda _: None, recv=receive, send=lambda raw: sent.append(json.loads(raw)))
++  monkeypatch.setattr(source.socket, 'socket', lambda **kw: sock)
++  monkeypatch.setattr(source.select, 'select', lambda *args: ([sock] if len(sent) not in received else [], [], []))
++  monkeypatch.setattr(source.time, 'monotonic', lambda: clock[0])
++  monkeypatch.setattr(source.time, 'sleep', lambda _: None)
++  monkeypatch.setattr(model, 'read_json', lambda *args: {})
++  monkeypatch.setattr(model, 'config', dict)
++  monkeypatch.setattr(model, 'atomic_json', lambda *args: None)
++  monkeypatch.setattr(source.Publisher, 'update', lambda *args, **kw: badges.append(kw['paused']))
++  source.main(0, kick=True)
++  assert not any(packet['tbt_lane_request'] or packet['events'] for packet in sent)
++  assert not any(packet['hold'] for packet in sent[:6] + sent[8:])
++  if case in ('turn', 'lane'):
++    assert badges[1] and not badges[4] and badges[8]
++    assert all(p['hold']['source'] == case and p['hold']['direction'] == 'right' and p['lfa_resume_ns'] == resume
++               for p in sent[6:8])
++  else:
++    assert not any(packet['hold'] for packet in sent)
 diff --git a/tools/signal_analysis/signal_upper_group_trial.py b/tools/signal_analysis/signal_upper_group_trial.py
 --- a/tools/signal_analysis/signal_upper_group_trial.py
 +++ b/tools/signal_analysis/signal_upper_group_trial.py

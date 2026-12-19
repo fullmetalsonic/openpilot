@@ -73,10 +73,10 @@
     {
       "path": "docs/fms_integration_contract.md",
       "before_sha256": null,
-      "after_sha256": "cc54d6bcc811177ba81f59aa74529fd710d43cef777c99d78fa29bb7b36c0a8f",
+      "after_sha256": "67659353ebf0e583444cc2ec1e9b21c16a5cf3a9d28671bb7128d2fddc196d79",
       "kind": "blob",
       "asset": "fms_preservation/a24dd8e36e1f59ba0523.blob",
-      "asset_sha256": "cc54d6bcc811177ba81f59aa74529fd710d43cef777c99d78fa29bb7b36c0a8f"
+      "asset_sha256": "67659353ebf0e583444cc2ec1e9b21c16a5cf3a9d28671bb7128d2fddc196d79"
     },
     {
       "path": "docs/paddle_mode4.md",
@@ -142,12 +142,20 @@
       ]
     },
     {
+      "path": "docs/user/en/lane-change.md",
+      "before_sha256": "37d6688e9346e10145d1bf4f944c92e21aeb504dd5657eee0d642a852624b675",
+      "after_sha256": "e268c507d50418ebdfa313f1fbe5a616bf32ac5d324fb5c8f5e37e6ab667a4a0",
+      "kind": "hunks",
+      "asset": "fms_preservation/a4391ce0749341df1ce8.patch",
+      "asset_sha256": "8c24a8d85c4b57779a51ba81bf3b081f22a1480862c5fbe0057687f9dc2bde8a"
+    },
+    {
       "path": "docs/user/en/settings.md",
       "before_sha256": "47a4a4ee265d49dd153c8292b6d366a24c1775eb84946690e0b2d86948c46ee4",
-      "after_sha256": "0f58bb75e836882c69014c65d3df5086eba383afa3c13d5f7dcecc27f3eda901",
+      "after_sha256": "1c678acd3edc2a817197ddd5c4484480c066151b0759165d64c133167c58d846",
       "kind": "hunks",
       "asset": "fms_preservation/81ad15a66b87a9ae04bc.patch",
-      "asset_sha256": "d784121a618af71d4a1307f1430c738d8faaaaaa82a1e402822b612fdb2c2903"
+      "asset_sha256": "59f124701da822704e53ade053b98b5c46bcc8cbb71ab40b08bc24ee3fa6debb"
     },
     {
       "path": "docs/user/en/speed-deceleration.md",
@@ -208,12 +216,20 @@
       ]
     },
     {
+      "path": "docs/user/ko/lane-change.md",
+      "before_sha256": "80e50c0796d1a796b3a2445975c04b443fc636d366f5595cf0d18c58097a8e11",
+      "after_sha256": "185abf384392f867016dd3e5bb8a4791cf148190ab3fd52c929b6538d8ac175f",
+      "kind": "hunks",
+      "asset": "fms_preservation/e2385c2b59103d823a3d.patch",
+      "asset_sha256": "eb42c3d12bf3fcb55b671329c070e32c49fe38b894a683cb6598132cf5f37bea"
+    },
+    {
       "path": "docs/user/ko/settings.md",
       "before_sha256": "b7ca91f2060c5bb1bd4df89e89a487a58264a272885df73ed1ef8d69f496b26a",
-      "after_sha256": "efce3a5274f07adfbe9b90d57c6cc85492245d524a13751f6982e62e7b0ff741",
+      "after_sha256": "3ca8ec5c742cac0f9278166b29282dd2a6ef4c95e27ebdb925622cf1fa1ffda7",
       "kind": "hunks",
       "asset": "fms_preservation/e47e44fda7cd0c5ed09f.patch",
-      "asset_sha256": "bd78d5a13b66c99b97bfce54620cd083c9dfaa56fc243cfac024e1579f9de791"
+      "asset_sha256": "bc21be3e1579d0836a70c978eed4ac1e80a70996f2e8c426c69fa55cc864294a"
     },
     {
       "path": "docs/user/ko/speed-deceleration.md",
@@ -508,6 +524,14 @@
       "asset_sha256": "db6393299ea5377ee063fc6a89a14cd6be191f150a7a7f706029319c12f09f34"
     },
     {
+      "path": "openpilot/common/indicator_display.py",
+      "before_sha256": "cbf773b963ba9df5fed4513851a56ccdc1416ff42a3c491e56d215bb36f9a93b",
+      "after_sha256": "8aada081ea1210e19767689fea15f1cd2a0e683164df0562d8d5e35ac10554c6",
+      "kind": "hunks",
+      "asset": "fms_preservation/d5c1070e6df4042c13b9.patch",
+      "asset_sha256": "ffe5b5332e81f55289ef5c7157867ede9769d96c8b869b1f38b901daf4bba6a3"
+    },
+    {
       "path": "openpilot/common/params_keys.h",
       "before_sha256": "37c97dff9e60805086f98d572eb0f5fac6aa83c368e9d415c3133e01ae523f3c",
       "after_sha256": "75e9d85752edf6a2510a1cd83d8bfc630553cd7eaf6b3f7591f444204f284391",
@@ -537,18 +561,26 @@
     {
       "path": "openpilot/selfdrive/car/card.py",
       "before_sha256": "7795ca7264a8056b8fa0951f7697d935029686bc9ce6769a99d19474d32d7787",
-      "after_sha256": "311df76da111125c51deefe21d9e8d4e5d1b542ef224ae69ad905f8aa7a08b11",
+      "after_sha256": "d7ca44a64ec1e3620d80ba58463c9661cb8d23b09b84215c0a912655cf6857c7",
       "kind": "hunks",
       "asset": "fms_preservation/06eedf6d7dca5c425cea.patch",
-      "asset_sha256": "04e91834055a9ae8441ff1d4e5be7151bbffc5224422145be4255b3cc9cfc310"
+      "asset_sha256": "9955e75a9f032651a0a870c9a2f109292ec96b9ba2f947f94322b215f80478bd"
     },
     {
       "path": "openpilot/selfdrive/car/cruise.py",
       "before_sha256": "779a9a602312b0309145062264b88ac2f0b2daaabe98bed17f5c5a928a5d2e01",
-      "after_sha256": "7a14a95315fa7af7e5d796802fb4a838c72bbb53adf2da82759936513e753757",
+      "after_sha256": "5baccf04cb41b990622dc20b0e5d9e665312f0390e20de6757d9b63b844540dc",
       "kind": "hunks",
       "asset": "fms_preservation/89c058b9a146c09f4f30.patch",
-      "asset_sha256": "7c0a6a97a9d2e7a3b2def06af6918d01c9aad7bcaf6cb9adb2a5972c7c836d70"
+      "asset_sha256": "0a892737b1152340ad77c7eb18458799259fca9fe928c18a76923266560a8c26"
+    },
+    {
+      "path": "openpilot/selfdrive/car/hyundai_kick.py",
+      "before_sha256": "875cfb4a2c8dd202db1730607895eb0404a9138db1420a2b05cf56e57a135493",
+      "after_sha256": "7416eae6684c2b9b576c50ca87a94f8edd228ba94bacc4e3d6284b02861dff6e",
+      "kind": "hunks",
+      "asset": "fms_preservation/6be455cc36d2ea61f19a.patch",
+      "asset_sha256": "3f72cd6fc98ea68a39f409afd126aafd87766b6d1bcfde426b3ccc66d46e245f"
     },
     {
       "path": "openpilot/selfdrive/car/paddle_context.py",
@@ -595,6 +627,14 @@
       "kind": "hunks",
       "asset": "fms_preservation/8976944be748a91476ab.patch",
       "asset_sha256": "1191afeb06214b6b391dd5dd965519e070964d685f056673f31cbe0e376bd076"
+    },
+    {
+      "path": "openpilot/selfdrive/car/tests/test_hyundai_kick.py",
+      "before_sha256": "2746336a683eee9985a745bc1150f1cdffae9d303e102732b3133ada0468fef1",
+      "after_sha256": "a96e1159350dc2436a8e06c36ed533d14359863e06e327f89bcc88bf6a073279",
+      "kind": "hunks",
+      "asset": "fms_preservation/4e4d37e2e295e160b540.patch",
+      "asset_sha256": "4350d0c19c93fc4d936eb5faa9c489ee905195c21de5c45a7e28e626bf9c0ae9"
     },
     {
       "path": "openpilot/selfdrive/car/tests/test_paddle_gap.py",
@@ -2038,20 +2078,36 @@
       "asset_sha256": "af0a6e0500d10ab080d5ceb73f1e92a7a7dbaa3268a6522825f00045f30c8ca7"
     },
     {
+      "path": "tools/jetlink/blink_display.py",
+      "before_sha256": "b2d243401050c4c2adea76a4cc146392a9095a3cdfda106f3f1ad32cedb2ed43",
+      "after_sha256": "4a18d4b17d5c4248ccf2b2010e3d248445e2ce451e7ce379e961581a9445fa85",
+      "kind": "hunks",
+      "asset": "fms_preservation/599b4d847ecfca822aad.patch",
+      "asset_sha256": "8064c9825557faed7c24adac41dff79411a43e755e164369b63dba59fd0c13db"
+    },
+    {
       "path": "tools/jetlink/blink_source.py",
       "before_sha256": "255bc6ae965723e491fc77c87db14194b553d650f8115634802ec59051426f3c",
-      "after_sha256": "b308d187065f52c727175c3ba8645e79754545df5712ac666c219b929ada0e92",
+      "after_sha256": "4c1ccea0aae9d100fd48d73d97f165a711be5e8c879f17575644fb40f48f54dc",
       "kind": "hunks",
       "asset": "fms_preservation/938672e9e4e6268d328c.patch",
-      "asset_sha256": "3d5431fe0eaa90c92144e3e923e0feab7fe0ae9e33c50ec02536698a23409dd5"
+      "asset_sha256": "27c8302ba1920a553c3fe245a9c2e159181b4ec399194986a37868407ca214fd"
+    },
+    {
+      "path": "tools/jetlink/test_blink_display.py",
+      "before_sha256": "def31fc9366ac2b75bdf5465f9c5be3bd2ae874192ba34c2b3221ff21a81256e",
+      "after_sha256": "a4ae20475b9ae7af6db21390b250504c8356fdc87c2f42dac255115b56f344e7",
+      "kind": "hunks",
+      "asset": "fms_preservation/5ee5f48080052ac35d96.patch",
+      "asset_sha256": "894e021f095f4afa01c74a916e038f1582b72ea9155354a7d440c3ac52aea1f1"
     },
     {
       "path": "tools/jetlink/test_blinker_auto.py",
       "before_sha256": "afdf219b64d48b151a2ed137efdcaa21eb486a750040f5e167b1d329a39c3574",
-      "after_sha256": "15e522ef68eea483be9b22d178415ba9b8536342f6cdaeb032c83e46af93ce8d",
+      "after_sha256": "da413188ecc553122897f048ee473645dc28e4f76fc7147531ef67893238211e",
       "kind": "hunks",
       "asset": "fms_preservation/93abb07a8ba9436a81fa.patch",
-      "asset_sha256": "fea5667baa93357fdee55d1464f7eb706dbb2623475ca6d50451cfe39f1f61f1"
+      "asset_sha256": "4b5a3d4a4cfa2bdd8e56d2340ff6446ea2a38a377033c3cb59af9c90885e59a5"
     },
     {
       "path": "tools/signal_analysis/signal_upper_group_trial.py",

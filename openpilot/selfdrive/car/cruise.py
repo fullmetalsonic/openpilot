@@ -699,6 +699,8 @@ class VCruiseCarrot:
         self.assistant_speed.publish('unverified', 'gap_write_failed')
     if voice_speed and voice_speed['action'] == 'speed_up':
       remote = 'accelCruise'  # Same RES/+ handling, without driver-attention input.
+    # One-cycle evidence for the indicator worker. Never infer a driver toggle from latActive.
+    self.indicator_button = 'cancel' if cancel_seen or remote in ('cancel', 'cancelLong') else None
     button_kph, button_type, long_pressed = self._prepare_buttons(CS, v_cruise_kph, remote)
     if cancel_seen:
       # Keep CANCEL's own short/long decoder and lateral-setting policy. Other
@@ -828,6 +830,8 @@ class VCruiseCarrot:
       elif button_type == ButtonType.lfaButton:
         if self._lfa_button_mode == 0:
           self._lat_enabled = not self._lat_enabled
+          if remote is None:
+            self.indicator_button = 'lfa'
           self._add_log("Lateral " + "enabled" if self._lat_enabled else "disabled")
         elif self._lfa_button_mode == 2:
           self.carrot_cruise_active = True
