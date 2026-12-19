@@ -1293,6 +1293,138 @@ def _speedcam_state():
   return state
 
 
+def _zone_then_box(monkeypatch, mode=2, box=0x112, path=8):
+  state = _speedcam_state()
+  get_int = state.op_params.get_int
+  monkeypatch.setattr(state.op_params, "get_int", lambda key: mode if key == "AutoNaviSpeedCtrlMode" else get_int(key))
+  monkeypatch.setattr(state.op_params, "get_bool", lambda key: key in ("VehicleNaviDecelCancel", "VehicleNaviDecelCancelEarlyWarning"))
+  state._read_speedcam_params()
+  state.vehicleNaviRoutePathIndex = 8
+  # 80 km/h, a continuous warning, both previews first seen at the 2 km horizon.
+  for i, (value, offset, target, branch) in enumerate(((0x113, 1997, 633, 8), (box, 1999, 1468, path)), 1):
+    state.totalDistance = target - offset
+    state._handle_vehicle_navi_profile({"PROLONG_PROFILE_TYPE": 16, "PROLONG_VALUE": value,
+                                        "PROLONG_OFFSET": offset, "PROLONG_PATH_INDEX": branch}, i, None, False, False)
+
+  def tick(distance, *, active=True, fresh=True, accel=False, speed=80):
+    state.totalDistance = distance
+    state.hda_info_4a3 = {"MapSource": 2 if active else 0, "SPEED_LIMIT": speed}
+    cp = SimpleNamespace(dat={0x4a3: bytes(8)}, ts_nanos={"HDA_INFO_4A3": {"MapSource": 1}},
+                         _last_update_nanos=2 if fresh else 3_000_000_000)
+    ret = SimpleNamespace(speedLimit=float(speed), vEgo=25.0, gasPressed=False)
+    camera = state._update_vehicle_navi_events(cp, ret, active) or active
+    camera = state._apply_speedcam_policy(ret, camera, active, speed, accel)
+    state.update_speed_limit(ret, camera, distance_time_changed=False)
+    return ret
+
+  return state, tick
+
+
+@pytest.mark.parametrize("mode", range(4))
+def test_only_mode_two_separates_box_from_ignored_mobile_zone(monkeypatch, mode):
+  state, tick = _zone_then_box(monkeypatch, mode)
+  assert state.speedcamBumpDecel == (mode >= 2)
+  assert tick(0).speedLimitDistance == (479.75 if mode == 3 else 0)
+  assert tick(633).speedLimitDistance == (1 if mode == 3 else 0)
+  assert tick(809).speedLimitDistance == (1 if mode == 3 else 0)
+  for distance in (810, 1100, 1275, 1297, 1436):
+    ret = tick(distance)
+    assert ret.speedLimitDistance == (1468 - distance - 0.25 if mode == 2 else 1 if mode == 3 else 0)
+    if mode == 2:
+      assert ret.vehicleNaviActive and ret.vehicleNaviSpeed == ret.speedLimit == 80
+      assert state.vehicleNaviCameraStatusTarget == 480 and state.vehicleNaviCameraStatusEvent is None
+  # A falling status edge must not consume a separate, upcoming box.
+  assert tick(1436, active=False).speedLimitDistance == 31.75
+  assert tick(1469, active=False).speedLimitDistance == 0
+
+
+@pytest.mark.parametrize(("box", "path"), ((0x112, 9), (0xD2, 8), (0x113, 8), (0x116, 8)))
+def test_mode_two_ignores_off_path_wrong_speed_or_non_box(monkeypatch, box, path):
+  _, tick = _zone_then_box(monkeypatch, box=box, path=path)
+  assert tick(0).speedLimitDistance == tick(1200).speedLimitDistance == 0
+
+
+def test_mode_two_needs_live_warning_and_releases_after_box(monkeypatch):
+  state, tick = _zone_then_box(monkeypatch)
+  assert tick(0).speedLimitDistance == 0
+  assert tick(1100, fresh=False).speedLimitDistance == 0
+  assert tick(1200, accel=True).speedLimitDistance == 267.75
+  assert not state.speedcam_input_consumed
+  assert tick(1469).speedLimitDistance == 0
+  assert tick(1470, speed=60).speedLimitDistance == 359.75
+
+
+def test_mode_two_box_cancel_is_scoped_to_one_point(monkeypatch):
+  state, tick = _zone_then_box(monkeypatch)
+  state.speedcamSkipBox = True
+  assert tick(0, accel=True).speedLimitDistance == 0
+  assert not state.speedcam_input_consumed
+  assert tick(1200).speedLimitDistance == 267.75
+  assert tick(1250, accel=True).speedLimitDistance == 0
+  assert state.speedcam_input_consumed
+  assert tick(1300).speedLimitDistance == 0
+  state._add_vehicle_navi_event("camera", 80, 2, 2000 - state.totalDistance)
+  assert tick(1600).speedLimitDistance == 399.75
+
+
+def test_mode_two_precise_box_repeat_does_not_latch_zone(monkeypatch):
+  state, tick = _zone_then_box(monkeypatch)
+  assert tick(0).speedLimitDistance == 0
+  state.speedcam_policy.add_preview(0x112, 268, 1200)
+  assert tick(1200).speedLimitDistance == 267.75
+  assert tick(1469).speedLimitDistance == 0
+
+
+def test_mode_two_zone_does_not_replace_a_separate_warning(monkeypatch):
+  _, tick = _zone_then_box(monkeypatch)
+  assert tick(0).speedLimitDistance == 0
+  assert tick(868, active=False).speedLimitDistance == 599.75
+  assert tick(990).speedLimitDistance == 477.75
+  assert tick(1297).speedLimitDistance == 170.75
+
+
+def test_mode_two_box_first_received_during_warning(monkeypatch):
+  state, tick = _zone_then_box(monkeypatch, box=0x116)  # no valid box yet
+  assert tick(0).speedLimitDistance == tick(990).speedLimitDistance == 0
+  state.totalDistance = 990
+  state._handle_vehicle_navi_profile({"PROLONG_PROFILE_TYPE": 16, "PROLONG_VALUE": 0x112,
+                                      "PROLONG_OFFSET": 478, "PROLONG_PATH_INDEX": 8}, 3, None, True, False)
+  assert tick(990).speedLimitDistance == 477.75
+  assert tick(1297).speedLimitDistance == 170.75
+  assert tick(1469).speedLimitDistance == 0
+
+
+def test_mode_two_does_not_lose_active_box_when_zone_preview_expires(monkeypatch):
+  state, tick = _zone_then_box(monkeypatch, box=0x116)
+  assert tick(0).speedLimitDistance == 0
+  state.totalDistance = 201
+  state._handle_vehicle_navi_profile({"PROLONG_PROFILE_TYPE": 16, "PROLONG_VALUE": 0x112,
+                                      "PROLONG_OFFSET": 1999, "PROLONG_PATH_INDEX": 8}, 3, None, True, False)
+  assert tick(1600).speedLimitDistance == 599.75
+  state.speedcam_policy.add_preview(0xD1, 1900, 1700)
+  assert tick(1700).speedLimitDistance == 499.75
+  assert tick(2201).speedLimitDistance == 0
+
+
+def test_mode_two_withdraws_box_on_route_reset(monkeypatch):
+  state, tick = _zone_then_box(monkeypatch)
+  assert tick(0).speedLimitDistance == 0
+  assert tick(1000).speedLimitDistance == 467.75
+  state._clear_vehicle_navi_events()
+  assert tick(1001, active=False).speedLimitDistance == 0
+  assert not state.speedcam_policy.previews
+
+
+@pytest.mark.parametrize("profile", (0x110, 0x111, 0x64312))
+def test_mode_two_keeps_fixed_signal_and_rear_protection(monkeypatch, profile):
+  state, tick = _zone_then_box(monkeypatch)
+  assert tick(0).speedLimitDistance == 0
+  state.speedcamSkipBox = True
+  state.speedcam_policy.add_preview(profile, 200, 1200)
+  assert tick(1200, accel=True).speedLimitDistance == 1
+  assert not state.speedcam_input_consumed
+
+
 def test_speedcam_gas_tap_matches_cruise_timer():
   state = _speedcam_state()
   assert not any(state._update_speedcam_gas_tok(True) for _ in range(39))

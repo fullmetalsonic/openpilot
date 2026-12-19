@@ -11,7 +11,7 @@ from opendbc.car.carlog import carlog
 from opendbc.car.hyundai.hyundaicanfd import CanBus
 from opendbc.car.hyundai.casper_scc import CasperSccMonitor
 from opendbc.car.hyundai.paddle_mode4 import read_paddle_input
-from opendbc.car.hyundai.navi_speedcam import SpeedcamPolicy
+from opendbc.car.hyundai.navi_speedcam import CLASS_MOBILE_ZONE, SpeedcamPolicy
 from opendbc.car.hyundai.navi_turn import NaviTurn
 from opendbc.car.hyundai.section_average import SectionAverage
 from opendbc.car.hyundai.rear_gap import tbt_bsd_inputs
@@ -1132,8 +1132,12 @@ class CarState(CarStateBase):
     self.vehicleNaviRampCurveControl = self._read_op_bool("VehicleNaviRampCurveControl", True)
 
   def _read_speedcam_params(self):
-    # AutoNaviSpeedCtrlMode 3 (+mobile cameras) also decelerates for stock mobile zones (0x4BE kind 3).
-    self.speedcamMobileZoneDecel = self.op_params.get_int("AutoNaviSpeedCtrlMode") >= 3
+    mode = self.op_params.get_int("AutoNaviSpeedCtrlMode")
+    self.speedcamMobileZoneDecel = mode >= 3
+    self.speedcamSeparateBox = mode == 2
+    if not self.speedcamSeparateBox:
+      self.speedcam_policy.clear_following_box()
+    self.vehicleNaviZoneBox = None
     # Deceleration cancel request (+ / gas tap): one master toggle with a toggle per kind in its details.
     cancel = self.op_params.get_bool("VehicleNaviDecelCancel")
     self.speedcamSkipBox = cancel and self.op_params.get_bool("VehicleNaviDecelCancelBox")
@@ -1142,7 +1146,7 @@ class CarState(CarStateBase):
     self.speedcamSkipUnknown = cancel and self.op_params.get_bool("VehicleNaviDecelCancelUnknown")
     self.speedcam_policy.early_lead = cancel and self.op_params.get_bool("VehicleNaviDecelCancelEarlyWarning")
     # carrot_serv's stock-navigation bump source, mirrored to tell when a bump is actually decelerating.
-    self.speedcamBumpDecel = self.op_params.get_int("AutoNaviSpeedCtrlMode") >= 2
+    self.speedcamBumpDecel = mode >= 2
     self.speedcamBumpSpeed = float(self.op_params.get_int("AutoNaviSpeedBumpSpeed"))
     self.speedcamBumpTime = float(self.op_params.get_int("AutoNaviSpeedBumpTime"))
     self.speedcamBumpEndDistance = min(5000, max(0, self.op_params.get_int("AutoNaviSpeedBumpEndDistance"))) * 0.01
@@ -1182,7 +1186,12 @@ class CarState(CarStateBase):
       warning_active, int(round(warning_speed)), self.totalDistance, can_skip and (accel_rising or gas_tok),
       self.speedcamMobileZoneDecel, self.speedcamSkipBox, self.speedcamSkipMobileZone,
       # inside a section its cameras are the section's: + stays the section unlock
-      self.speedcamSkipUnknown and not getattr(ret, "vehicleNaviSectionActive", False))
+      self.speedcamSkipUnknown and not getattr(ret, "vehicleNaviSectionActive", False), zone_box=self.vehicleNaviZoneBox)
+    if not suppress and self.vehicleNaviZoneBox is not None and self.speedcam_policy.warning_class == CLASS_MOBILE_ZONE:
+      # The zone's virtual endpoint may already be behind us. Use only the separate box distance.
+      self.vehicleNaviCameraTarget = self.vehicleNaviZoneBox["target"]
+      ret.vehicleNaviActive = True
+      ret.vehicleNaviSpeed = ret.speedLimit = self.vehicleNaviZoneBox["speed"]
     if consume:
       self._consume_speedcam_input(accel_rising, gas_tok)
     return False if suppress else speed_limit_cam
@@ -2901,6 +2910,7 @@ class CarState(CarStateBase):
     return camera_active
 
   def _update_vehicle_navi_events_and_speed(self, cp, ret, speed_limit_cam, cp_alt=None):
+    self.vehicleNaviZoneBox = None
     ret.speedBumpDistance = 0.0
     ret.schoolZoneActive = False
     ret.vehicleNaviActive = False
@@ -3371,6 +3381,13 @@ class CarState(CarStateBase):
       camera = self.vehicleNaviCameraStatusEvent if speed_limit_cam else None
     else:
       camera = self.vehicleNaviCameraStatusEvent if speed_limit_cam else (cameras[0] if cameras else None)
+      # Only a route-accepted, nearest 0x4BE camera with a fresh, uninterrupted 0x4A3 warning.
+      # Leave the original status association intact so a gap cannot retire a future box.
+      if (self.speedcamSeparateBox and self.vehicleNaviCanControl and not self.canfd_ev4_navi and
+          not any_section_active and camera is None and speed_limit_cam and hda_map_cam and
+          camera_status_speed == hda_spd_kph and cameras and
+          self.speedcam_policy.following_box(cameras[0], camera_status_speed, self.totalDistance)):
+        self.vehicleNaviZoneBox = cameras[0]
     if camera is not None:
       self.vehicleNaviCameraTarget = camera["target"]
       ret.speedLimit = camera["speed"]

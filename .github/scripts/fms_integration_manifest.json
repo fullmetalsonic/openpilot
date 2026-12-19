@@ -73,10 +73,10 @@
     {
       "path": "docs/fms_integration_contract.md",
       "before_sha256": null,
-      "after_sha256": "d68557da2c9afca386ab309029241e9505ea396fff1b07d541fc6441010dc758",
+      "after_sha256": "cc54d6bcc811177ba81f59aa74529fd710d43cef777c99d78fa29bb7b36c0a8f",
       "kind": "blob",
       "asset": "fms_preservation/a24dd8e36e1f59ba0523.blob",
-      "asset_sha256": "d68557da2c9afca386ab309029241e9505ea396fff1b07d541fc6441010dc758"
+      "asset_sha256": "cc54d6bcc811177ba81f59aa74529fd710d43cef777c99d78fa29bb7b36c0a8f"
     },
     {
       "path": "docs/paddle_mode4.md",
@@ -150,6 +150,14 @@
       "asset_sha256": "d784121a618af71d4a1307f1430c738d8faaaaaa82a1e402822b612fdb2c2903"
     },
     {
+      "path": "docs/user/en/speed-deceleration.md",
+      "before_sha256": "58a5a7e1c44877a4707b728b49298d86101f97babe0c06bd7e1f6c31d33240c7",
+      "after_sha256": "d1213a3a5c3f262304409eb77b9aca85cf2b689498c5e69053fc2032e9198823",
+      "kind": "hunks",
+      "asset": "fms_preservation/9c7b9a0823f8d941888d.patch",
+      "asset_sha256": "cf4283b16806043e81b8b4467852b6d94010f6bd5ef566eb69e6c3d936054426"
+    },
+    {
       "path": "docs/user/ko/buttons-presets.md",
       "before_sha256": "50596f3b9be4afaaf9613b646f78091446a1a08af004f434ea2104e177407924",
       "after_sha256": "93c5a226fadc7066c45cc27664090b71ad1108b1f8a68cceda66aff4881001c5",
@@ -208,6 +216,14 @@
       "asset_sha256": "bd78d5a13b66c99b97bfce54620cd083c9dfaa56fc243cfac024e1579f9de791"
     },
     {
+      "path": "docs/user/ko/speed-deceleration.md",
+      "before_sha256": "f6b8593a1af7d48ec74a17d3bff25523eff6cd788e7f4668bf64d8fee8e7e568",
+      "after_sha256": "842960fe819aebbcd7821966c9901f3db87c859c371852bb2a192600252ab198",
+      "kind": "hunks",
+      "asset": "fms_preservation/03db289b4a6f8592f2e2.patch",
+      "asset_sha256": "ae2587b099e9fd0d4ec24d6e270b6a8d0f03b6c4950625c7049fbe1529e9ebb0"
+    },
+    {
       "path": "opendbc_repo/opendbc/car/car.capnp",
       "before_sha256": "056503d6c95fa535afbb9fbdb7a8ce5ec6ed7f8bf0a2ce6dd124f417aaa06e4d",
       "after_sha256": "e38b7da6fc908cb9b36fc8b230dea40a303830e3d5a9996de9f018315daf5234",
@@ -226,10 +242,10 @@
     {
       "path": "opendbc_repo/opendbc/car/hyundai/carstate.py",
       "before_sha256": "ae48ac820d6b4ef9659e0d3ee88a34f324a1ec680f3e56b5b4c8d52fadd3efab",
-      "after_sha256": "03057d730494f53c957a8403fdee11b4680ab4723e227e2ff4a12416e7d9b32c",
+      "after_sha256": "ce32ba7f8e8c729fcafb034b5b8566f0867d1b35b11afdad14d46a1428d327c5",
       "kind": "hunks",
       "asset": "fms_preservation/4a0877adfccb61ed9a47.patch",
-      "asset_sha256": "8ba55541038d07340620358fef9e408c17d813bd137f60c83794540e630e8c32"
+      "asset_sha256": "5dfe3348548f0334f09e1ab438b21467866f814c90e0b1bf04c1d93f9b9024dd"
     },
     {
       "path": "opendbc_repo/opendbc/car/hyundai/hyundaican.py",
@@ -255,6 +271,14 @@
       "kind": "hunks",
       "asset": "fms_preservation/25986e4483d5e1eb45e5.patch",
       "asset_sha256": "298bcafdc7808f9389d086104b462e6087bba676c6f0e08e1dbfb9d12e172112"
+    },
+    {
+      "path": "opendbc_repo/opendbc/car/hyundai/navi_speedcam.py",
+      "before_sha256": "1f2762e79773bc9e8896ed9bdc0fa0a2ec3e9f472f2919b0600f4e1c1a3f456c",
+      "after_sha256": "404af1e48cbe63c12000506162f8ed0abfbfc64965727d16d46522e1db96e288",
+      "kind": "hunks",
+      "asset": "fms_preservation/6cfe40e3f5877e9f21fe.patch",
+      "asset_sha256": "9516bcc9441a00551e3191851e959006b557d3a101a7ae2e8df995cbb2efb06b"
     },
     {
       "path": "opendbc_repo/opendbc/car/hyundai/paddle_mode4.py",
@@ -427,10 +451,10 @@
     {
       "path": "opendbc_repo/opendbc/car/hyundai/tests/test_speed_camera.py",
       "before_sha256": "b936b5c8abbbb2f89022b116944c2ccfa0e474724c3d27849609acaab94ca3ec",
-      "after_sha256": "f517a6079cce5b81f17cd5c283fad33fc440e7e1494d260ef1ceb02d6f86f760",
+      "after_sha256": "16e6e1722b8ea56587154338d260688bb81b4bd0c731f830b5307059428160e5",
       "kind": "hunks",
       "asset": "fms_preservation/48bc05d8633dd1d45a74.patch",
-      "asset_sha256": "975187f5cf97f869d0fd2b4b3a8b383065943d89cdc542eee95f8d884bd8850b"
+      "asset_sha256": "630d9dfdc3f23546da236a6ec3bace4375397625a7170d6b3879eddc035ddc2a"
     },
     {
       "path": "opendbc_repo/opendbc/car/hyundai/tests/test_steering_handover_controller.py",

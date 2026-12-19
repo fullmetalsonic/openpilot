@@ -1,0 +1,106 @@
+--- a/opendbc_repo/opendbc/car/hyundai/navi_speedcam.py
++++ b/opendbc_repo/opendbc/car/hyundai/navi_speedcam.py
+@@ -73,6 +73,11 @@
+     self.warning_start_distance = None
+     self.warning_class = None
+     self.skipped = False
++    self.clear_following_box()
++
++  def clear_following_box(self):
++    self.zone_box = None
++    self.skipped_zone_box = None
+ 
+   def clear(self):
+     self.previews = []
+@@ -99,6 +104,31 @@
+       "target": target, "saturated": saturated,
+     })
+ 
++  def _lead_window(self, speed):
++    lead = speed * WARNING_LEAD_M_PER_KPH
++    tolerance = max(WARNING_LEAD_MIN_TOLERANCE_M, lead * WARNING_LEAD_TOLERANCE)
++    far = lead + tolerance
++    zone_far = lead + ZONE_LEAD_TOLERANCE_M
++    if self.early_lead:
++      far = max(far, lead * EARLY_LEAD_FACTOR)
++      zone_far = max(zone_far, lead * EARLY_LEAD_FACTOR)
++    return lead, tolerance, far, zone_far
++
++  def following_box(self, camera, speed, total_distance):
++    """A separate point target after a mobile zone under one continuous warning."""
++    if (self.warning_class != CLASS_MOBILE_ZONE or self.warning_speed != speed or
++        camera["kind"] != KIND_BOX or camera["speed"] != speed):
++      return False
++    lead, _, far, zone_far = self._lead_window(speed)
++    if not 0 < camera["target"] - total_distance <= far:
++      return False
++    # A later preview can prune the passed zone while this same box is still ahead.
++    if camera is self.zone_box:
++      return True
++    return any(p["kind"] == KIND_MOBILE_ZONE and not p["flagged"] and p["speed"] == speed and
++               lead - ZONE_LEAD_TOLERANCE_M <= p["target"] - self.warning_start_distance <= zone_far and
++               p["target"] <= total_distance for p in self.previews)
++
+   def classify(self, speed, total_distance, starting=True, start_distance=None):
+     """Classify the warning at total_distance from same-speed previews (None when none match).
+ 
+@@ -108,15 +138,9 @@
+     Upgrades during a warning use precise previews only. A mobile zone (unflagged kind 3)
+     counts only when its target is one lead ahead of the warning start, whenever it arrived.
+     """
+-    lead = speed * WARNING_LEAD_M_PER_KPH
+-    tolerance = max(WARNING_LEAD_MIN_TOLERANCE_M, lead * WARNING_LEAD_TOLERANCE)
++    lead, tolerance, far, zone_far = self._lead_window(speed)
+     if start_distance is None:
+       start_distance = total_distance
+-    far = lead + tolerance
+-    zone_far = lead + ZONE_LEAD_TOLERANCE_M
+-    if self.early_lead:
+-      far = max(far, lead * EARLY_LEAD_FACTOR)
+-      zone_far = max(zone_far, lead * EARLY_LEAD_FACTOR)
+     candidates = []
+     late_hard = []
+     for p in self.previews:
+@@ -126,6 +150,10 @@
+           not lead - ZONE_LEAD_TOLERANCE_M <= p["target"] - start_distance <= zone_far):
+         continue
+       ahead = p["target"] - total_distance
++      # A precise repeat of the separately tracked box must not latch the whole zone after passage.
++      if (self.zone_box is not None and p["kind"] == KIND_BOX and not p["flagged"] and
++          abs(p["target"] - self.zone_box["target"]) < PREVIEW_MERGE_M):
++        continue
+       if p["saturated"]:
+         matched = starting and lead - tolerance <= ahead <= far
+         # A horizon-bound fixed/signal camera may still upgrade a running warning (the safe direction):
+@@ -151,7 +179,7 @@
+     return CLASS_MOBILE_ZONE
+ 
+   def update(self, warning_active, warning_speed, total_distance, accel_rising,
+-             mobile_zone_decel, skip_box, skip_mobile_zone, skip_unknown=False):
++             mobile_zone_decel, skip_box, skip_mobile_zone, skip_unknown=False, *, zone_box=None):
+     """Return (suppress_warning, consume_accel_button)."""
+     if not warning_active or warning_speed <= 0:
+       self.reset_warning()
+@@ -164,6 +192,8 @@
+       self.warning_speed = warning_speed
+       self.warning_start_distance = total_distance
+ 
++    if zone_box is not None:
++      self.zone_box = zone_box
+     current = self.classify(warning_speed, total_distance, starting=starting, start_distance=self.warning_start_distance)
+     # A warning never downgrades: a fixed camera inside a mobile zone keeps it hard.
+     if current is not None and (self.warning_class is None or current > self.warning_class):
+@@ -171,7 +201,12 @@
+     warning_class = CLASS_HARD if self.warning_class is None else self.warning_class
+ 
+     if warning_class == CLASS_MOBILE_ZONE and not mobile_zone_decel:
+-      return True, False
++      if zone_box is None:
++        return True, False
++      consume = skip_box and accel_rising and self.skipped_zone_box is not zone_box
++      if consume:
++        self.skipped_zone_box = zone_box
++      return skip_box and self.skipped_zone_box is zone_box, consume
+ 
+     skippable = ((warning_class == CLASS_BOX and skip_box) or
+                  (warning_class == CLASS_MOBILE_ZONE and skip_mobile_zone) or
