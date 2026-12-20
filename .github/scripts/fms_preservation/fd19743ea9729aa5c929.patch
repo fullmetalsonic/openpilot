@@ -6,8 +6,8 @@
  export const source = {
 -  commit: '38bd9f27888eedb28f977cb4db1f8680181ae6e2',
 -  url: 'https://github.com/ajouatom/openpilot/blob/38bd9f27888eedb28f977cb4db1f8680181ae6e2/openpilot/selfdrive/carrot_settings.json',
-+  commit: 'c3ea57abfa442bfe012c07226ac3f38b71903a8c',
-+  url: 'https://github.com/fullmetalsonic/openpilot/blob/c3ea57abfa442bfe012c07226ac3f38b71903a8c/openpilot/selfdrive/carrot_settings.json',
++  commit: '2a2131359c8f4c5031184b989c76e9a8d088c85e',
++  url: 'https://github.com/fullmetalsonic/openpilot/blob/2a2131359c8f4c5031184b989c76e9a8d088c85e/openpilot/selfdrive/carrot_settings.json',
    sha256: createHash('sha256').update(bytes).digest('hex'),
    count: catalog.params.length,
  };
