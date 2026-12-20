@@ -300,7 +300,7 @@ def test_production_oem_cancel_other_applied_modes_keep_paddle_interlock(product
 
 
 @pytest.mark.parametrize('fault', ['brake', 'gas', 'override', 'mainOff', 'avh', 'parking', 'disabled', 'longOff',
-                                 'independentHold', 'helperCancel', 'negative', 'carrot', 'invalid'])
+                                 'independentHold', 'helperCancel', 'negative', 'carrot', 'parallax', 'invalid'])
 def test_production_oem_cancel_does_not_bypass_real_veto_on_odd_tick(production_chain, fault):
   driver, ci, helper, cc, _, _ = production_chain
   driver.tick(0)
@@ -318,6 +318,7 @@ def test_production_oem_cancel_does_not_bypass_real_veto_on_odd_tick(production_
         'avh': (ci.CS.out, 'brakeHoldActive', True), 'parking': (ci.CS.out, 'parkingBrake', True),
         'disabled': (cc, 'enabled', False), 'longOff': (cc, 'longActive', False),
         'helperCancel': (helper, '_cruise_cancel_state', True), 'negative': (helper, '_activate_cruise', -1),
+        'parallax': (cc.actuators, 'parallaxActive', True),
         'carrot': (ci.CS.out, 'carrotCruise', 1), 'invalid': (ci.CS.out, 'canValid', False),
       }[fault]
       setattr(obj, name, value)
@@ -325,6 +326,7 @@ def test_production_oem_cancel_does_not_bypass_real_veto_on_odd_tick(production_
   assert ci.CC.paddle_gesture.state == GestureState.WAIT_RELEASE
   cc.enabled = cc.longActive = True
   cc.cruiseControl.override = False
+  cc.actuators.parallaxActive = False
   helper._cruise_cancel_state = False
   helper._activate_cruise = 0
   ci.CS.softHoldActive = 0

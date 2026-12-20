@@ -1,6 +1,6 @@
 --- a/openpilot/selfdrive/car/tests/test_hyundai_kick.py
 +++ b/openpilot/selfdrive/car/tests/test_hyundai_kick.py
-@@ -624,3 +624,122 @@
+@@ -624,3 +624,131 @@
    gate.owner.renewed = 10.02
    gate.observe_driver([(10_020_000_000, [packet]), lever_frame(0, 10.02)], NS(canValid=True), 10.02)
    assert not gate.update(True, 10.02)
@@ -33,6 +33,15 @@
 +  def click():
 +    tick('lfaButton', True)
 +    tick('lfaButton')
++
++  from openpilot.selfdrive.car.parallax_auto import ParallaxAuto
++  helper.parallax_auto = ParallaxAuto()
++  helper._carrot_cruise_mode, helper._lfa_button_mode = 3, 2
++  for paused in (False, True):
++    click()
++    assert helper.parallax_auto.paused == paused and helper._lat_enabled
++    assert helper.indicator_button is None and not gate.lfa_off_seen and not gate.lfa_resume_ns
++  helper._lfa_button_mode = 0
 +
 +  tick('cancel', True)
 +  tick('cancel')

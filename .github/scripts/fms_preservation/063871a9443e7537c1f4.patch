@@ -1,6 +1,6 @@
 --- a/openpilot/selfdrive/controls/tests/test_lateral_startup_control.py
 +++ b/openpilot/selfdrive/controls/tests/test_lateral_startup_control.py
-@@ -1,10 +1,10 @@
+@@ -1,15 +1,16 @@
  import ast
  import math
 -import time
@@ -12,17 +12,21 @@
  
  import numpy as np
  import pytest
-@@ -17,7 +17,8 @@
- from opendbc.car.vehicle_model import VehicleModel
+ 
+ from openpilot.cereal import car, log
++from openpilot.selfdrive.car.parallax_auto import SECTION, CROSSING, CURVE, STOPPED_LEAD
+ from openpilot.common.realtime import DT_CTRL
+ from openpilot.common.constants import CV
+ from openpilot.selfdrive.car.voice_indicator import set_lane_change_blinkers
+@@ -18,6 +19,7 @@
  from opendbc.car.interfaces import CarInterfaceBase
- from openpilot.selfdrive.controls.lib.carrot_cruise import candidate as carrot_cruise_candidate
--from openpilot.selfdrive.controls.lib.drive_helpers import clip_curvature, get_lag_adjusted_curvature, laneless_curvature_smooth_tau
-+from openpilot.selfdrive.controls.lib.drive_helpers import laneless_curvature_smooth_tau, clip_curvature, get_lag_adjusted_curvature
+ from openpilot.selfdrive.controls.lib.carrot_cruise import candidate as carrot_cruise_candidate, decel_only, uses_steering
+ from openpilot.selfdrive.controls.lib.drive_helpers import clip_curvature, get_lag_adjusted_curvature, laneless_curvature_smooth_tau
 +from openpilot.selfdrive.controls.lib.laneless_curve_centering import LanelessCurveCentering
  from openpilot.selfdrive.controls.lib.latcontrol import MIN_LATERAL_CONTROL_SPEED
  from openpilot.selfdrive.controls.lib.latcontrol_torque import LatControlTorque
  from openpilot.selfdrive.controls.lib.lateral_readiness import LateralStartupGate, lateral_vehicle_parameters
-@@ -31,19 +32,19 @@
+@@ -31,12 +33,11 @@
    path = Path(__file__).parents[1] / 'controlsd.py'
    tree = ast.parse(path.read_text(encoding='utf8'))
    cls = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == 'Controls')
@@ -35,9 +39,10 @@
 -        'time': time, 'carrot_cruise_candidate': carrot_cruise_candidate,
 +        'MIN_LATERAL_CONTROL_SPEED': MIN_LATERAL_CONTROL_SPEED,
 +        'ACTUATOR_FIELDS': tuple(car.CarControl.Actuators.schema.fields),
+         'decel_only': decel_only, 'uses_steering': uses_steering,
          'clip_curvature': clip_curvature, 'get_lag_adjusted_curvature': get_lag_adjusted_curvature,
          'laneless_curvature_smooth_tau': laneless_curvature_smooth_tau,
-         'resolve_vehicle_model_steer_ratio': resolve_vehicle_model_steer_ratio,
+@@ -44,7 +45,8 @@
          'lateral_vehicle_parameters': lateral_vehicle_parameters,
          'set_lane_change_blinkers': set_lane_change_blinkers,
          'inhibit_faulted_controls': inhibit_faulted_controls,
@@ -47,7 +52,7 @@
    exec(compile(ast.Module(body=nodes, type_ignores=[]), str(path), 'exec'), ns)
    cp = car.CarParams.new_message(brand='hyundai', steerRatio=12.81, wheelbase=2.84, mass=1600,
                                   rotationalInertia=2700, centerToFront=1.136,
-@@ -68,12 +69,34 @@
+@@ -69,12 +71,34 @@
    settings = {'AlwaysLateral': True, 'SteerRatioRate': 88, 'CustomSR': 0, 'LatSmoothSec': 13}
    params = NS(get_float=lambda k: float(settings.get(k, 0)), get_int=lambda k: int(settings.get(k, 0)),
                get_bool=lambda k: bool(settings.get(k, False)))
@@ -82,8 +87,8 @@
 +  assert (cc.leftBlinker, cc.rightBlinker) == expected
  
  
- @pytest.mark.parametrize('fault', ['pandaCanFault', 'stockSccFault'])
-@@ -165,6 +188,111 @@
+ @pytest.mark.parametrize('fault', ['pandaCanFault', 'stockSccFault', 'stockSccLeadFrozen', 'stockSccLeadUnavailable', 'stockFcaFault'])
+@@ -166,6 +190,126 @@
      assert 'SteerRatioRate' in reads and 'CustomSR' in reads
  
  
@@ -129,7 +134,7 @@
 +  assert max(map(abs, limited)) <= .000602
 +
 +
-+@pytest.mark.parametrize('veto', ['driver', 'lane_setting', 'blinker', 'parallax'])
++@pytest.mark.parametrize('veto', ['driver', 'lane_setting', 'blinker', 'parallax', SECTION, CROSSING])
 +def test_curve_centering_reaches_torque_target_without_changing_shared_curvature(veto):
 +  control, step = control_fixture()
 +  control.lateral_startup.ready = True
@@ -155,7 +160,7 @@
 +  assert cc.actuators.curvature == pytest.approx(.003, abs=1e-8)
 +  assert torque.desiredLateralAccel < cc.actuators.curvature * sm['carState'].vEgo**2 - .1
 +
-+  if veto == 'parallax':
++  if veto in ('parallax', SECTION, CROSSING):
 +    cp = control.CP.as_builder()
 +    cp.openpilotLongitudinalControl = True
 +    control.CP = cp.as_reader()
@@ -173,7 +178,22 @@
 +    cc, torque = step()
 +    assert cc.actuators.parallaxActive and control.curve_steer_target is not None
 +    assert torque.desiredLateralAccel < cc.actuators.curvature * sm['carState'].vEgo**2 - .1
-+    model.action.parallaxMode = 2
++    if veto == 'parallax':
++      model.action.parallaxMode = 2
++    else:
++      # Mode 3 may only trim the longitudinal PID, even when Parallax is active.
++      sm['carState'].carrotCruise = 0
++      sm['longitudinalPlan'] = log.LongitudinalPlan.new_message()
++      model.action.parallaxMode = 3
++      model.action.parallaxAcceleration = -.2
++      model.action.parallaxCurvature = 0.
++      control.LoC.parallax_trim = .1
++      for section in (CURVE, STOPPED_LEAD):
++        sm['carState'].parallaxAutoState = model.action.parallaxSection = section
++        cc, _ = step()
++        assert cc.actuators.parallaxActive and control.curve_steer_target is not None
++      model.action.parallaxCurvature = .002
++      sm['carState'].parallaxAutoState = model.action.parallaxSection = veto
 +  elif veto == 'driver':
 +    sm['carState'].steeringPressed = True
 +  elif veto == 'lane_setting':
@@ -185,7 +205,7 @@
 +    cc, torque = step()
 +  assert torque.desiredLateralAccel == pytest.approx(cc.actuators.curvature * sm['carState'].vEgo**2)
 +  assert control.curve_steer_target is None
-+  if veto == 'parallax':
++  if veto in ('parallax', SECTION, CROSSING):
 +    assert cc.actuators.parallaxActive and cc.actuators.curvature == pytest.approx(.002)
 +    now += 200_000_000
 +    cc, _ = step()

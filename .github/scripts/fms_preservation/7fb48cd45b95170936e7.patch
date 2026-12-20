@@ -1,0 +1,40 @@
+--- a/openpilot/selfdrive/carrot/server/services/git_config.py
++++ b/openpilot/selfdrive/carrot/server/services/git_config.py
+@@ -209,6 +209,24 @@
+     return 1, str(exc)
+ 
+ 
++def selected_fetch_depth(repo_dir: str, remote: str, name: str) -> list[str]:
++  """A single-branch checkout does not prefetch local upstreams. Keep their histories connected."""
++  heads = _remote_heads(repo_dir, remote)
++  if name not in heads:
++    raise GitConfigError(f"Branch {remote}/{name} no longer exists")
++  sha = heads[name]
++  tracked = _git(repo_dir, "for-each-ref", "--format=%(upstream:remoteref)", "refs/heads")
++  if any(heads.get(ref.removeprefix("refs/heads/")) == sha for ref in tracked.splitlines()):
++    return []
++  return _depth_for_tip(repo_dir, sha)
++
++
++def _depth_for_tip(repo_dir: str, sha: str) -> list[str]:
++  # A depth-1 fetch of an already complete tip would cut its history.
++  present = not _git(repo_dir, "cat-file", "--batch-check", stdin=f"{sha}\n").endswith(" missing")
++  return [] if present else ["--depth=1"]
++
++
+ def fetch_branch_commands(repo_dir: str, remote: str, name: str, *, refresh: bool = False) -> Iterator[list[str]]:
+   """Shallow clone: yield the fetch `git switch -c <name> --track <remote>/<name>` needs, since fetch_all_commands
+   no longer brings foreign branches. Nothing on a full clone, when a local <name> exists (switch uses it; refresh=True,
+@@ -225,10 +243,8 @@
+   sha = _remote_heads(repo_dir, remote, local).get(name)
+   if not sha or refs.get(tracking) == sha:
+     return
+-  # A depth-1 fetch marks its tip shallow even when the commit is already complete here, cutting that history.
+-  present = not _git(repo_dir, "cat-file", "--batch-check", stdin=f"{sha}\n").endswith(" missing")
+-  # shortcut: a depth-1 tip that a tracked branch later fast-forwards onto stays shallow and blocks --ff-only until a repo reset; upgrade if seen.
+-  yield ["git", "fetch", *([] if present else ["--depth=1"]), remote, f"+{local}:{tracking}"]
++  # A future fast-forward to a shallow side tip may still require deepening.
++  yield ["git", "fetch", *_depth_for_tip(repo_dir, sha), remote, f"+{local}:{tracking}"]
+ 
+ 
+ def main() -> int:

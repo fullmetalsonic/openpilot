@@ -1,6 +1,6 @@
 --- a/docs/user/en/buttons-presets.md
 +++ b/docs/user/en/buttons-presets.md
-@@ -99,11 +99,18 @@
+@@ -101,11 +101,18 @@
  | `1` | Cruise off, then Ready |
  | `2` | Cruise off, then Ready plus automatic-deceleration state |
  | `3` | Activate Carrot cruise |

@@ -47,6 +47,7 @@ def screen():
   view._rect = view.rect
   view._fade_texture = object()
   view._plot_mode = 0
+  view._side_shown = False
   view._alert_renderer.will_render.return_value = (None, False)
   view._hud_renderer.drawing_top_icons.return_value = False
   view._render_diagnostics = Mock()

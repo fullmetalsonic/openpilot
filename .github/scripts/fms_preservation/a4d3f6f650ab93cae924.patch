@@ -15,19 +15,20 @@
      "time": SimpleNamespace(monotonic=lambda: 100.0),
      "gui_app": SimpleNamespace(is_recording=lambda: False), "messaging": Mock(),
      "native_draw": SimpleNamespace(active=lambda: False),
-@@ -41,9 +44,11 @@
+@@ -41,10 +44,12 @@
      setattr(view, name, Mock())
    view.stream_type = 0
    view.rect = SimpleNamespace(x=0, y=0, width=540, height=960)
 +  view._rect = view.rect
    view._fade_texture = object()
    view._plot_mode = 0
+   view._side_shown = False
    view._alert_renderer.will_render.return_value = (None, False)
 +  view._hud_renderer.drawing_top_icons.return_value = False
    view._render_diagnostics = Mock()
    view._render_diagnostics.values = {}
    view._render_diagnostics.call.side_effect = lambda label, callback, *args: callback(*args)
-@@ -97,4 +102,22 @@
+@@ -98,4 +103,22 @@
    assert rl.draw_rectangle_rec.call_count == int(suppressed or not camera)
    view._hud_renderer.render.assert_called_once()
    view._alert_renderer.render.assert_called_once()

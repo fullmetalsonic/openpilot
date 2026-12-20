@@ -1,5 +1,9 @@
 # CarrotPilot 제품 작업 지침
 
+## 2026-12-21 개인 패치 10개
+
+[현행 통합 계약](docs/fms_integration_contract.md)을 먼저 적용한다. 3번에 운전자 조향 OFF → ON에 의한 깜박이 전용 재개를 포함하며, 10번은 내비 감속 모드 2에서 연속 안내 중 다음 박스형을 놓치지 않는 처리다. 당크 레디 전환은 직접 조향 전환과 구분한다. 이전 날짜의 분류와 게시 기록은 이력으로 보존한다.
+
 ## 2026-12-17 CarrotAssist 복원 이후의 기준
 
 기존 어시스턴트 제외 기록은 이전 버전용이다. 앞으로 원본 CarrotAssist와 원본 로그 전송을 따르고, 개인 패치 9개는 docs/fms_integration_contract.md의 최신 분류를 따른다. 기존 DM 구현과 DisableDM을 유지한다. 설정 권한을 허용한 음성 요청에도 같은 설정 범위를 적용한다. 개별 권한을 자동으로 켜지 않는다.
@@ -192,6 +196,37 @@ Upstream history below is evidence of its own policy
 and field observations, not permission to replace these FMS contracts.
 
 # Repository memory
+
+## Public update log
+
+- Before publishing to `carrot-wip`, review the release against the last public version. For substantial user-facing changes, update the root `CHANGELOG.md` in the same release. Keep the README link working.
+- Write in Korean, newest first, using the public release date in Korea. Group related commits into one short heading with a brief explanation of what users will notice. Mention affected devices, prerequisites, changed defaults or buttons, required restarts and experimental status when relevant. Link to an existing guide for details.
+- Include major features, important behavior changes, significant compatibility changes and fixes that materially affect users. Skip routine tuning, minor UI edits, refactors, tests, packaging bumps, repeated version pins and internal work. If nothing qualifies, leave the log unchanged.
+- Check each entry against the public diff. Exclude private vehicle experiments and unpublished features. Distinguish offline models from versions users can run. Never auto-post to Discord as part of this rule.
+
+## Project notes
+
+- 2026-12-18: Restore only the manual right lane indication's 2.5 m clearance
+  from right boundary to road edge at samples 0/4/8. Check at request time,
+  preserving intent and active holds. Full approach gating lost 12 requests
+  versus 5 with this check. Fixed-input replay of 527 segments/68 routes:
+  native 471->466, delayed 470->465, external 472->467. Suppresses owner
+  12a1/4+0.86 curb case. Video confirms a lost right-turn-lane entry at
+  11f5/8+24.29 (2.32 m), and four manual starts delayed 0.30..0.65 s.
+  Not all video available, no closed-loop or physical lamp proof. No vehicle
+  writes. Private .analysis/scratch/2026-12-18-indicator-edge.
+
+- 2026-12-13: Owner wants route slowing 1–2 s earlier, ATC lane change and
+  indicator cancellation on countersteer, and external-only bump control when
+  connected. Extend route response by up to 2 s, using at most half of the
+  approach distance before the existing plateau. Same-input replay of two
+  fast approaches crosses ego speed 1.25/1.41 s earlier. Match executing ATC
+  direction to driver torque or explicit fork cancellation even after the
+  live cue drops. With one frame of input skew, recorded-input replay retains
+  97 right requests after cancellation before the fix and zero after it.
+  All 321 bump selections carry external SDI 22, no stock fallback. Preserve
+  existing source policy. Desktop checks 1160 and Wiki tests 25 pass. No
+  post-change driving or physical lamp validation. Private evidence in work/dec13.
 
 - 2026-12-12 evening: Owner reports late route braking in three uploaded segments
   and authorizes fix/commit/push. All use afc25184a. First turn has route58.7->48.8

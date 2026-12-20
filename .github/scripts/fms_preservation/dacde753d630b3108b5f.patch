@@ -110,5 +110,5 @@
 +
 +
  def test_carrot_cruise_mode(params):
+   assert all(p['name'] != 'CarrotParallaxV4' for p in params)
    item = next(p for p in params if p['name'] == 'CarrotCruiseMode')
-   assert (item['min'], item['default'], item['max'], item['unit']) == (0, 0, 2, 1)

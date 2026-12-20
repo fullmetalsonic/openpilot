@@ -73,7 +73,7 @@ def normal_acc_eligible(CC, out, *, allow_oem_cancel=False):
               and out.canValid and out.cruiseState.available and not out.accFaulted
               and str(out.gearShifter) == "drive"
               and not (out.brakePressed or out.gasPressed or out.brakeHoldActive or out.parkingBrake)
-              and not out.carrotCruise
+              and not out.carrotCruise and not CC.actuators.parallaxActive
               and all(math.isfinite(v) for v in (out.vEgo, out.aEgo, CC.actuators.accel, CC.actuators.jerk)))
 
 

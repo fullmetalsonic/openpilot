@@ -1,0 +1,40 @@
+--- a/openpilot/selfdrive/carrot/server/tests/test_git_config.py
++++ b/openpilot/selfdrive/carrot/server/tests/test_git_config.py
+@@ -605,16 +605,21 @@
+ 
+ 
+ @pytest.mark.parametrize("api", ["job", "sync"])
+-def test_web_branch_list_on_shallow_clone_lists_ls_remote_without_download(web_dispatcher, api):
++def test_web_branch_list_on_shallow_clone_lists_ls_remote_without_download(web_dispatcher, api, monkeypatch):
++  from openpilot.selfdrive.carrot.server.services import branch_catalog
+   dispatcher, device, commands = web_dispatcher
+   seed, remotes, _ = shallow_layout(device)
++  monkeypatch.setattr(branch_catalog, "UPSTREAM_URL", remotes["origin"].as_uri())
++  monkeypatch.setattr(branch_catalog, "FORK_URL", remotes["fork"].as_uri())
+   result = dispatch(dispatcher, api, "git_branch_list")
+   assert result["ok"], result
+   assert FETCH_ALL not in commands
+   advertised = {f"{name}/{line.split(chr(9))[1].removeprefix('refs/heads/')}"
+                 for name in remotes for line in git(device, "ls-remote", "--heads", name).splitlines()}
+   assert len(advertised) == 12
+-  assert set(result["branches"]) == advertised | {"carrot-wip"}
++  # FMS labels the fixed second source by its owner regardless of the configured Git remote alias.
++  assert set(result["branches"]) == {ref.replace("fork/", "fullmetalsonic/", 1) for ref in advertised} | {"carrot-wip"}
++  assert result["remote_errors"] == {}
+   assert not has_ref(device, "refs/remotes/origin/long-line") and not has_ref(device, "refs/remotes/fork/ahead")
+   assert missing_objects(device, seed, "long-line", "ahead")
+   result = dispatch(dispatcher, api, "git_pull")
+@@ -624,9 +629,12 @@
+ 
+ @pytest.mark.parametrize("api", ["job", "sync"])
+ @pytest.mark.parametrize("branch", ["ahead", "same-as-tip"])
+-def test_web_checkout_never_fetched_branch_on_shallow_clone(web_dispatcher, api, branch):
++def test_web_checkout_never_fetched_branch_on_shallow_clone(web_dispatcher, api, branch, monkeypatch):
++  from openpilot.selfdrive.carrot.server.services import branch_catalog
+   dispatcher, device, _ = web_dispatcher
+   seed, remotes, _ = shallow_layout(device)
++  monkeypatch.setattr(branch_catalog, "UPSTREAM_URL", remotes["origin"].as_uri())
++  monkeypatch.setattr(branch_catalog, "FORK_URL", remotes["fork"].as_uri())
+   result = dispatch(dispatcher, api, "git_checkout", branch=f"origin/{branch}", kind="remote", remote="origin", name=branch)
+   assert result["ok"], result
+   assert git(device, "branch", "--show-current") == branch

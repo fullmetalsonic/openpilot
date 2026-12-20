@@ -131,11 +131,37 @@ def test_gap_button_and_external_setting_share_latest_value(mode4):
   press(mode4, ButtonType.paddleLeft)
   helper._paddle_gap_writer._queue.join()
   assert params.get_int("LongitudinalPersonality") == 1
-  CS.pcmCruiseGap = 4  # existing physical gap-button PCM absolute setting
+  CS.pcmCruiseGap = 4  # stale camera gap must not replace the last accepted web + paddle change
   press(mode4, ButtonType.gapAdjustCruise)
   press(mode4, ButtonType.paddleRight)
   helper._paddle_gap_writer._queue.join()
-  assert params.writes[-2:] == [3, 2]
+  assert params.writes[-2:] == [1, 0]  # op long cycles our 1 to 0, right remains at minimum
+
+
+def test_ready_is_normal_acc_but_active_parallax_cannot_queue_a_gap(mode4):
+  from openpilot.selfdrive.car.parallax_auto import READY
+  helper, cs, cc, params, calls = mode4
+  helper._carrot_cruise_mode = 3
+  cs.parallaxAutoState = READY
+  cc.actuators.parallaxActive = True
+  press(mode4, ButtonType.paddleRight)
+  helper._paddle_gap_writer._queue.join()
+  assert not params.writes and not calls
+  cc.actuators.parallaxActive = False
+  drive_events(mode4)
+  press(mode4, ButtonType.paddleRight)
+  helper._paddle_gap_writer._queue.join()
+  assert params.writes == [2] and not calls
+
+
+def test_stock_gap_still_uses_camera_value_with_ordered_writer(mode4):
+  helper, cs, _, params, _ = mode4
+  helper.CP.openpilotLongitudinalControl = False
+  params.values['LongitudinalPersonality'] = 0
+  cs.pcmCruiseGap = 4
+  press(mode4, ButtonType.gapAdjustCruise)
+  helper._paddle_gap_writer._queue.join()
+  assert params.writes == [3]
 
 
 @pytest.mark.parametrize("cycle_levels", [2, 3, 4])
@@ -193,6 +219,7 @@ def test_storage_failure_stops_relative_requests(mode4, failure):
 
 def test_pcm_gap_still_clamped_to_vehicle_max(mode4):
   helper, CS, _, params, _ = mode4
+  helper.CP.openpilotLongitudinalControl = False
   params.values.update(LongitudinalPersonality=0, LongitudinalPersonalityMax=3)
   CS.pcmCruiseGap = 4
   press(mode4, ButtonType.gapAdjustCruise)
@@ -369,6 +396,7 @@ def test_public_update_checks_control_freshness_and_current_batch_cancel(mode4, 
   helper, CS, CC, params, _ = mode4
   helper.assistant_speed = AssistantSpeed(tmp_path)
   helper.assistant_speed_valid = False
+  helper.nRoadLimitSpeed = 0  # no live navigation in this fixture
   helper._cruise_speed_min = 30
   helper.update_params = lambda *args: None
   helper._update_carrot_man = lambda *args: None

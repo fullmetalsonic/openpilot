@@ -57,7 +57,7 @@
 +      return nominal, limited
 +
 +    # Parallax steering has its own curvature target. Release any existing trim through the normal rate limit.
-+    parallax_lateral = CC.actuators.parallaxActive and model.action.parallaxMode == 2
++    parallax_lateral = CC.actuators.parallaxActive and uses_steering(model.action)
 +    enabled = (not parallax_lateral and self.curve_centering_pct > 0 and CS.useLaneLineSpeed == 0 and not self.lanefull_mode_enabled and
 +               not self.sm['lateralPlan'].useLaneLines and self.sm.valid['carState'] and
 +               CS.gearShifter == car.CarState.GearShifter.drive and not CS.steeringPressed and

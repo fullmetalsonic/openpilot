@@ -342,6 +342,8 @@ class Car:
       self.kick_output.observe_lfa(CS, self.v_cruise_helper.indicator_button)
     CS.useLaneLineSpeed = self.v_cruise_helper.useLaneLineSpeedApply
     CS.carrotCruise = 1 if self.v_cruise_helper.carrot_cruise_active else 0
+    CS.parallaxAutoState = (self.v_cruise_helper.parallax_auto.state(CS, self.sm, time.monotonic(), self.v_cruise_helper.parallax_curves)
+                            if self.v_cruise_helper._carrot_cruise_mode == 3 else 0)
 
     self.CI.CS.softHoldActive = CS.softHoldActive
     # Same-process authority survives ticks in which controls_update skips apply.
