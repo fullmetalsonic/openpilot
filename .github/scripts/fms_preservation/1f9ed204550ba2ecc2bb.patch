@@ -1,0 +1,46 @@
+--- a/openpilot/selfdrive/car/tests/test_assistant_speed.py
++++ b/openpilot/selfdrive/car/tests/test_assistant_speed.py
+@@ -122,3 +122,43 @@
+   step(helper, cs, state(cs))
+   assert helper.v_cruise_kph != 100
+   assert helper.params.get_int('LongitudinalPersonality') == gap_before
++
++
++@pytest.mark.parametrize('action,value', [('speed_set', 100), ('speed_up', None), ('gap_set', 2)])
++def test_fms_same_batch_cancel_rejects_voice_without_replay(voice, action, value):
++  helper, root = voice
++  helper.CP.pcmCruise = False
++  cs = make_cs()
++  sm = state(cs)
++  before = helper.params.get_int('LongitudinalPersonality')
++  request(root, action, value)
++  helper.update_v_cruise(cs, sm, True, paddle_cancel_seen=True)
++  assert read_json(root / 'result.json')['status'] == 'rejected'
++  assert helper._cruise_cancel_state
++  assert helper._activate_cruise < 0
++  helper._cruise_cancel_state = False
++  assert step(helper, cs, state(cs)) == 83
++  assert helper.params.get_int('LongitudinalPersonality') == before
++
++
++def test_fms_mode4_voice_gap_uses_same_ordered_writer_as_paddles(voice):
++  from openpilot.selfdrive.carrot.paddle_gap import PaddleGapWriter
++  from openpilot.selfdrive.car.tests.test_paddle_gap import MemoryParams
++  helper, root = voice
++  helper._paddle_mode = 4
++  params = MemoryParams()
++  helper._paddle_gap_writer = writer = PaddleGapWriter(lambda: params)
++  helper.params.values['LongitudinalPersonality'] = 3
++  helper.params.values['LongitudinalPersonalityMax'] = 4
++  helper.params.values['CruiseGapLevels'] = 4
++  try:
++    request(root, 'gap_set', 2)
++    cs = make_cs()
++    step(helper, cs, state(cs))
++    writer._queue.join()
++    assert params.writes == [1]
++    helper.params.values['LongitudinalPersonality'] = params.get_int('LongitudinalPersonality')
++    step(helper, cs, state(cs))
++    assert read_json(root / 'result.json')['status'] == 'applied'
++  finally:
++    writer.close()

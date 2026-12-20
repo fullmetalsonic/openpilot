@@ -9,10 +9,11 @@ from openpilot.selfdrive.car import cruise
 from openpilot.selfdrive.car.tests.test_toyota_pcm_mode0 import full_helper, make_cs, step  # noqa: F401
 
 
-@pytest.mark.parametrize('phase', ['params', 'bluetooth'])
+@pytest.mark.parametrize('phase', ['params', 'bluetooth', 'assistant', 'finish'])
 @pytest.mark.parametrize('brand', ['hyundai', 'toyota'])
-def test_full_cruise_localizes_wait_and_clears_previous_frame(full_helper, monkeypatch, phase, brand):  # noqa: F811
+def test_full_cruise_localizes_wait_and_clears_previous_frame(full_helper, monkeypatch, tmp_path, phase, brand):  # noqa: F811
   helper = full_helper
+  helper.assistant_speed = cruise.AssistantSpeed(tmp_path / 'assistant')
   helper.CP.brand = brand
   helper.CP.pcmCruise = brand == 'toyota'
   elapsed = [0, 0]
@@ -22,6 +23,8 @@ def test_full_cruise_localizes_wait_and_clears_previous_frame(full_helper, monke
   owner, method = {
     'params': (helper, 'update_params'),
     'bluetooth': (helper.bluetooth_commands, 'read'),
+    'assistant': (helper.assistant_speed, 'read'),
+    'finish': (helper.assistant_speed, 'finish'),
   }[phase]
   original = getattr(owner, method)
 
@@ -37,7 +40,7 @@ def test_full_cruise_localizes_wait_and_clears_previous_frame(full_helper, monke
   assert measured[f'cruise_{phase}_cpu_ms'] == 4.
   assert measured['cruise_total_ms'] == 71.
   assert measured['cruise_total_cpu_ms'] == 4.
-  assert len(measured) == 8
+  assert len(measured) == 12
   assert helper._activate_cruise == 0
   monkeypatch.setattr(owner, method, original)
   assert step(helper, make_cs()) == 83.

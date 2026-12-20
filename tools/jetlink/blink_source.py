@@ -11,6 +11,8 @@ from openpilot.common.atc_params import right_lane_change_distance
 from openpilot.selfdrive.carrot.signal_road_policy import signal_detection_suspended as confirmed_highway
 from blink_protocol import LIMIT, encode, finite, fresh
 from blink_policy import Policy, AutomaticSignals
+from blink_voice import VoiceLaneSignal
+from openpilot.selfdrive.controls.lib.desire_lib.assistant_lane import ROOT as ASSISTANT_LANE_ROOT
 from blink_tbt import TbtBlinker, right_front_clear
 from blink_turn_location import observations as turn_observations, navigation_cancelled
 from blink_boundary import BoundaryEvents, vehicle_allowed as boundary_vehicle_allowed
@@ -111,6 +113,9 @@ def main(fd, ble=False, kick=False):
     from opendbc.car.hyundai.hyundaicanfd import BlinkerHold
     fms_hold = BlinkerHold()
   automatic = AutomaticSignals()
+  lfa_supported = kick and fingerprint == 'KIA_SORENTO_HEV_4TH_GEN'
+  last_resume_ns, lane_idle = 0, False
+  voice, voice_tap = VoiceLaneSignal(), ObservationFeedback()
   tbt = TbtBlinker()
   boundary = BoundaryEvents(read_json(RUNTIME/'boundary-indicator.json', {}))
   observation = ObservationSignals(read_json(RUNTIME/'boundary-indicator.json', {}))
@@ -159,7 +164,14 @@ def main(fd, ble=False, kick=False):
     mode = params.get_int('AutoBlinkerControl')
     mode = mode if mode in (0, 1, 2) else 0
     # Physical lever and explicit Bluetooth taps/holds keep their normal behavior.
-    auto_paused = getattr(cs, 'cruiseCancelState', False)
+    cruise_cancelled = getattr(cs, 'cruiseCancelState', False)
+    resume_ns = feedback.get('lfa_resume_ns')
+    if not (lfa_supported and cruise_cancelled and cs.latEnabled and fresh(feedback.get('stamp'), now, .2) and
+            type(resume_ns) is int and 0 < resume_ns <= now * 1e9):
+      resume_ns = 0
+    auto_paused = cruise_cancelled and not resume_ns
+    if resume_ns != last_resume_ns:
+      last_resume_ns, lane_idle = resume_ns, False
     auto_fresh = all(k in sm.services and sm.valid[k] and sm.alive[k] and
                      fresh(sm.recv_time[k], now, 1.0 if k == 'carrotMan' and automatic.direction else .35)
                      for k in ('modelV2', 'carrotMan'))
@@ -171,9 +183,16 @@ def main(fd, ble=False, kick=False):
     if auto_fresh:
       meta, ss = sm['modelV2'].meta, sm['selfdriveState']
       position, target = turn_observations(sm, now)
+      # Re-arming is not a turn cue. Consume old cues and require an idle gap
+      # before allowing the lamp of a subsequent lane change.
+      if (resume_ns and auto_valid and sm.recv_time['modelV2'] > resume_ns / 1e9 and
+          not meta.autoTurnSignalLaneChange and str(meta.laneChangeState) == 'off'):
+        lane_idle = True
+      lane = meta.autoTurnSignalLaneChange and sm['carControl'].latActive and (not resume_ns or lane_idle)
+      cue = ss.atcTurnStartMonoTime if ss.atcTurnStartMonoTime > resume_ns else 0
       auto = automatic.update(now, mode, auto_valid,
-                              ss.atcTurnStartMonoTime / 1e9, str(ss.atcTurnDirection), sm['carrotMan'].atcType,
-                              str(meta.desire), str(meta.autoTurnSignal) if meta.autoTurnSignalLaneChange and sm['carControl'].latActive else None,
+                              cue / 1e9, str(ss.atcTurnDirection), sm['carrotMan'].atcType,
+                              str(meta.desire), str(meta.autoTurnSignal) if lane else None,
                               speed=cs.vEgo, angle=cs.steeringAngleDeg, heading=turn_heading(sm, now),
                               distance=sm['carrotMan'].xDistToTurn, position=position, target=target,
                               travel=travelled, use_travel=True,
@@ -194,7 +213,8 @@ def main(fd, ble=False, kick=False):
                    right_front_clear(sm['radarState']))
     tbt_auto = tbt.update(now, enabled=tbt_enabled, distance_limit=tbt_distance,
                           front_clear=front_clear,
-                          valid=(auto_valid and fresh(sm.recv_time['carrotMan'], now, .35) and
+                          # This lamp can authorize steering. Only a real cruise reset may restore it.
+                          valid=(not cruise_cancelled and auto_valid and fresh(sm.recv_time['carrotMan'], now, .35) and
                                  sm['carControl'].latActive and params.get_int('LaneChangeNeedTorque') == 0),
                           cs=cs, model=sm['modelV2'] if auto_fresh else None, nav=sm['carrotMan'] if auto_fresh else None,
                           manual=bool(commands) or (fresh(feedback.get('stamp'), now, .35) and feedback.get('state') == 'driver_override'),
@@ -215,7 +235,7 @@ def main(fd, ble=False, kick=False):
     own_tap = (observation.owned is not None and tap_echo.matches(
       now, cs, observation.owned[1], observation.owned[0], observation_feedback.value))
     observe_auto = observation.update(now, meta,
-      allowed=(not auto_paused and mode in (1, 2) and observation_enabled and ok and model_fresh and
+      allowed=(not cruise_cancelled and mode in (1, 2) and observation_enabled and ok and model_fresh and
                observation_allowed(cs, sm['carControl'], sm['modelV2'], observed_source, now, observation.owned is not None, own_tap) and
                (observation.owned is not None or fresh(feedback.get('stamp'), now, .35) and feedback.get('state') == 'ready')),
       busy=bool(commands) or auto is not None or (policy.hold is not None and policy.hold['source'] != 'observation') or
@@ -223,10 +243,28 @@ def main(fd, ble=False, kick=False):
       record=record_ownership)
     if auto is None and observe_auto:
       auto = observe_auto
+    peer_fresh = fresh(feedback.get('stamp'), now, .35)
+    # Only a worker with live receiver feedback for this vehicle advertises a path.
+    # Bind a request to that worker for its lifetime, even across adapter handoff.
+    voice.advertise(now, fingerprint, ok and mode == 2 and peer_fresh and feedback.get('state') in
+      ('ready', 'waiting', 'sending', 'waiting_previous_signal', 'driver_override'),
+      lambda record: atomic_json(ASSISTANT_LANE_ROOT/'indicator-device.json', record))
+    voice_auto = voice.select(meta, cs,
+      allowed=(mode == 2 and not cruise_cancelled and auto_valid and sm['carControl'].latActive),
+      peer_ready=peer_fresh and not feedback.get('lamps') and not feedback.get('accepted_id') and (
+        feedback.get('state') == 'ready'), hold=policy.hold,
+      busy=(auto is not None or bool(commands) or not peer_fresh or feedback.get('state') == 'driver_override'))
+    if voice_auto:
+      auto = voice_auto
     local_observation = (auto is not None and auto[0] == 'observation') or (auto is None and (policy.hold is None or policy.hold['source'] == 'observation'))
     policy_valid = (not auto_paused and ok and model_fresh) if local_observation else auto_valid
     commands, hold = policy.update(now, mode, ok, commands, cs.vEgo, cs.steeringAngleDeg,
                                   str(cs.gearShifter), remote, auto, policy_valid)
+    if voice.bind(hold):
+      # Persist ownership before sending, so a process restart cannot reinterpret the lamp as a lever press.
+      record_ownership({'time': now, 'direction': 1 if voice.direction == 'left' else 2, 'voice_fingerprint':fingerprint})
+    voice_hold = hold if voice.direction and hold and hold['id'] == voice.hold_id else None
+    voice_tap.prepare_tap(now, voice_hold, 0., cs)
     observation_feedback.prepare(now, hold, meta, cs)
     receiver_override = fresh(feedback.get('stamp'), now, .35) and feedback.get('state') == 'driver_override'
     # Kick reports a verified physical lever override; external receiver echoes
@@ -267,7 +305,7 @@ def main(fd, ble=False, kick=False):
     boundary_direction = {'left':1, 'right':2}.get(str(getattr(meta, 'manualLaneIndicator', 'none')), 0)
     boundary_commands = boundary.read(now, boundary_direction,
       getattr(meta, 'manualLaneIndicatorMonoTime', 0)/1e9,
-      allowed=(not auto_paused and not hasattr(meta, 'observedIndicator') and mode in (1, 2) and params.get_bool('ManualLaneChangeIndicator') and
+      allowed=(not cruise_cancelled and not hasattr(meta, 'observedIndicator') and mode in (1, 2) and params.get_bool('ManualLaneChangeIndicator') and
                ok and model_fresh and not commands and not hold and
                boundary_vehicle_allowed(cs, boundary_direction) and
                adjacent_lane(cs, sm['modelV2'], boundary_direction, now) and
@@ -276,6 +314,7 @@ def main(fd, ble=False, kick=False):
       record=record_ownership)
     commands = commands + boundary_commands
     display.update(now, mode=mode, ok=ok, cs=cs, meta=meta, hold=hold,
+      paused=lfa_supported and auto_paused and str(cs.gearShifter) == 'drive',
       activated=hold is not None and activated_id == hold['id'],
       peer=feedback.get('state') if fresh(feedback.get('stamp'), now, .35) else 'missing',
       automatic=automatic, tbt=tbt, tbt_enabled=tbt_enabled and auto_fresh, front_clear=front_clear,
@@ -300,6 +339,7 @@ def main(fd, ble=False, kick=False):
     submitted = False
     try:
       sock.send(encode({'stamp': now, 'ok': bool(ok), 'events': commands, 'hold': wire_hold(hold), 'devices':devices,
+                        **({'lfa_resume_ns': resume_ns} if resume_ns else {}),
                         'activated':activated_id is not None, 'relights':policy.relights,
                         'b1_hold':ble and not native_hold,
                         'turn_phase':automatic.reason, 'turn_position':bool(automatic.journey.active and automatic.journey.active['target'] is not None),
@@ -307,12 +347,20 @@ def main(fd, ble=False, kick=False):
                         # Only this admitted high-speed TBT request may use its
                         # native lamp as ordinary lane-change input. Voice and
                         # observation holds remain isolated even with source=lane.
-                        'tbt_lane_request': (hold['id'] if kick and hold and
+                        'tbt_lane_request': (hold['id'] if kick and hold and not voice_hold and
                           tbt_auto == ('lane', 'right') and hold['source'] == 'lane' and hold['direction'] == 'right' else None),
                         'indicator_origin':hold['source'] if hold else None}))
       submitted = True
     except BlockingIOError:
       pass  # Never buffer commands for delivery after congestion.
+    if voice_hold and hold and hold['id'] == voice_hold['id']:
+      # The board's own lamp observation can supply the missing carState lamp sample.
+      receiver_hold = feedback.get('accepted_id') if ble and feedback.get('lamps') is not None else activated_id
+      confirmation = submitted and ok and acknowledged and voice.confirmed(hold, receiver_hold, feedback, cs)
+      atomic_json(ASSISTANT_LANE_ROOT/'signal.json', {
+        'id': voice.request, 'route': voice.route, 'direction': voice.direction, 'time': now, 'confirmed': bool(confirmation),
+        'board_lamp': bool(ble and confirmation and feedback.get('lamps') is not None),
+        'tap': voice_tap.sent(now, feedback, submitted and ok)})
     if mode:
       native_start = {}
       if (kick and submitted and ok and hold and hold['source'] == 'observation' and

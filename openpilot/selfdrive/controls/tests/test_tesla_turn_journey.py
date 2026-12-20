@@ -177,6 +177,7 @@ def test_modeld_passes_validated_pose_and_hold_permission_to_actual_desire_updat
   exec(code, namespace)
   assert received[-1]["turn_hold_allowed"]
   assert received[-1]["turn_pose"] == (N, .5)
+  assert received[-1]["assistant_valid"]
   assert received[-1]['atc_valid']
   assert received[-1]['indicator_yaw_rate'] == pytest.approx(-.2)
   for service in ('carrotMan', 'radarState'):
@@ -196,6 +197,7 @@ def test_modeld_passes_validated_pose_and_hold_permission_to_actual_desire_updat
   namespace['indicator_valid'] = True
   sm.recv_time['radarState'] -= .4
   exec(code, namespace)
+  assert not received[-1]["assistant_valid"]
   assert not received[-1]['atc_valid']
   assert received[-1]["turn_hold_allowed"] and received[-1]["turn_pose"] == (N, .5)
   sm.logMonoTime['livePose'] -= 400_000_000

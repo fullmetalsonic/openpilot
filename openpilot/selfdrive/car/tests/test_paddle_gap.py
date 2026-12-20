@@ -364,8 +364,12 @@ def test_off_direct_gap_button_and_web_value_remain_supported(mode4):
 
 @pytest.mark.parametrize("valid", [False, True])
 @pytest.mark.parametrize("raw_cancel", [False, True])
-def test_public_update_checks_control_freshness_and_current_batch_cancel(mode4, valid, raw_cancel):
+def test_public_update_checks_control_freshness_and_current_batch_cancel(mode4, valid, raw_cancel, tmp_path):
+  from openpilot.selfdrive.carrot.assistant_speed import AssistantSpeed
   helper, CS, CC, params, _ = mode4
+  helper.assistant_speed = AssistantSpeed(tmp_path)
+  helper.assistant_speed_valid = False
+  helper._cruise_speed_min = 30
   helper.update_params = lambda *args: None
   helper._update_carrot_man = lambda *args: None
   helper._prepare_brake_gas = lambda *args: None

@@ -390,7 +390,10 @@ class SelfdriveD:
         valid=self.sm.all_checks(['pandaStates'])):
       self.events.add(EventName.pandaCanFault)
     if self.vehicle_fault_monitor.update_scc(
-        CS.stockSccFault, CS.radarInput.receiveMonoTime * 1e-9, valid=CS.canValid and not CS.canTimeout):
+        CS.stockSccFault, CS.radarInput.receiveMonoTime * 1e-9, valid=CS.canValid and not CS.canTimeout,
+        no_lead_recovery=CS.stockSccNoLeadRecovery, no_lead_interruption=CS.stockSccNoLeadInterruption,
+        confirmed=CS.stockFcaFaultConfirmed or CS.stockSccLeadUnavailable or CS.stockSccLeadFrozen,
+        fca_fault=CS.stockFcaFault):
       self.events.add(EventName.stockSccFault)
 
     for i, pandaState in enumerate(self.sm['pandaStates']):
@@ -721,6 +724,7 @@ class SelfdriveD:
     elif self.sm.updated['modelV2']:
       meta = self.sm['modelV2'].meta
       if (meta.laneChangeState == LaneChangeState.laneChangeStarting and
+          meta.atcLaneChange and
           self.atc_lane_change_state_last in (LaneChangeState.off, LaneChangeState.preLaneChange) and
           self.sm.alive['carrotMan'] and self.sm.valid['carrotMan']):
         # Cereal enum readers compare equal to integer constants but hash by
@@ -825,9 +829,9 @@ class SelfdriveD:
 
 
 def main():
-  # Move the 100 Hz state loop off the control and camera CPU. On CPU 7
-  # modeld (FIFO 54) retains priority over selfdrived (FIFO 53).
-  config_realtime_process(7, Priority.CTRL_HIGH)
+  # Keep the 100 Hz state loop with controlsd on CPU 6. CPU 7 hosts modeld
+  # and the lower-priority driver-monitoring model; preserve their CPU headroom.
+  config_realtime_process(6, Priority.CTRL_HIGH)
   s = SelfdriveD()
   s.run()
 

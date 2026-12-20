@@ -1668,6 +1668,34 @@ function highlightSettingSearchText(text, query) {
   return carrotSettingsRuntime.search.highlight(text, query, { escape: escapeHtml });
 }
 
+function appendRelatedSettings(row, item) {
+  if (!Array.isArray(item.related)) return;
+  const links = document.createElement("div");
+  links.className = "setting-related";
+  for (const name of item.related) {
+    // Look up the filtered catalog so unsupported controls never get a link.
+    const target = findSettingItemByName(name);
+    if (!target || name === item.name) continue;
+    const button = document.createElement("button");
+    button.type = "button";
+    const title = getSettingDetailTitle(target.item);
+    button.textContent = target.item.detail_parent === item.name
+      ? `${getUIText("setting_detail_link", "Details")} · ${title}`
+      : title;
+    button.onclick = () => {
+      if (CURRENT_GROUP === SETTING_INLINE_SEARCH_GROUP) exitSettingInlineSearchSurface();
+      return selectSettingSearchEntry({
+        name,
+        group: target.group,
+        detailParent: target.item.detail_parent,
+        searchOnly: target.item.search_only,
+      });
+    };
+    links.appendChild(button);
+  }
+  if (links.childElementCount) row.appendChild(links);
+}
+
 async function selectSettingSearchEntry(entry) {
   try {
     const detailParent = String(entry.detailParent || "");
@@ -1683,7 +1711,7 @@ async function selectSettingSearchEntry(entry) {
       return;
     }
     pendingSettingFocus = { group: entry.group, name: entry.name };
-    if (CURRENT_GROUP === entry.group && !CURRENT_SETTING_DETAIL && screenItems && screenItems.style.display !== "none") {
+    if (!detailParent && CURRENT_GROUP === entry.group && !CURRENT_SETTING_DETAIL && screenItems && screenItems.style.display !== "none") {
       focusSettingItem(entry.name);
       return;
     }
@@ -1695,7 +1723,7 @@ async function selectSettingSearchEntry(entry) {
         focusSettingItem(entry.name);
         return;
       }
-      await activateSettingGroup(entry.group, true);
+      if (CURRENT_GROUP !== entry.group) await activateSettingGroup(entry.group, true);
       await selectSettingDetail(entry.group, detailParent, true);
       return;
     }
@@ -1736,6 +1764,31 @@ async function findPhoneSettings(query, id) {
   const item = entries.find(entry => entry.item.name === names[0])?.item;
   const spokenTitle = title => (title || item?.name || "").split(/[:：]/, 1)[0].trim();
   return { status: "found", total, firstKo: spokenTitle(item?.title), firstEn: spokenTitle(item?.etitle) };
+}
+
+// The paired assistant may navigate only to an actual setting available in this
+// device's filtered catalog. Never accept URLs, scripts or parameter values.
+async function openAssistantSetting(name) {
+  if (!/^[A-Za-z][A-Za-z0-9_]{0,100}$/.test(String(name || ""))) return "unavailable";
+  showPage("setting", true);
+  await loadSettings();
+  if (typeof switchSettingTab === "function") await switchSettingTab("carrot");
+  const entry = rebuildSettingSearchEntries().find(item => item.name === name && item.source !== "profile");
+  if (!entry) return "unavailable";
+  // Entry rendering schedules its initial scroll reset on the next frame.
+  // Let it finish before placing the assistant's requested row in view.
+  const afterPaint = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  await afterPaint();
+  if (CURRENT_PAGE !== "setting") return "failed";
+  await selectSettingSearchEntry(entry);
+  if (entry.detailParent && CURRENT_SETTING_DETAIL !== entry.detailParent) {
+    await selectSettingDetail(entry.group, entry.detailParent, true);
+  }
+  await afterPaint();
+  if (CURRENT_PAGE !== "setting") return "failed";
+  const visible = Array.from(document.querySelectorAll('.setting[data-setting-name]'))
+    .some(row => row.dataset.settingName === name && row.offsetParent !== null);
+  return visible && focusSettingItem(name, "instant") ? "opened" : "failed";
 }
 
 // Overlay panel DOM state (visibility, scope, labels, results, debounce) lives
@@ -2005,7 +2058,13 @@ function loadSettingDocumentationPanel(contextPanel, name, renderToken) {
     const article = settingDocumentationRuntime.renderAst(document, payload.ast, {
       text: getUIText,
     });
-    content.appendChild(article);
+    // The row already shows the summary. Keep the full Wiki available on demand.
+    const details = document.createElement("details");
+    const summary = document.createElement("summary");
+    summary.textContent = getUIText("setting_doc_title", "Detailed guide");
+    details.append(summary, article);
+    content.classList.add("setting-doc-ast");
+    content.appendChild(details);
     contextPanel.root.dataset.docSource = `${payload.source || ""}#${payload.anchor || ""}`;
     contextPanel.root.dataset.docContentSource = payload.content_source || "";
     contextPanel.setContent("description", content);
@@ -2750,6 +2809,7 @@ async function renderItems(group, options = {}) {
 
     el.appendChild(top);
     el.appendChild(d);
+    appendRelatedSettings(el, p);
 
     const popularTopValues = Array.isArray(popularEntry?.top_values) ? popularEntry.top_values : [];
     let contextPanel = null;
@@ -3157,7 +3217,10 @@ async function renderItems(group, options = {}) {
   syncSettingLiveRefresh();
 
   if (pendingSettingFocus?.group === group) {
-    requestAnimationFrame(() => focusSettingItem(pendingSettingFocus.name));
+    const pending = pendingSettingFocus;
+    requestAnimationFrame(() => {
+      if (pendingSettingFocus === pending) focusSettingItem(pending.name);
+    });
     return;
   }
 

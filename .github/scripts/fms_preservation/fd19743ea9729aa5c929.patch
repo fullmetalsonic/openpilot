@@ -1,0 +1,18 @@
+--- a/tools/carrot_assistant/catalog.mjs
++++ b/tools/carrot_assistant/catalog.mjs
+@@ -4,12 +4,13 @@
+ const bytes = readFileSync(new URL('./catalog.json', import.meta.url));
+ const catalog = JSON.parse(bytes);
+ export const source = {
+-  commit: '38bd9f27888eedb28f977cb4db1f8680181ae6e2',
+-  url: 'https://github.com/ajouatom/openpilot/blob/38bd9f27888eedb28f977cb4db1f8680181ae6e2/openpilot/selfdrive/carrot_settings.json',
++  commit: 'c3ea57abfa442bfe012c07226ac3f38b71903a8c',
++  url: 'https://github.com/fullmetalsonic/openpilot/blob/c3ea57abfa442bfe012c07226ac3f38b71903a8c/openpilot/selfdrive/carrot_settings.json',
+   sha256: createHash('sha256').update(bytes).digest('hex'),
+   count: catalog.params.length,
+ };
+ const aliases = [
++  ['디엠', 'dm', 'disabledm', '운전자 감시', 'driver monitoring'],
+   ['깜박', '깜빡', '방향지시', '방향 지시', 'blinker', 'indicator', 'turn signal'],
+   ['앞차', '앞 차', '차간', '차 간', 'following', 'cruisegap', 'gap'],
+   ['밝기', '밝게', '어두', 'brightness', 'bright'],

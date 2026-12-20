@@ -1,0 +1,11 @@
+--- a/docs/user/en/speed-deceleration.md
++++ b/docs/user/en/speed-deceleration.md
+@@ -69,6 +69,8 @@
+ | `1` | Fixed cameras and average-speed zones |
+ | `2` | Mode 1 plus speed bumps |
+ | `3` | Mode 2 plus mobile-camera events |
++
++Mode 2 ignores mobile enforcement zones. If the stock warning continues at the same speed limit after the zone preview point, the next eligible box camera on the route uses its own remaining distance. The existing completion time and deceleration rate still apply. Stock navigation CAN and camera control must be enabled. Missing previews or inaccurate distances can delay or prevent deceleration.
+ 
+ The event type, limit, and distance must all be valid. An average-speed zone retains its target until the end distance; mobile-camera events are used only in mode `3`.
+ 

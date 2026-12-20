@@ -11,7 +11,7 @@ class Publisher:
     self.previous, self.ended, self.ended_at = None, None, 0.
 
   def update(self, now, *, mode, ok, cs, meta, hold, activated, peer, automatic, tbt, tbt_enabled,
-             front_clear, observed_source, auto_valid, atc_type):
+             front_clear, observed_source, auto_valid, atc_type, paused=False):
     # All failures are confined to optional display metadata. No commands or leases are modified.
     try:
       value = None
@@ -24,6 +24,8 @@ class Publisher:
         reason = automatic.reason if origin == 'turn' else tbt.reason if origin == 'tbt' else 'turning' if origin == 'manual_turn' else 'active'
         value = {'origin': origin, 'direction': hold['direction'], 'state': 'confirmed' if activated else 'request',
                      'reason': reason if activated or peer == 'ready' else 'peer'}
+      elif mode and ok and paused:
+        value = {'origin': 'auto', 'direction': 'none', 'state': 'paused', 'reason': 'cruise_cancel'}
       elif mode and ok and meta is not None:
         direction = str(getattr(meta, 'indicatorPrepareDirection', 'none'))
         source = str(getattr(meta, 'indicatorPrepareSource', ''))
@@ -40,7 +42,7 @@ class Publisher:
             reason = 'bsd' if cs.rightBlindspot else 'front' if not front_clear else reason
           value = {'origin': 'tbt', 'direction': 'right', 'state': 'prepare', 'reason': reason}
       if value is not None:
-        self.previous, self.ended = value, None
+        self.previous, self.ended = (None if value['state'] == 'paused' else value), None
       elif self.previous is not None:
         previous, self.previous = self.previous, None
         origin = previous['origin']

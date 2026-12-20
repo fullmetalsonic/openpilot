@@ -1,5 +1,9 @@
 # CarrotPilot 제품 작업 지침
 
+## 2026-12-17 CarrotAssist 복원 이후의 기준
+
+기존 어시스턴트 제외 기록은 이전 버전용이다. 앞으로 원본 CarrotAssist와 원본 로그 전송을 따르고, 개인 패치 9개는 docs/fms_integration_contract.md의 최신 분류를 따른다. 기존 DM 구현과 DisableDM을 유지한다. 설정 권한을 허용한 음성 요청에도 같은 설정 범위를 적용한다. 개별 권한을 자동으로 켜지 않는다.
+
 ## 2026-11-07 어시스턴트 없는00a6815 로컬 통합
 
 사용자 지정 원본·helper 기준은 `00a6815b802f34e483f28a8f35510f80ba1ce949`다. Git 부모/게시 WIP35c35c2 위의 검증된8d67935 미커밋45경로를 대조·사본 보존한 뒤8d→00a의13커밋·76경로를 접합한다. 최초 ChatGPT 추가860a6fe는 선택범위 밖이며 tools/carrot_assistant와 웹assistant 소스/번들 기능을 포함하지 않는다. 이는 선택 버전 예외이며 개인 패치8번째로 세지 않는다. 향후 어시스턴트 포함은 별도 사용자 결정 없이 되살리지 않는다.
@@ -188,6 +192,166 @@ Upstream history below is evidence of its own policy
 and field observations, not permission to replace these FMS contracts.
 
 # Repository memory
+
+- 2026-12-12 evening: Owner reports late route braking in three uploaded segments
+  and authorizes fix/commit/push. All use afc25184a. First turn has route58.7->48.8
+  while a released-pedal gas floor holds65; route overrides now last only while
+  accelerator is held. Other source policies remain. Second compact turn is
+  flattened by80m support; add centred40m circumcircle with30..45deg chord-angle
+  fade and real endpoint support. Keep gentle-kink treatment, spatial2s-bounded
+  response, factor/floor, passed-bend release and camera/bump/CAN calculations.
+  Same-input replay changes right-turn TBT13m46.7->26.5kph; not road validation.
+  Five reproductions fail before fix;682 related desktop checks and25 Wiki tests
+  pass. Preserve vehicle SPI experiments; this turn requests push, not deployment.
+  Private evidence: new-chat/work/route-late-20261212.
+
+- 2026-12-12: Owner replaces fixed5s route lookahead with speed-gap-dependent
+  response and requests commit/push to carrot-wip. Centre 80m curvature estimates
+  at their middle support point; use original future heading changes to release
+  passed bends. Trimmed first40m retain conservative one-sided estimates. Apply
+  MapTurnSpeedFactor/floor to physical targets before approach planning. Invert
+  d=(u²-target²)/(2a)+u*T, T=clip((vEgo-target)/a,0,2s), lower-bound by target;
+  use every intervening constraint. No camera/bump/CAN policy or MPC changes.
+  Recorded-input replay is not a prediction of changed driving or road validation.
+  Preserve the existing SPI vehicle experiments; no vehicle deployment requested
+  in this turn. Private evidence: new-chat/work/route-speed-20261212.
+
+- 2026-12-11: Owner explicitly approves PR622 removal of freeway/city pre-lane
+  preparation and automatic left ATC admission, including both settings. Keep
+  manual/assistant lane changes, right ATC dashed admission, recent-solid hold,
+  earlier-exit and OEM BSD vetoes. Integrate Mapbox token trimming, empty404,
+  gzip MVT and externalRouteActive gating; valid arrival instructions retain
+  priority over stock TBT even below1m. Add end/stale priority-release checks.
+  Submitted gzip path fails four regressions: truncated/corrupt streams escape
+  OSError handling and decoded/multimember payloads bypass1MiB bound. Use bounded
+  GzipFile reading and normalize decode errors, never caching failed payloads.
+  Related desktop914 checks pass/9 skips, final changed tests100 pass. This is
+  automated validation, not road validation; retain route-speed and SPI work.
+
+- 2026-12-11: Carnival2e2 has Kick enabled but no ECAN0 0x3C1/8; SPAS CRCs
+  are valid, safetyParam188 lacks Kick and no indicator frames are submitted.
+  Inspect93 uploaded segments;25 contain lamps. ECAN0 0x417/8 is independent
+  lever input: byte5 bits2/4 left/right, byte7 bits0/2 detents, CRC8 poly1D
+  init0 xor30.7674 observed frames pass; short releases precede lamp tails,
+  held levers persist, hazards alone stay neutral. Counter repeats while idle.
+  Bind 0x3C1 or0x417 at fingerprint time, prefer3C1, no runtime substitution
+  or model allowlist. Keep SPAS/harness checks, neutral recovery, freshness,
+  exclusive output and driver priority. Alternate lever fields are published
+  only from the verified Kick observer. No new TX address or Panda firmware
+  change.26 monotonic-time-aligned log replays/155094 states recognize12left/
+  16right presses and admit a synthetic tap on latest neutral inputs; not
+  closed-loop or physical lamp validation.1270 desktop checks/2native skips,
+  25Wiki pass; APRK/Panda tests require Linux CI. Private evidence under
+  .analysis/scratch/2026-12-11-carnival-bt. No vehicle changes.
+
+- 2026-12-11: Owner authorizes route-turn algorithm replacement, including
+  acceleration after curve exit. Replace time_wait with distance-domain v²
+  backward braking, retaining separate5s preview and downstream factor/floor.
+  Cache route XY/cumulative distance; sample bounded300..800m with NumPy,
+  display300m. Fix first-long-segment negative interpolation; retain progressive
+  nearest-leg matching. Circumcircle plus legacy conservative curvature bound,
+  absolute heading variation protects U-turns. Relax only concentrated small
+  kinks with160m forward support,10..20deg fade and at most half curvature;
+  sustained arcs/S-bends are not flattened by signed cancellation. Trimming
+  travelled points cannot change the forward-only decision. Short endpoints
+  use supported spans, never extrapolation; passed curves do not hold speed.
+  This supersedes the earlier instruction to retain the old backward profile.
+  Desktop605 and parked C4 604 checks pass; native headless HUD draw excluded,
+  retained in CI. Four recorded routes/1139 windows keep87 sharp-window limits;
+  received sparse gentle kink95->149kph is a calculated candidate, not road
+  ground truth. Native replay is faster, not closed-loop validation. Private
+  evidence: new-chat/work/route-quality-20261211. No production vehicle install.
+
+- 2026-12-11: Owner requests about5s earlier navigation-polyline turn slowing,
+  fixed for now, without a new setting or camera/bump changes. Keep the existing
+  backward speed profile; apply a separate current-speed*5s preview afterwards.
+  Take the minimum over current/intervening points and the interpolated boundary,
+  bounded by available geometry. Long curves cannot consume this extra margin;
+  never advance the release past a current curve or skip an intervening bend.
+  Keep route/source admission, factor/floor and stock CAN curve policies intact.
+  Remove unused camera-CtrlEnd initialization; do not tie route lead to it.
+  Related378 desktop checks pass, including production geometry and unchanged
+  camera/bump curves. Synthetic constant-speed comparison is not road validation.
+  KO/EN guides/catalog/Wiki describe fixed preview and short-route limitations.
+
+- 2026-12-11: Owner1279/1 CAN alert at12:04:58 follows100.150ms in card apply,
+  117.592ms carState and112.034ms sendcan gaps; raw CAN remains live/valid.
+  radarcan's100ms ego-batch timeout explains immediate disable; the blocking
+  subcall is unproven. SPI retry burst starts about2s later. Add bounded wall/CPU
+  phase metrics for card/Kick/Hyundai controller and a separate correlated apply
+  peak, preserving state-tail peak, CPU placement, timeouts and CAN commands.
+  Restore configured camera/bump approach rate and distance for stock/external
+  navigation: remove PR610's2s lead and0.8 rate scale, keep stock support and
+  separate exit-taper lead. Owner settings25kph/5s/1.5m/s2 remain unchanged.
+  Related827 desktop checks and25Wiki checks pass;2 native cases defer to Linux.
+  Source route preview's old3s lookup is commented out; no lead-time setting.
+  Recorded diagnostics/local tests do not prove the100ms cause or road behavior.
+  Private evidence: new-chat/work/drive-20261211. Preserve vehicle SPI experiments.
+
+- 2026-12-10: Owner-authorized parked C4 CPU trials restore selfdrived7->6
+  at unchanged FIFO53. Stable Jetson USB intervals: main-thread runnable wait
+  selfdrived204->83ms/s, DM119->8ms/s; state-loop p99 period22->19ms, model
+  inference41.6->41.5ms. UI tradeoff19.9->18.2Hz in repeated comparison.
+  Actual C4 UI0..3,6 trial showed no useful load-sharing gain; keep UI6 and
+  do not adopt PR621 wholesale. Other placements/clocks/IRQs remain unchanged.
+  UI-only restart inherits the manager's preimported old module; verify live
+  thread masks and restart manager for source changes. No driving validation
+  or C3 measurements. See docs/camera_core5_trial.md and private new-chat/work/
+  coretrial-20261210. Preserve unrelated vehicle SPI experiment files.
+
+- 2026-12-10: Integrate PR620 Tesla Model Y Gen2 receive support, excluding its
+  installer remote rewrite. Require Model Y, bus2 0x399/8B, bus0 0x1E5/8B and
+  no legacy UI_warning/7B; vehicle body bus needs both 0x3F5/8B and 0x40A/8B.
+  Missing belt wiring stays unlatched; enforce new body-frame lengths and replace
+  Panda's UI_warning watchdog with VehicleStatus instead of dropping body liveness.
+  Preserve legacy radar/settings/FSD/control paths. Ten private NAS segments:
+  eight legacy streams/50852 updates match baseline CarState and parser validity;
+  two Gen2-format streams pass5954 post-warmup parser updates. Protocol matches
+  do not independently identify hardware revisions or prove closed-loop control.
+  Local1265 tests/877 subtests pass,49 abstract/nonapplicable skips; Windows CFFI
+  test binding groups the packed ID word to match GCC data offset6. Linux CI
+  follows publication. Model X retains baseline missing torque-table limitation;
+  only its Tesla-specific configuration is tested. No vehicle writes or road test.
+
+- 2026-12-10: Review and integrate PR618 Bosch isolated incomplete-scan grace.
+  Skip one incomplete 10 Hz scan without feeding partial slots to association;
+  repeated drops within 1 s, malformed/time errors and 300 ms stale data still
+  fault. Hold at most 250 ms. Limit acceleration midpoint interpolation to an
+  individual object gap below 300 ms as well as a single provider skip; two
+  absent-object regressions fail on the submitted PR and pass with this bound.
+  734 focused Bosch checks pass with desktop hardware/IPC stubs. A retained
+  Elantra rlog gives 600 identical normal provider outputs; injecting one missing
+  frame skips once and recovers. This is recorded-input replay, not road proof or
+  a fix for the underlying SPI dack_nack. Shared image/NAS validation follows.
+  No vehicle writes. Private evidence: new-chat/work/pr618-core-20261210.
+
+- 2026-12-10: CPU placement audit: September22 approved parked C4 A/B/A used
+  planner/radarcan4, card/radard5, controls/selfdrived/camera6, model/DM7.
+  Later approved display-only changes did not move these critical processes.
+  PR617/083ac63f (ssikssik; merged by thftgr December9 22:04 KST) moves
+  selfdrived6->7, radard5->4, encoder3->1, touch/display IRQ5->2 and narrows
+  background masks; numerical realtime priorities and clock limits stay intact.
+  Reviewed author's nine available PRs; no earlier CPU-affinity mutation found.
+  PR619 clock options remain separate/unmerged at this audit. Owner morning
+  before/after logs verify the new placements. Radar/UI runnable wait improves,
+  planner/radarcan and early DM wait worsens; model inference is similar before
+  Jetson activity, whose onset coincides with later inference growth. Different
+  driving/thermal workloads prevent causal or universal-performance claims.
+  Do not treat this audit as approval of a new critical-core policy or as a
+  vehicle deployment. CPU changes are reviewed here, not silently reverted.
+
+- 2026-12-10: Restrict lane-change speech to the initiating ATC maneuver.
+  Matching navigation direction alone announced manual lever changes. Append
+  modelV2.meta.atcLaneChange@38 (default false), latch origin at actual start,
+  preserve it through finishing, and clear at wait/off/cancellation. Include
+  pre-lane ATC and authenticated native TBT lamp input; ordinary lamps, driver
+  levers and explicit remote requests are not proof of ATC origin. This metadata
+  only gates audio; steering, speed and lamp admission are unchanged. Twelve
+  baseline audio regressions fail; related 1424 local checks pass, 26 native
+  cases defer to CI. Serialized publisher/consumer and origin lifecycle tested.
+  KO/EN guides and manual ATC Wiki updated. No vehicle writes. Private evidence:
+  at/work/atc-audio-origin. Native CI follows publication.
+
 
 - 2026-11-27: Review PR588..591 before applying to carrot-wip. Preserve first
   interrupted-build cutoff, reject failed clean/sync and clock rollback, and only

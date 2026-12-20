@@ -1,7 +1,11 @@
 --- a/AGENTS.md
 +++ b/AGENTS.md
-@@ -1,202 +1,193 @@
+@@ -1,26 +1,197 @@
 +# CarrotPilot 제품 작업 지침
++
++## 2026-12-17 CarrotAssist 복원 이후의 기준
++
++기존 어시스턴트 제외 기록은 이전 버전용이다. 앞으로 원본 CarrotAssist와 원본 로그 전송을 따르고, 개인 패치 9개는 docs/fms_integration_contract.md의 최신 분류를 따른다. 기존 DM 구현과 DisableDM을 유지한다. 설정 권한을 허용한 음성 요청에도 같은 설정 범위를 적용한다. 개별 권한을 자동으로 켜지 않는다.
 +
 +## 2026-11-07 어시스턴트 없는00a6815 로컬 통합
 +
@@ -192,6 +196,34 @@
 +
  # Repository memory
 -
+-- 2026-12-18: Restore only the manual right lane indication's 2.5 m clearance
+-  from right boundary to road edge at samples 0/4/8. Check at request time,
+-  preserving intent and active holds. Full approach gating lost 12 requests
+-  versus 5 with this check. Fixed-input replay of 527 segments/68 routes:
+-  native 471->466, delayed 470->465, external 472->467. Suppresses owner
+-  12a1/4+0.86 curb case. Video confirms a lost right-turn-lane entry at
+-  11f5/8+24.29 (2.32 m), and four manual starts delayed 0.30..0.65 s.
+-  Not all video available, no closed-loop or physical lamp proof. No vehicle
+-  writes. Private .analysis/scratch/2026-12-18-indicator-edge.
+-
+-- 2026-12-13: Owner wants route slowing 1–2 s earlier, ATC lane change and
+-  indicator cancellation on countersteer, and external-only bump control when
+-  connected. Extend route response by up to 2 s, using at most half of the
+-  approach distance before the existing plateau. Same-input replay of two
+-  fast approaches crosses ego speed 1.25/1.41 s earlier. Match executing ATC
+-  direction to driver torque or explicit fork cancellation even after the
+-  live cue drops. With one frame of input skew, recorded-input replay retains
+-  97 right requests after cancellation before the fix and zero after it.
+-  All 321 bump selections carry external SDI 22, no stock fallback. Preserve
+-  existing source policy. Desktop checks 1160 and Wiki tests 25 pass. No
+-  post-change driving or physical lamp validation. Private evidence in work/dec13.
+ 
+ - 2026-12-12 evening: Owner reports late route braking in three uploaded segments
+   and authorizes fix/commit/push. All use afc25184a. First turn has route58.7->48.8
+@@ -181,203 +352,6 @@
+   KO/EN guides and manual ATC Wiki updated. No vehicle writes. Private evidence:
+   at/work/atc-audio-origin. Native CI follows publication.
+ 
 -- 2026-12-09: Merge PR615/616 receive definitions; keep EV4 bus-specific RX DBCs
 -  observational, not active control DBCs. Generalize shared POSITION MAP_LANE_COUNT
 -  at legacy4B4 bit50/wrapped363 bit114 and SEGMENT_FOW/LANE_COUNT at4B9 bit32/36,
@@ -392,7 +424,7 @@
  
  - 2026-11-27: Review PR588..591 before applying to carrot-wip. Preserve first
    interrupted-build cutoff, reject failed clean/sync and clock rollback, and only
-@@ -1362,1313 +1353,6 @@
+@@ -1543,1313 +1517,6 @@
    GitPull/comma restart. See docs/ev5_cluster_corner_display.md correction.
  
  
@@ -1706,3 +1738,29 @@
  - On 2026-10-17, user requested central-priority signal improvement and historical
    validation. Offline 122 segments/56,612 observations: any-colour peripheral
    rejection removes1,035 reds; do not activate it. Preserve every red/red-history
+@@ -4418,25 +3085,6 @@
+   first message of the analyzed service (for example `can` or `carState`) rather than `initData`,
+   whose boot-time timestamp can make later segments appear cumulatively longer.
+ 
+-# Carrot Web setting descriptions
+-
+-- Apply these rules to every new or edited setting, including detail rows, device
+-  settings and Web settings. Update Korean, English and Simplified Chinese together.
+-  Keep the meaning, option numbers, units, limitations and warnings consistent.
+-- Start with what changes. Use short lines and one value per line for modes
+-  (for example, `0: 사용 안 함`, `0: Off`, `0: 关闭`). Use compact Korean endings
+-  such as 함, 됨, 끔 and 필요. Use short, natural English and Chinese equivalents.
+-- Keep essential safety limits, prerequisites and restart requirements visible.
+-  Omit implementation history, protocol details, repeated ranges and explanations
+-  of other controls. Keep additional technical detail in the expandable guide.
+-- Link directly related controls instead of repeating their instructions. In
+-  `openpilot/selfdrive/carrot_settings.json`, list their exact parameter names in
+-  `related` on the source item. Use the filtered catalog and localized titles,
+-  skip unavailable controls, and open a child through its parent detail screen.
+-  A link must only navigate, never change a value.
+-- Check all three descriptions and link targets in the settings schema tests.
+-  Verify navigation for changed links in Carrot Web, including narrow screens.
+-
+ # User documentation policy
+ 
+ - Do not create or edit files under `docs/user/ko/` or `docs/user/en/` unless the user explicitly

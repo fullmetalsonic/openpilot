@@ -12,9 +12,11 @@ import pytest
 from openpilot.cereal import car, log
 from openpilot.common.realtime import DT_CTRL
 from openpilot.common.constants import CV
+from openpilot.selfdrive.car.voice_indicator import set_lane_change_blinkers
 from openpilot.selfdrive.selfdrived.vehicle_faults import inhibit_faulted_controls
 from opendbc.car.vehicle_model import VehicleModel
 from opendbc.car.interfaces import CarInterfaceBase
+from openpilot.selfdrive.controls.lib.carrot_cruise import candidate as carrot_cruise_candidate
 from openpilot.selfdrive.controls.lib.drive_helpers import laneless_curvature_smooth_tau, clip_curvature, get_lag_adjusted_curvature
 from openpilot.selfdrive.controls.lib.laneless_curve_centering import LanelessCurveCentering
 from openpilot.selfdrive.controls.lib.latcontrol import MIN_LATERAL_CONTROL_SPEED
@@ -39,8 +41,10 @@ def control_fixture():
         'laneless_curvature_smooth_tau': laneless_curvature_smooth_tau,
         'resolve_vehicle_model_steer_ratio': resolve_vehicle_model_steer_ratio,
         'lateral_vehicle_parameters': lateral_vehicle_parameters,
+        'set_lane_change_blinkers': set_lane_change_blinkers,
         'inhibit_faulted_controls': inhibit_faulted_controls,
-        'cloudlog': NS(error=lambda msg: pytest.fail(msg)), 'log': log, 'time': NS(monotonic_ns=lambda: 0)}
+        'cloudlog': NS(error=lambda msg: pytest.fail(msg)), 'log': log, 'time': NS(monotonic_ns=lambda: 0),
+        'carrot_cruise_candidate': carrot_cruise_candidate}
   exec(compile(ast.Module(body=nodes, type_ignores=[]), str(path), 'exec'), ns)
   cp = car.CarParams.new_message(brand='hyundai', steerRatio=12.81, wheelbase=2.84, mass=1600,
                                  rotationalInertia=2700, centerToFront=1.136,
@@ -77,6 +81,7 @@ def control_fixture():
                steer_limited_by_safety=False)
   control.curve_centered_target = partial(ns['curve_centered_target'], control)
   control.clock = ns['time']
+  control.clock.monotonic = lambda: control.clock.monotonic_ns() * 1e-9
   return control, lambda: ns['state_control'](control)
 
 
@@ -225,7 +230,7 @@ def test_curve_centering_requires_fresh_lines_and_fades(direction):
   assert max(map(abs, limited)) <= .000602
 
 
-@pytest.mark.parametrize('veto', ['driver', 'lane_setting', 'blinker'])
+@pytest.mark.parametrize('veto', ['driver', 'lane_setting', 'blinker', 'parallax'])
 def test_curve_centering_reaches_torque_target_without_changing_shared_curvature(veto):
   control, step = control_fixture()
   control.lateral_startup.ready = True
@@ -251,7 +256,26 @@ def test_curve_centering_reaches_torque_target_without_changing_shared_curvature
   assert cc.actuators.curvature == pytest.approx(.003, abs=1e-8)
   assert torque.desiredLateralAccel < cc.actuators.curvature * sm['carState'].vEgo**2 - .1
 
-  if veto == 'driver':
+  if veto == 'parallax':
+    cp = control.CP.as_builder()
+    cp.openpilotLongitudinalControl = True
+    control.CP = cp.as_reader()
+    sm['selfdriveState'].enabled = True
+    sm['carState'].carrotCruise = 1
+    sm.valid['longitudinalPlan'] = sm.alive['longitudinalPlan'] = True
+    sm.logMonoTime.update(longitudinalPlan=now, carState=now)
+    model = sm['modelV2'].as_builder()
+    model.timestampEof = now
+    model.action.parallaxCurvature = .002
+    model.action.parallaxMode = 1
+    sm['modelV2'] = model
+    get_int = control.params.get_int
+    control.params.get_int = lambda key: model.action.parallaxMode if key == 'CarrotCruiseMode' else get_int(key)
+    cc, torque = step()
+    assert cc.actuators.parallaxActive and control.curve_steer_target is not None
+    assert torque.desiredLateralAccel < cc.actuators.curvature * sm['carState'].vEgo**2 - .1
+    model.action.parallaxMode = 2
+  elif veto == 'driver':
     sm['carState'].steeringPressed = True
   elif veto == 'lane_setting':
     sm['carState'].useLaneLineSpeed = 30
@@ -262,6 +286,11 @@ def test_curve_centering_reaches_torque_target_without_changing_shared_curvature
     cc, torque = step()
   assert torque.desiredLateralAccel == pytest.approx(cc.actuators.curvature * sm['carState'].vEgo**2)
   assert control.curve_steer_target is None
+  if veto == 'parallax':
+    assert cc.actuators.parallaxActive and cc.actuators.curvature == pytest.approx(.002)
+    now += 200_000_000
+    cc, _ = step()
+    assert not cc.actuators.parallaxActive
 
 
 def test_laneless_low_speed_smooth_tau_damps_straight_wobble_only():

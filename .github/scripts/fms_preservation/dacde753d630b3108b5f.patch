@@ -1,6 +1,6 @@
 --- a/openpilot/selfdrive/carrot/server/tests/test_settings_schema.py
 +++ b/openpilot/selfdrive/carrot/server/tests/test_settings_schema.py
-@@ -98,6 +98,23 @@
+@@ -139,6 +139,23 @@
    section = next(section for category in categories for group in category["groups"] for section in group["sections"]
                   if "TFollowGap1" in section["items"])
    assert section["items"].index("CruiseGapLevels") < section["items"].index("TFollowGap1")
@@ -24,7 +24,7 @@
  
  
  def test_rear_camera_hold_uses_meter_values_and_persistent_default(settings, params):
-@@ -405,36 +422,22 @@
+@@ -446,36 +463,22 @@
    assert '{"UseWideCamera", {PERSISTENT, BOOL, "1"}}' in params_keys
  
  
@@ -74,12 +74,10 @@
  
  
  def test_atc_is_directly_accessible_and_stock_settings_source_is_first(settings):
-@@ -818,3 +821,34 @@
-       assert item['min'] == item['default'] == 0
-       assert 0 < item['nonzero_min'] <= item['max']
+@@ -862,6 +865,37 @@
        assert set(item['zero_label']) == {'ko', 'en', 'zh'}
-+
-+
+ 
+ 
 +def test_paddle_mode_four_uses_common_dropdown_and_restart_description(params):
 +  paddle = next(p for p in params if p["name"] == "PaddleMode")
 +  assert (paddle["min"], paddle["max"], paddle["default"], paddle["unit"]) == (0, 4, 1, 1)
@@ -109,3 +107,8 @@
 +    not p.get("search_only") and not p.get("detail_parent") for p in params)
 +  assert sum(group["count"] for group in group_list) == sum(
 +    not p.get("search_only") and not p.get("detail_parent") for p in params)
++
++
+ def test_carrot_cruise_mode(params):
+   item = next(p for p in params if p['name'] == 'CarrotCruiseMode')
+   assert (item['min'], item['default'], item['max'], item['unit']) == (0, 0, 2, 1)

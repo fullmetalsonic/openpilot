@@ -374,13 +374,14 @@ def put_typed(params: "Params", key: str, value: Any, p: Optional[Dict[str, Any]
 
 
 INTERNAL_SESSION_PARAMS = frozenset({"JetsonLegacyUpdatePending"})
+BACKUP_EXCLUDED_PARAMS = frozenset({"ModelVSignalDecel"})
 
 
 def filter_param_backup_values(values: dict[str, Any]) -> dict[str, Any]:
   return {
     str(key): value
     for key, value in values.items()
-    if str(key) not in INTERNAL_SESSION_PARAMS
+    if str(key) not in INTERNAL_SESSION_PARAMS and str(key) not in BACKUP_EXCLUDED_PARAMS
   }
 
 
@@ -426,7 +427,7 @@ def get_all_param_values_for_backup() -> Dict[str, str]:
     else:
       key = str(k)
 
-    if key in INTERNAL_SESSION_PARAMS:
+    if key in INTERNAL_SESSION_PARAMS or key in BACKUP_EXCLUDED_PARAMS:
       continue
 
     try:
@@ -537,6 +538,8 @@ def restore_param_values_from_backup(values: Dict[str, Any], source: str = "rest
 
   for key, value in values.items():
     if key in INTERNAL_SESSION_PARAMS:
+      continue
+    if source != "reset_defaults" and key in BACKUP_EXCLUDED_PARAMS:
       continue
     try:
       definition = definitions.get(key)
@@ -1299,6 +1302,10 @@ def preview_param_restore_values(values: Dict[str, Any], selected_keys: Optional
     if key in INTERNAL_SESSION_PARAMS:
       status = "invalid"
       reason = "controlled internally"
+      can_apply = False
+    elif source != "reset_defaults" and key in BACKUP_EXCLUDED_PARAMS:
+      status = "skipped"
+      reason = "excluded from backup restore"
       can_apply = False
     else:
       try:

@@ -4,8 +4,8 @@
        "kind": "bundle",
        "source": "src/entries/tools.js",
        "path": "js/generated/tools.js",
--      "hash": "e198350fdd341e1a6c255035320dfa76eda4234370ddf95b50b7fe69c00eeaa2"
-+      "hash": "10758108f0d3a7a5eafcc7f2bf0ed7a7ccf67e4e3ed4d14099afc044ca11d224"
+-      "hash": "d8e6a02353c6bd677b60b24cca7c35f1e5b9db05dbaea721a8b015f0831d9e34"
++      "hash": "2009a955ffac74f01d57aa3bacd6f4cff6f8f8e87d251e041793139f56803498"
      },
      {
        "id": "logs.runtime",

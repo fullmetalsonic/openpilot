@@ -8,6 +8,7 @@ from openpilot.selfdrive.carrot.carrot_man_input import get_carrot_man
 from openpilot.selfdrive.carrot.cruise_gap import cruise_gap_levels, next_gap_personality, supported_gap_levels
 from openpilot.selfdrive.carrot.paddle_gap import PaddleGapWriter, effective_paddle_mode
 from openpilot.selfdrive.carrot.bluetooth.model import BLUETOOTH_CANCEL, CommandReader, REMOTE_BUTTONS
+from openpilot.selfdrive.carrot.assistant_speed import AssistantSpeed
 from openpilot.selfdrive.car.toyota_pcm_speed import ToyotaPcmSetSpeedSync
 
 from opendbc.car import structs
@@ -163,6 +164,8 @@ class VCruiseCarrot:
   def __init__(self, CP):
     self.CP = CP
     self.bluetooth_commands = CommandReader('cruise')
+    self.assistant_speed = AssistantSpeed()
+    self.assistant_speed_valid = False
     self.runtime_timing = {}
     self.command_timing = {}
     self.frame = 0
@@ -344,6 +347,8 @@ class VCruiseCarrot:
       self.autoCruiseControl_cancel_timer = max(0, self.autoCruiseControl_cancel_timer - 1)
 
     CC = sm['carControl']
+    self.assistant_speed_valid = bool(getattr(sm, 'valid', {}).get('carControl', False) and sm.alive['carControl'] and
+                                     0 <= time.monotonic() - getattr(sm, 'recv_time', {}).get('carControl', 0) < .35)
     self._update_carrot_man(sm)
     if sm.alive['longitudinalPlan']:
       lp = sm['longitudinalPlan']
@@ -386,10 +391,13 @@ class VCruiseCarrot:
     self._prepare_brake_gas(CS, CC)
     if CC.enabled:
       self._cruise_ready = False
+    previous_lat_enabled = self._lat_enabled
     buttons_start, buttons_cpu_start = time.monotonic_ns(), time.thread_time_ns()
     v_cruise_kph = self._update_cruise_buttons(CS, CC, self.v_cruise_kph,
       controls_valid=sm.all_checks(['carControl']), paddle_cancel_seen=paddle_cancel_seen)
     buttons_end, buttons_cpu_end = time.monotonic_ns(), time.thread_time_ns()
+    if self.assistant_speed.active and self.assistant_speed.active["action"] == "speed_up":
+      self._lat_enabled = previous_lat_enabled  # A speed request must not enable lateral control.
     pcm_speed = self.toyota_pcm_speed_sync.update(
       self.CP, self.speed_from_pcm, CS,
       local_changed=abs(v_cruise_kph - prior_cruise_kph) > 1e-3,
@@ -432,6 +440,11 @@ class VCruiseCarrot:
 
     self.cruise_state_available_last = CS.cruiseState.available
     self.enabled_last = CC.enabled
+    finish_start, finish_cpu_start = time.monotonic_ns(), time.thread_time_ns()
+    try:
+      self.assistant_speed.finish(self.v_cruise_kph, gap_current=lambda: self.params.get_int('LongitudinalPersonality') + 1)
+    except (OSError, ValueError, TypeError):
+      pass
     cruise_end, cruise_cpu_end = time.monotonic_ns(), time.thread_time_ns()
     # One frame of bounded measurements. Card includes these in its existing
     # aggregate and correlated slow-frame record; there is no per-frame logging.
@@ -442,6 +455,8 @@ class VCruiseCarrot:
       'cruise_params_cpu_ms': (params_cpu_end - params_cpu_start) / 1e6,
       'cruise_buttons_ms': (buttons_end - buttons_start) / 1e6,
       'cruise_buttons_cpu_ms': (buttons_cpu_end - buttons_cpu_start) / 1e6,
+      'cruise_finish_ms': (cruise_end - finish_start) / 1e6,
+      'cruise_finish_cpu_ms': (cruise_cpu_end - finish_cpu_start) / 1e6,
       **self.command_timing,
     }
 
@@ -604,6 +619,25 @@ class VCruiseCarrot:
     
     return v_cruise_kph, button_type, long_pressed
 
+  def _read_assistant_speed(self, CS, CC, v_cruise_kph, remote, *, cancel_seen):
+    if getattr(self, 'assistant_speed', None) is None:
+      return None
+    try:
+      minimum = max(self._cruise_speed_min, 30 if self.CP.pcmCruise else self._cruise_speed_min)
+      allowed = (not cancel_seen and not self._cruise_cancel_state and self._activate_cruise >= 0 and
+                 self.assistant_speed_valid and CS.canValid and CC.enabled and getattr(CC, 'longActive', False) and
+                 self.CP.openpilotLongitudinalControl and CS.cruiseState.available and CS.gearShifter == GearShifter.drive and
+                 not (CS.brakePressed or CS.gasPressed or CS.buttonEvents or remote or self.button_cnt or self._hold_interlock_active) and
+                 self._soft_hold_active == 0 and minimum <= v_cruise_kph <= self._cruise_speed_max and
+                 not (self.CP.pcmCruise and (self.speed_from_pcm == 1 or (self.speed_from_pcm == 3 and self.CP.brand == 'toyota'))) and
+                 self.carrot_cmd_index_last == self.carrot_cmd_index)
+      voice_speed = self.assistant_speed.read(allowed=allowed, current=v_cruise_kph, minimum=minimum, maximum=self._cruise_speed_max,
+                                             gap_state=lambda: (self.params.get_int('LongitudinalPersonality') + 1,
+                                               cruise_gap_levels(self.params.get_int('CruiseGapLevels'), self.params.get_int('LongitudinalPersonalityMax'))))
+      return voice_speed
+    except (OSError, ValueError, TypeError):
+      return None
+
   def _paddle_gap_active(self, CS, CC, controls_valid, paddle_cancel_seen):
     # CC is the last valid control snapshot; CS is the current receive batch.
     # Non-PCM controlsd may cancel OEM ACC while normal openpilot ACC is ON.
@@ -645,10 +679,28 @@ class VCruiseCarrot:
     bluetooth_end, bluetooth_cpu_end = time.monotonic_ns(), time.thread_time_ns()
     if getattr(self.bluetooth_commands, 'is_repeat', False) and not CC.enabled:
       remote = None  # Holding a remote must never re-engage after disengagement.
+    voice_speed = self._read_assistant_speed(CS, CC, v_cruise_kph, remote, cancel_seen=cancel_seen)
+    assistant_end, assistant_cpu_end = time.monotonic_ns(), time.thread_time_ns()
     self.command_timing = {
       'cruise_bluetooth_ms': (bluetooth_end - command_start) / 1e6,
       'cruise_bluetooth_cpu_ms': (bluetooth_cpu_end - command_cpu_start) / 1e6,
+      'cruise_assistant_ms': (assistant_end - bluetooth_end) / 1e6,
+      'cruise_assistant_cpu_ms': (assistant_cpu_end - bluetooth_cpu_end) / 1e6,
     }
+    if voice_speed and 'gap_target' in voice_speed:
+      try:
+        target = voice_speed['gap_target'] - 1
+        if self._paddle_mode == 4:
+          if not self._paddle_gap_writer.request("set", target):
+            self.assistant_speed.publish('unverified', 'gap_write_failed')
+        else:
+          self.params.put_int_nonblocking('LongitudinalPersonality', target)
+      except (OSError, ValueError, TypeError):
+        self.assistant_speed.publish('unverified', 'gap_write_failed')
+    if voice_speed and voice_speed['action'] == 'speed_up':
+      remote = 'accelCruise'  # Same RES/+ handling, without driver-attention input.
+    # One-cycle evidence for the indicator worker. Never infer a driver toggle from latActive.
+    self.indicator_button = 'cancel' if cancel_seen or remote in ('cancel', 'cancelLong') else None
     button_kph, button_type, long_pressed = self._prepare_buttons(CS, v_cruise_kph, remote)
     if cancel_seen:
       # Keep CANCEL's own short/long decoder and lateral-setting policy. Other
@@ -668,6 +720,11 @@ class VCruiseCarrot:
 
     if not cancel_seen:
       v_cruise_kph, button_type, long_pressed = self._carrot_command(v_cruise_kph, button_type, long_pressed)
+
+    if voice_speed and 'target' in voice_speed:
+      v_cruise_kph = voice_speed['target']
+      self._pause_auto_speed_up = True
+      self._v_cruise_kph_at_brake = 0
 
     if button_type in [ButtonType.accelCruise, ButtonType.decelCruise, ButtonType.setCruise, ButtonType.resumeCruise]:
       self._paddle_decel_active = False
@@ -773,6 +830,8 @@ class VCruiseCarrot:
       elif button_type == ButtonType.lfaButton:
         if self._lfa_button_mode == 0:
           self._lat_enabled = not self._lat_enabled
+          if remote is None:
+            self.indicator_button = 'lfa'
           self._add_log("Lateral " + "enabled" if self._lat_enabled else "disabled")
         elif self._lfa_button_mode == 2:
           self.carrot_cruise_active = True

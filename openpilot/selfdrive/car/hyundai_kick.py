@@ -1,11 +1,13 @@
 """Coordinate native Kick output with external adapters and model lamp isolation."""
 from collections import deque
+import time
 from openpilot.common.tbt_signal import lane_request
+from openpilot.common.runtime_diagnostics import PhaseTiming
 from openpilot.selfdrive.car.bluetooth_tap import BluetoothTap
 
-from opendbc.car.hyundai.values import HyundaiSafetyFlags
+from opendbc.car.hyundai.values import HyundaiSafetyFlags, HyundaiExtFlags
 from opendbc.car.hyundai.hyundaicanfd import CanBus
-from opendbc.car.hyundai.stalk_trial import crc
+from opendbc.car.hyundai.stalks import CLASSIC_STALK, ALT_STALK, decode_stalk
 from opendbc.car.hyundai.spas import StockMonitor, SPAS
 from openpilot.selfdrive.carrot.bluetooth.model import atomic_json, read_json, RUNTIME
 from tools.jetlink.blink_owner import Owner  # noqa: TID251 -- shared physical output lease
@@ -17,15 +19,18 @@ class KickOutput:
     self.configured = (cp.brand == 'hyundai' and not cp.passive and
                        any(cfg.safetyParam & HyundaiSafetyFlags.CANFD_BLINKER_KICK for cfg in cp.safetyConfigs))
     self.params = params
+    self.update_timing = PhaseTiming()
     self.event = event
-    self.owner = Owner('CANFD Kick')
+    self.owner = Owner('CANFD Kick', nonblocking_acquire=True)
     self.bus = CanBus(cp).ECAN if self.configured else None
+    self.stalk_address = ALT_STALK if getattr(cp, 'extFlags', 0) & HyundaiExtFlags.CANFD_ALT_BLINKER_STALKS else CLASSIC_STALK
     self.contract = StockMonitor(self.bus)
     self.contract_admitted = False
     self.next_update = self.last_journal = 0.
     self.direction = 0
     self.driver_stamp = self.driver_pressed_at = -1.
     self.driver_direction = None
+    self.driver_tap = 0
     self.driver_counts = [0, 0]
     self.source_counts = None
     self.worker = None
@@ -43,11 +48,37 @@ class KickOutput:
     self.request_started = self.tap_until = 0.
     self.tapping = False
     self.ready = False
+    self.lfa_resume_supported = self.configured and getattr(cp, 'carFingerprint', '') == 'KIA_SORENTO_HEV_4TH_GEN'
+    self.lfa_press_lat = None
+    self.lfa_off_seen = False
+    self.lfa_resume_ns = 0
+
+  def observe_lfa(self, cs, button):
+    # Only two accepted physical short clicks after the last CANCEL may resume lamps.
+    # A stop, steering suspension, synthetic button or automatic engagement is not a click.
+    events = cs.buttonEvents
+    if (not cs.cruiseCancelState or button == 'cancel' or not cs.canValid or str(cs.gearShifter) != 'drive' or
+        cs.steerFaultTemporary or cs.steerFaultPermanent or any(str(e.type) == 'cancel' for e in events)):
+      self.lfa_press_lat, self.lfa_off_seen, self.lfa_resume_ns = None, False, 0
+      return
+    if not cs.latEnabled:
+      self.lfa_resume_ns = 0
+    if events:
+      pressed_lat, self.lfa_press_lat = self.lfa_press_lat, None
+      if len(events) == 1 and str(events[0].type) == 'lfaButton':
+        if events[0].pressed:
+          self.lfa_press_lat = cs.latEnabled
+        elif button == 'lfa' and pressed_lat is not None and pressed_lat != cs.latEnabled:
+          if cs.latEnabled and self.lfa_off_seen:
+            self.lfa_resume_ns = time.monotonic_ns()
+          self.lfa_off_seen = not cs.latEnabled
+    if cs.latEnabled:
+      self.lfa_off_seen = False
 
   def observe_driver(self, frames, cs, now):
     if not self.configured:
       return
-    # USB/BLE can synthesize 0x3C1. Trust this independent lever message only
+    # USB/BLE can synthesize lever input. Trust the selected independent message only
     # after Kick has acquired the shared lease and drained their commands.
     exclusive = (self.owner.held and 0 <= now - self.owner.renewed < .2 and
                  self.params.get_bool('CanfdBlinkerKick') and self.params.get_bool('IsOnroad') and cs.canValid)
@@ -74,12 +105,13 @@ class KickOutput:
             else:
               self.contract.stock[address].consecutive = 0
               self.contract_admitted = False
-          if address != 0x3C1 or bus != self.bus:
+          if address != self.stalk_address or bus != self.bus:
             continue
-          if len(data) != 8 or data[0] != crc(data[1:]) or not 0 <= now - stamp / 1e9 < .35:
+          lever = decode_stalk(address, data)
+          if lever is None or not 0 <= now - stamp / 1e9 < .35:
             self.driver_direction, self.driver_stamp = None, -1.
             continue
-          direction = int(bool(data[3] & 0x40)) | (int(bool(data[4] & 1)) << 1)
+          direction, self.driver_tap = lever
           # Establish neutral after startup, loss or an invalid frame before
           # accepting a new press. Count even a press/release in one CAN batch.
           if self.driver_direction is not None:
@@ -93,13 +125,18 @@ class KickOutput:
           self.driver_stamp = stamp / 1e9
     cs.turnSignalDriverValid = exclusive and self.driver_direction is not None and 0 <= now - self.driver_stamp < .35
     cs.turnSignalDriverDirection = self.driver_direction if cs.turnSignalDriverValid else 0
+    if self.stalk_address == ALT_STALK and cs.turnSignalDriverValid:
+      cs.blinkerLever = 1 if self.driver_tap else 2 if self.driver_direction else 0
     cs.leftBlinkerStalkCount, cs.rightBlinkerStalkCount = self.driver_counts
 
   def update(self, valid, now):
+    self.update_timing.reset()
     enabled = self.configured and valid and self.params.get_bool('IsOnroad') and self.params.get_bool('CanfdBlinkerKick')
+    self.update_timing.mark('kick_params')
     if not enabled or now >= self.next_update:
       self.owner.acquire(enabled)
       self.next_update = now + .05
+    self.update_timing.mark('kick_owner')
     if not enabled or not self.owner.held:
       self.contract = StockMonitor(self.bus)
       self.contract_admitted = False
@@ -111,6 +148,7 @@ class KickOutput:
       self.contract_admitted = stock_ready
     driver_active = self.driver_direction not in (None, 0) or 0 <= now - self.driver_pressed_at < .2
     driver_valid = self.driver_direction is not None and 0 <= now - self.driver_stamp < .35
+    self.update_timing.mark('kick_contract')
     return enabled and self.owner.held and self.contract_admitted and driver_valid and not driver_active
 
   def request(self, cs, now, initialized, ready, *, clock=None, model=None, lateral_active=False):
@@ -148,6 +186,20 @@ class KickOutput:
     ident = candidate.get('id')
     side = {'left': 3, 'right': 4}.get(candidate.get('direction'), 0)
     valid_request = isinstance(ident, str) and 0 < len(ident) <= 100 and side != 0
+    allow_start = True
+    # A queued worker packet must not re-light after a second CANCEL, even while
+    # cruiseCancelState never fell. Keep explicit Bluetooth taps/holds independent.
+    if self.lfa_resume_supported and cs.cruiseCancelState:
+      devices = record.get('devices', [])
+      device = candidate.get('device')
+      manual = (candidate.get('source') == 'bluetooth' or
+                (not hold and isinstance(device, str) and isinstance(devices, list) and device in devices))
+      if not manual:
+        allow_start = (cs.latEnabled and self.lfa_resume_ns > 0 and record.get('lfa_resume_ns') == self.lfa_resume_ns and
+                       not record.get('tbt_lane_request') and isinstance(hold, dict) and hold.get('source') in ('turn', 'lane') and
+                       fresh(hold.get('time'), now, 300.) and hold['time'] > self.lfa_resume_ns / 1e9)
+        if self.bluetooth_tap is None:
+          healthy = healthy and allow_start
     if self.request_id is not None:
       continuing = (self.tapping and now < self.tap_until or
                     not self.tapping and valid_request and ident == self.request_id and side == self.request_side)
@@ -192,7 +244,7 @@ class KickOutput:
     if valid_request and ident not in self.seen:
       # Consume rejected/expired requests too. Recovery requires a new policy edge.
       self.seen.append(ident)
-      if healthy and self.request_id is None and fresh(candidate.get('time'), now, .4) and not (cs.leftBlinker or cs.rightBlinker):
+      if healthy and allow_start and self.request_id is None and fresh(candidate.get('time'), now, .4) and not (cs.leftBlinker or cs.rightBlinker):
         self.request_id, self.request_side = ident, side
         self.request_started, self.tap_until = now, now + 1.6
         self.tbt_lane_id = (ident if side == 4 and isinstance(hold, dict) and hold.get('source') == 'lane' and
@@ -235,6 +287,7 @@ class KickOutput:
       driver = cs.blinkerLever or self.driver_direction not in (None, 0) or now - self.driver_pressed_at < .2
       state = 'driver_override' if driver else 'ready' if self.ready else 'waiting'
       self.worker.send({'stamp': now, 'state': state, 'available': self.ready,
+                        'lfa_resume_ns': self.lfa_resume_ns,
                         'accepted_id': self.accepted_id if self.ready else None,
                         'first_sent': self.first_sent if self.ready and self.accepted_id else None})
       self.feedback_at = now + .05

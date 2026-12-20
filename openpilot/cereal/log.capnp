@@ -1122,8 +1122,10 @@ struct ModelDataV2 {
     indicatorPrepareDirection @33 :LaneChangeDirection; # Display only; never an actuation request.
     indicatorPrepareSource @34 :Text;
     laneChangeCompletedMonoTime @35 :UInt64; # Last normal FSM completion; cancellation never advances it.
-    reservedFmsLaneMeta36 @36 :Text;
+    assistantLaneSignalId @36 :Text; # First assistant pointer, preserving the FMS completion timestamp at @35.
     laneChangeDouble @37 :Bool; # joongyu01: a double one-touch queued a second lane change (until it starts); cluster message
+    atcLaneChange @38 :Bool; # Latched at maneuver start for ATC audio only; never steering/lamp admission.
+    assistantLaneSignalRoute @39 :Text;
 
 
     deprecated :group {
@@ -1163,6 +1165,11 @@ struct ModelDataV2 {
     desiredAcceleration @1 :Float32;
     shouldStop @2 :Bool;
     desiredVelocity @3 :Float32;
+    # Optional control candidate. Preserve the stock action for fallback and planners.
+    parallaxMode @4 :UInt8;
+    parallaxAcceleration @5 :Float32;
+    parallaxCurvature @6 :Float32;
+    parallaxShouldStop @7 :Bool;
   }
 
   deprecated :group {

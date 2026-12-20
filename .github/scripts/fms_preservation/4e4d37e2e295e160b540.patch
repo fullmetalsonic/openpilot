@@ -1,28 +1,125 @@
 --- a/openpilot/selfdrive/car/tests/test_hyundai_kick.py
 +++ b/openpilot/selfdrive/car/tests/test_hyundai_kick.py
-@@ -183,16 +183,6 @@
-     for name in ('boundary_indicator_enabled', 'manual_turn_indicator_enabled', 'model_desire_indicator_enabled', 'model_path_indicator_enabled'):
-       assert getattr(helper, name) == (selected and mode in (1, 2))
-     assert 'CanfdBlinkerKickModelMode' not in reads
--
--
--def test_kick_uses_advertised_common_voice_route():
--  from openpilot.selfdrive.car.voice_indicator import native_indicator
--  from opendbc.car.hyundai.values import HyundaiFlags
--  flags = HyundaiFlags.CANFD | HyundaiFlags.CANFD_HDA2 | HyundaiFlags.ENABLE_BLINKERS
--  cp = NS(brand='hyundai', passive=False, flags=flags, safetyConfigs=[NS(safetyParam=32768)])
--  assert native_indicator(cp) is None
--  cp.safetyConfigs[0].safetyParam = 0
--  assert native_indicator(cp) == 'SPAS2'
- 
- 
- def test_toggle_and_stale_input_release_ownership(output):
-@@ -528,7 +518,7 @@
-     return car.CarControl.Actuators.new_message().as_reader(), frames
-   stages = ('apply', 'sendcan', 'total')
-   sent = []
--  card = NS(kick_output=gate, spas_signals=NS(enabled=False), native_voice_indicator=None, initialized_prev=True,
-+  card = NS(kick_output=gate, spas_signals=NS(enabled=False), initialized_prev=True,
-             params=gate.params, sm=sm, CI=NS(CC=controller, apply=apply), tesla_signals=NS(configured=False),
-             lateral_startup=NS(update=lambda *args:True), pm=NS(send=lambda *args:sent.append(args)),
-             card_diag_recv_ns=10_000_000_000, card_diag_stage_names=stages,
+@@ -624,3 +624,122 @@
+   gate.owner.renewed = 10.02
+   gate.observe_driver([(10_020_000_000, [packet]), lever_frame(0, 10.02)], NS(canValid=True), 10.02)
+   assert not gate.update(True, 10.02)
++
++
++def test_sorento_lfa_clicks_resume_only_new_lamp_requests(source_output, monkeypatch, tmp_path):
++  from openpilot.cereal import car
++  from openpilot.selfdrive.car.tests.test_carrot_cruise_buttons import make_remote_helper
++  gate, _, record, feedback, _ = source_output
++  helper, cs, cc = make_remote_helper(None)
++  helper._lat_enabled = helper._cruise_cancel_state = True
++  helper._soft_hold_active, helper._paddle_mode = 2, 4
++  helper.CP.openpilotLongitudinalControl = True
++  helper._cruise_control = lambda *a, **kw: None
++  cp = NS(brand='hyundai', flags=0, passive=False, carFingerprint='KIA_SORENTO_HEV_4TH_GEN',
++          safetyConfigs=[NS(safetyParam=32768)])
++  gate = kick.KickOutput(cp, gate.params)
++  assert gate.lfa_resume_supported
++  monkeypatch.setattr(kick, 'RUNTIME', tmp_path)
++  monkeypatch.setattr(kick.time, 'monotonic_ns', lambda: 10_000_000_000)
++
++  def tick(kind=None, down=False, *, raw=False):
++    cs.buttonEvents = [] if kind is None else [car.CarState.ButtonEvent.new_message(type=kind, pressed=down)]
++    helper._update_cruise_buttons(cs, cc, 80, paddle_cancel_seen=raw)
++    cs.latEnabled, cs.cruiseCancelState = helper._lat_enabled, helper._cruise_cancel_state
++    gate.observe_lfa(cs, helper.indicator_button)
++    assert cs.cruiseCancelState and helper._activate_cruise <= 0 and not cc.enabled
++    assert helper._soft_hold_active == 2 and helper._paddle_mode == 4
++
++  def click():
++    tick('lfaButton', True)
++    tick('lfaButton')
++
++  tick('cancel', True)
++  tick('cancel')
++  click()
++  assert not cs.latEnabled and gate.lfa_off_seen and not gate.lfa_resume_ns
++  tick()
++  click()
++  assert cs.latEnabled and gate.lfa_resume_ns == 10_000_000_000
++  hold_record(record, 10.01, 'queued')
++  assert gate.request(cs, 10.01, True, True) == 0
++  gate.feedback(cs, 10.01, [])
++  record['lfa_resume_ns'] = feedback[-1]['lfa_resume_ns']
++  hold_record(record, 10.02, 'stale', started=9.99)
++  assert gate.request(cs, 10.02, True, True) == 0
++  hold_record(record, 10.03, 'steering', direction='right')
++  record['tbt_lane_request'] = 'steering'
++  assert gate.request(cs, 10.03, True, True) == 0
++  record.pop('tbt_lane_request')
++  hold_record(record, 10.04, 'fresh', direction='right')
++  record['hold']['source'] = 'turn'
++  assert gate.request(cs, 10.04, True, True) == 4
++  assert gate.tbt_lane_id is None and gate.bluetooth_lane_id is None
++  gate.owner.held = True
++  assert not gate.isolate(submitted(4), NS(meta=NS(indicatorIsolationMask=0)), 10.04)
++  assert gate.isolate(submitted(4), NS(meta=NS(indicatorIsolationMask=2)), 10.045) == submitted(4)
++  journal = kick.read_json(tmp_path/'boundary-indicator.json', {})
++  assert journal['mask'] == 2 and 'tbt_lane_request' not in journal and 'bluetooth_lane_request' not in journal
++  tick(raw=True)  # second CANCEL press+release in a single CAN batch
++  assert gate.lfa_resume_ns == 0 and gate.request(cs, 10.05, True, True) == 0
++  hold_record(record, 10.06, 'delayed')
++  assert gate.request(cs, 10.06, True, True) == 0
++  cs.cruiseCancelState = False  # Normal cruise reset cannot replay a rejected packet.
++  gate.observe_lfa(cs, None)
++  assert gate.request(cs, 10.07, True, True) == 0
++  hold_record(record, 10.08, 'normal')
++  assert gate.request(cs, 10.08, True, True) == 3
++  cs.cruiseCancelState = True
++  gate.observe_lfa(cs, 'cancel')
++  assert gate.request(cs, 10.09, True, True) == 0
++  hold_record(record, 10.1, 'explicit')
++  record['hold']['source'] = 'bluetooth'
++  assert gate.request(cs, 10.1, True, True) == 3
++
++
++@pytest.mark.parametrize('interruption', ['cancel', 'can', 'fault', 'gear', 'auto', 'remote', 'long', 'simultaneous', 'release'])
++def test_lfa_requires_both_deliberate_clicks_after_cancel(output, interruption):
++  gate, _ = output
++  cs = NS(cruiseCancelState=True, latEnabled=True, canValid=True, gearShifter='drive',
++          steerFaultTemporary=False, steerFaultPermanent=False, buttonEvents=[])
++  down, up = NS(type='lfaButton', pressed=True), NS(type='lfaButton', pressed=False)
++  cs.buttonEvents = [down]
++  gate.observe_lfa(cs, None)
++  cs.latEnabled, cs.buttonEvents = False, [up]
++  gate.observe_lfa(cs, 'lfa')
++  assert gate.lfa_off_seen
++  cs.buttonEvents = []
++  cs.canValid, cs.steerFaultTemporary = interruption != 'can', interruption == 'fault'
++  cs.gearShifter = 'park' if interruption == 'gear' else 'drive'
++  if interruption == 'auto':
++    cs.latEnabled = True
++  gate.observe_lfa(cs, 'cancel' if interruption == 'cancel' else None)
++  cs.latEnabled, cs.canValid, cs.steerFaultTemporary, cs.gearShifter = False, True, False, 'drive'
++  if interruption not in ('remote', 'release'):
++    cs.buttonEvents = [down]
++    gate.observe_lfa(cs, None)
++  cs.latEnabled = True
++  cs.buttonEvents = [] if interruption == 'remote' else [up]
++  if interruption == 'simultaneous':
++    cs.buttonEvents.append(NS(type='cancel', pressed=True))
++  gate.observe_lfa(cs, None if interruption in ('remote', 'long') else 'lfa')
++  assert gate.lfa_resume_ns == 0 and not gate.lfa_off_seen
++
++
++def test_lfa_bluetooth_and_long_presses_are_not_driver_toggles():
++  from openpilot.cereal import car
++  from openpilot.selfdrive.car.tests.test_carrot_cruise_buttons import make_remote_helper
++  helper, cs, cc = make_remote_helper('lfaButton')
++  helper._cruise_cancel_state = True
++  helper._update_cruise_buttons(cs, cc, 80)
++  assert helper._lat_enabled and helper.indicator_button is None
++  helper.bluetooth_commands = NS(read=lambda **kw: None)
++  cs.buttonEvents = [car.CarState.ButtonEvent.new_message(type='lfaButton', pressed=True)]
++  helper._update_cruise_buttons(cs, cc, 80)
++  cs.buttonEvents = []
++  for _ in range(helper.button_long_time + 1):
++    helper._update_cruise_buttons(cs, cc, 80)
++    assert helper.indicator_button is None
++  cs.buttonEvents = [car.CarState.ButtonEvent.new_message(type='lfaButton', pressed=False)]
++  helper._update_cruise_buttons(cs, cc, 80)
++  assert helper._lat_enabled and helper.indicator_button is None and helper._cruise_cancel_state

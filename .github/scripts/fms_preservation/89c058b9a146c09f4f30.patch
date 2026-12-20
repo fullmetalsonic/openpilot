@@ -1,23 +1,14 @@
 --- a/openpilot/selfdrive/car/cruise.py
 +++ b/openpilot/selfdrive/car/cruise.py
-@@ -6,8 +6,8 @@
+@@ -6,6 +6,7 @@
  from openpilot.common.constants import CV
  from openpilot.selfdrive.carrot.carrot_man_input import get_carrot_man
  from openpilot.selfdrive.carrot.cruise_gap import cruise_gap_levels, next_gap_personality, supported_gap_levels
 +from openpilot.selfdrive.carrot.paddle_gap import PaddleGapWriter, effective_paddle_mode
  from openpilot.selfdrive.carrot.bluetooth.model import BLUETOOTH_CANCEL, CommandReader, REMOTE_BUTTONS
--from openpilot.selfdrive.carrot.assistant_speed import AssistantSpeed
+ from openpilot.selfdrive.carrot.assistant_speed import AssistantSpeed
  from openpilot.selfdrive.car.toyota_pcm_speed import ToyotaPcmSetSpeedSync
- 
- from opendbc.car import structs
-@@ -163,13 +163,13 @@
-   def __init__(self, CP):
-     self.CP = CP
-     self.bluetooth_commands = CommandReader('cruise')
--    self.assistant_speed = AssistantSpeed()
--    self.assistant_speed_valid = False
-     self.runtime_timing = {}
-     self.command_timing = {}
+@@ -170,6 +171,8 @@
      self.frame = 0
      self.params_memory = Params("/dev/shm/params")
      self.params = Params()
@@ -26,7 +17,7 @@
      self.v_cruise_kph = 20 #V_CRUISE_UNSET
      self.v_cruise_cluster_kph = 20 #V_CRUISE_UNSET
      self.v_cruise_kph_last = 20
-@@ -295,7 +295,7 @@
+@@ -295,7 +298,7 @@
        self._cruise_speed_unit = self.params.get_int("CruiseSpeedUnit")
        self._cruise_button_long_delay = self.params.get_int("CruiseButtonLongDelay")
        self._cruise_speed_unit_basic = self.params.get_int("CruiseSpeedUnitBasic")
@@ -35,7 +26,7 @@
        self._cruise_button_mode = self.params.get_int("CruiseButtonMode")
        self._cancel_button_mode = self.params.get_int("CancelButtonMode")
        self._lfa_button_mode = self.params.get_int("LfaButtonMode")
-@@ -329,7 +329,7 @@
+@@ -329,7 +332,7 @@
        self.carrot_cmd = ""
        self.carrot_arg = ""
  
@@ -44,16 +35,7 @@
      cruise_start, cruise_cpu_start = time.monotonic_ns(), time.thread_time_ns()
      self.command_timing = {}
      prior_cruise_kph = self.v_cruise_kph
-@@ -344,8 +344,6 @@
-       self.autoCruiseControl_cancel_timer = max(0, self.autoCruiseControl_cancel_timer - 1)
- 
-     CC = sm['carControl']
--    self.assistant_speed_valid = bool(getattr(sm, 'valid', {}).get('carControl', False) and sm.alive['carControl'] and
--                                     0 <= time.monotonic() - getattr(sm, 'recv_time', {}).get('carControl', 0) < .35)
-     self._update_carrot_man(sm)
-     if sm.alive['longitudinalPlan']:
-       lp = sm['longitudinalPlan']
-@@ -372,8 +370,6 @@
+@@ -372,8 +375,6 @@
      if not self._cruise_available:
        self._cruise_ready = False
        self._paddle_decel_active = False
@@ -62,7 +44,7 @@
      self._hold_interlock_active = is_hold_interlock_active(CS)
      self._steering_interlock_active = abs(CS.steeringAngleDeg) >= AUTO_CRUISE_MAX_STEERING_ANGLE
      if self._hold_interlock_active:
-@@ -382,15 +378,18 @@
+@@ -382,14 +383,20 @@
        self._cruise_ready = False
        self._paddle_decel_active = False
        self._soft_hold_active = 0
@@ -74,39 +56,18 @@
      self._prepare_brake_gas(CS, CC)
      if CC.enabled:
        self._cruise_ready = False
--    previous_lat_enabled = self._lat_enabled
+     previous_lat_enabled = self._lat_enabled
      buttons_start, buttons_cpu_start = time.monotonic_ns(), time.thread_time_ns()
 -    v_cruise_kph = self._update_cruise_buttons(CS, CC, self.v_cruise_kph)
 +    v_cruise_kph = self._update_cruise_buttons(CS, CC, self.v_cruise_kph,
 +      controls_valid=sm.all_checks(['carControl']), paddle_cancel_seen=paddle_cancel_seen)
      buttons_end, buttons_cpu_end = time.monotonic_ns(), time.thread_time_ns()
 -    if self.assistant_speed.active:
--      self._lat_enabled = previous_lat_enabled  # A speed request must not enable lateral control.
++    if self.assistant_speed.active and self.assistant_speed.active["action"] == "speed_up":
+       self._lat_enabled = previous_lat_enabled  # A speed request must not enable lateral control.
      pcm_speed = self.toyota_pcm_speed_sync.update(
        self.CP, self.speed_from_pcm, CS,
-       local_changed=abs(v_cruise_kph - prior_cruise_kph) > 1e-3,
-@@ -433,11 +432,6 @@
- 
-     self.cruise_state_available_last = CS.cruiseState.available
-     self.enabled_last = CC.enabled
--    finish_start, finish_cpu_start = time.monotonic_ns(), time.thread_time_ns()
--    try:
--      self.assistant_speed.finish(self.v_cruise_kph, gap_current=lambda: self.params.get_int('LongitudinalPersonality') + 1)
--    except (OSError, ValueError, TypeError):
--      pass
-     cruise_end, cruise_cpu_end = time.monotonic_ns(), time.thread_time_ns()
-     # One frame of bounded measurements. Card includes these in its existing
-     # aggregate and correlated slow-frame record; there is no per-frame logging.
-@@ -448,8 +442,6 @@
-       'cruise_params_cpu_ms': (params_cpu_end - params_cpu_start) / 1e6,
-       'cruise_buttons_ms': (buttons_end - buttons_start) / 1e6,
-       'cruise_buttons_cpu_ms': (buttons_cpu_end - buttons_cpu_start) / 1e6,
--      'cruise_finish_ms': (cruise_end - finish_start) / 1e6,
--      'cruise_finish_cpu_ms': (cruise_cpu_end - finish_cpu_start) / 1e6,
-       **self.command_timing,
-     }
- 
-@@ -499,10 +491,14 @@
+@@ -499,10 +506,14 @@
        if self.button_prev in [ButtonType.accelCruise, ButtonType.decelCruise] and CS.cruiseSpeedBigStep:
          self.button_big_step = True
  
@@ -121,28 +82,26 @@
          # Paddle: 즉시 이벤트 발생
          button_type = bt
          self.long_pressed = False
-@@ -608,57 +604,70 @@
+@@ -608,12 +619,13 @@
      
      return v_cruise_kph, button_type, long_pressed
  
 -  def _read_assistant_speed(self, CS, CC, v_cruise_kph, remote):
--    if getattr(self, 'assistant_speed', None) is None:
--      return None
--    try:
--      minimum = max(self._cruise_speed_min, 30 if self.CP.pcmCruise else self._cruise_speed_min)
++  def _read_assistant_speed(self, CS, CC, v_cruise_kph, remote, *, cancel_seen):
+     if getattr(self, 'assistant_speed', None) is None:
+       return None
+     try:
+       minimum = max(self._cruise_speed_min, 30 if self.CP.pcmCruise else self._cruise_speed_min)
 -      allowed = (self.assistant_speed_valid and CS.canValid and CC.enabled and getattr(CC, 'longActive', False) and
--                 self.CP.openpilotLongitudinalControl and CS.cruiseState.available and CS.gearShifter == GearShifter.drive and
--                 not (CS.brakePressed or CS.gasPressed or CS.buttonEvents or remote or self.button_cnt or self._hold_interlock_active) and
--                 self._soft_hold_active == 0 and minimum <= v_cruise_kph <= self._cruise_speed_max and
--                 not (self.CP.pcmCruise and (self.speed_from_pcm == 1 or (self.speed_from_pcm == 3 and self.CP.brand == 'toyota'))) and
--                 self.carrot_cmd_index_last == self.carrot_cmd_index)
--      voice_speed = self.assistant_speed.read(allowed=allowed, current=v_cruise_kph, minimum=minimum, maximum=self._cruise_speed_max,
--                                             gap_state=lambda: (self.params.get_int('LongitudinalPersonality') + 1,
--                                               cruise_gap_levels(self.params.get_int('CruiseGapLevels'), self.params.get_int('LongitudinalPersonalityMax'))))
--      return voice_speed
--    except (OSError, ValueError, TypeError):
--      return None
--
++      allowed = (not cancel_seen and not self._cruise_cancel_state and self._activate_cruise >= 0 and
++                 self.assistant_speed_valid and CS.canValid and CC.enabled and getattr(CC, 'longActive', False) and
+                  self.CP.openpilotLongitudinalControl and CS.cruiseState.available and CS.gearShifter == GearShifter.drive and
+                  not (CS.brakePressed or CS.gasPressed or CS.buttonEvents or remote or self.button_cnt or self._hold_interlock_active) and
+                  self._soft_hold_active == 0 and minimum <= v_cruise_kph <= self._cruise_speed_max and
+@@ -626,14 +638,48 @@
+     except (OSError, ValueError, TypeError):
+       return None
+ 
 -  def _update_cruise_buttons(self, CS, CC, v_cruise_kph):
 +  def _paddle_gap_active(self, CS, CC, controls_valid, paddle_cancel_seen):
 +    # CC is the last valid control snapshot; CS is the current receive batch.
@@ -188,20 +147,27 @@
      if getattr(self.bluetooth_commands, 'is_repeat', False) and not CC.enabled:
        remote = None  # Holding a remote must never re-engage after disengagement.
 -    voice_speed = self._read_assistant_speed(CS, CC, v_cruise_kph, remote)
--    assistant_end, assistant_cpu_end = time.monotonic_ns(), time.thread_time_ns()
++    voice_speed = self._read_assistant_speed(CS, CC, v_cruise_kph, remote, cancel_seen=cancel_seen)
+     assistant_end, assistant_cpu_end = time.monotonic_ns(), time.thread_time_ns()
      self.command_timing = {
        'cruise_bluetooth_ms': (bluetooth_end - command_start) / 1e6,
-       'cruise_bluetooth_cpu_ms': (bluetooth_cpu_end - command_cpu_start) / 1e6,
--      'cruise_assistant_ms': (assistant_end - bluetooth_end) / 1e6,
--      'cruise_assistant_cpu_ms': (assistant_cpu_end - bluetooth_cpu_end) / 1e6,
+@@ -643,18 +689,38 @@
      }
--    if voice_speed and 'gap_target' in voice_speed:
--      try:
+     if voice_speed and 'gap_target' in voice_speed:
+       try:
 -        self.params.put_int_nonblocking('LongitudinalPersonality', voice_speed['gap_target'] - 1)
--      except (OSError, ValueError, TypeError):
--        self.assistant_speed.publish('unverified', 'gap_write_failed')
--    if voice_speed and voice_speed['action'] == 'speed_up':
--      remote = 'accelCruise'  # Same RES/+ handling, without driver-attention input.
++        target = voice_speed['gap_target'] - 1
++        if self._paddle_mode == 4:
++          if not self._paddle_gap_writer.request("set", target):
++            self.assistant_speed.publish('unverified', 'gap_write_failed')
++        else:
++          self.params.put_int_nonblocking('LongitudinalPersonality', target)
+       except (OSError, ValueError, TypeError):
+         self.assistant_speed.publish('unverified', 'gap_write_failed')
+     if voice_speed and voice_speed['action'] == 'speed_up':
+       remote = 'accelCruise'  # Same RES/+ handling, without driver-attention input.
++    # One-cycle evidence for the indicator worker. Never infer a driver toggle from latActive.
++    self.indicator_button = 'cancel' if cancel_seen or remote in ('cancel', 'cancelLong') else None
      button_kph, button_type, long_pressed = self._prepare_buttons(CS, v_cruise_kph, remote)
 +    if cancel_seen:
 +      # Keep CANCEL's own short/long decoder and lateral-setting policy. Other
@@ -220,16 +186,13 @@
        remote_enable = False
  
 -    v_cruise_kph, button_type, long_pressed = self._carrot_command(v_cruise_kph, button_type, long_pressed)
--    if voice_speed and 'target' in voice_speed:
--      v_cruise_kph = voice_speed['target']
--      self._pause_auto_speed_up = True
--      self._v_cruise_kph_at_brake = 0
 +    if not cancel_seen:
 +      v_cruise_kph, button_type, long_pressed = self._carrot_command(v_cruise_kph, button_type, long_pressed)
- 
-     if button_type in [ButtonType.accelCruise, ButtonType.decelCruise, ButtonType.setCruise, ButtonType.resumeCruise]:
-       self._paddle_decel_active = False
-@@ -749,11 +758,17 @@
++
+     if voice_speed and 'target' in voice_speed:
+       v_cruise_kph = voice_speed['target']
+       self._pause_auto_speed_up = True
+@@ -749,15 +815,23 @@
          gap_levels = cruise_gap_levels(self.params.get_int("CruiseGapLevels"), longitudinalPersonalityMax)
          if not self.CP.openpilotLongitudinalControl:
            gap_levels = longitudinalPersonalityMax
@@ -249,7 +212,13 @@
          #self.events.append(EventName.personalityChanged)
        elif button_type == ButtonType.lfaButton:
          if self._lfa_button_mode == 0:
-@@ -802,6 +817,10 @@
+           self._lat_enabled = not self._lat_enabled
++          if remote is None:
++            self.indicator_button = 'lfa'
+           self._add_log("Lateral " + "enabled" if self._lat_enabled else "disabled")
+         elif self._lfa_button_mode == 2:
+           self.carrot_cruise_active = True
+@@ -802,6 +876,10 @@
      elif remote == 'paddleDecel':
        self._cruise_control(-2, -1, "Cruise off & Ready (Bluetooth paddle)")
        self._paddle_decel_active = True
@@ -260,7 +229,7 @@
      elif self._paddle_mode > 0 and button_type in [ButtonType.paddleLeft, ButtonType.paddleRight]:  # paddle button
        if self._paddle_mode == 3:
          self.carrot_cruise_active = True
-@@ -818,12 +837,23 @@
+@@ -818,12 +896,23 @@
      # own the speed selected on this frame (e.g. simultaneous pedal release).
      if button_type not in (ButtonType.setCruise, ButtonType.resumeCruise):
        v_cruise_kph = updated_speed
@@ -285,7 +254,7 @@
      return v_cruise_kph
  
    ## desiredSpeed :
-@@ -888,7 +918,10 @@
+@@ -888,7 +977,10 @@
      # Interlocks and the cancel latch in _cruise_control still apply (the latch starts False after a restart, so it
      # only blocks a cancel the driver gave since). Re-request every 0.5 s: engage needs a rising edge, and an early one
      # can fall on a no-entry frame (e.g. still initializing). carstate ends the wait on any cancel / off request.
@@ -297,7 +266,7 @@
        return v_cruise_kph
      if self.frame % 50 == 0:
        self._cruise_control(1, -1, "Cruise on (stock SCC)", manual=True)
-@@ -943,7 +976,7 @@
+@@ -943,7 +1035,7 @@
  
    def _engage_soft_hold(self):
      self._soft_hold_active = 2
@@ -306,7 +275,7 @@
  
    def _update_cruise_state(self, CS, CC, v_cruise_kph):
      if not CC.enabled:
-@@ -953,16 +986,17 @@
+@@ -953,16 +1045,17 @@
          #self.autoCruiseControl_cancel_timer = 0
          self._engage_soft_hold()
        # GM: autoResume
@@ -328,7 +297,7 @@
  
      if not self.disengage_on_accelerator and self._gas_tok and self.v_ego_kph_set >= self.autoGasTokSpeed:
        if not CC.enabled:
-@@ -1104,8 +1138,7 @@
+@@ -1104,8 +1197,7 @@
        if self._brake_pressed_count == 1 and self.enabled_last:
          self._v_cruise_kph_at_brake = self.v_cruise_kph
          self._add_log(f"{self.v_cruise_kph} Cruise speed at brake")

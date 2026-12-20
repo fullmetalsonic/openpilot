@@ -1,6 +1,6 @@
 --- a/openpilot/selfdrive/carrot/bluetooth/model.py
 +++ b/openpilot/selfdrive/carrot/bluetooth/model.py
-@@ -89,6 +89,14 @@
+@@ -90,6 +90,14 @@
      return {'version': 1, 'devices': {}}
  
  
@@ -15,7 +15,7 @@
  class Clicks:
    """Release-triggered gestures. Single clicks wait only when double is assigned."""
    def __init__(self, mapping=None, learning=False, gestures=None):
-@@ -103,30 +111,31 @@
+@@ -104,30 +112,31 @@
  
    def flush(self, now):
      result = []
@@ -57,7 +57,7 @@
  
  
  class Decoder:
-@@ -135,6 +144,7 @@
+@@ -136,6 +145,7 @@
      self.profile = profile
      self.x = self.y = 0
      self.touch = False
@@ -65,7 +65,7 @@
      self.start = None
      self.last = None
      self.started = 0.0
-@@ -213,7 +223,7 @@
+@@ -214,7 +224,7 @@
          self.repeated.add(long_token)
        hold['fired'] = True
        hold['last'] = now  # Never catch up missed ticks after a scheduler stall.
@@ -74,7 +74,7 @@
      return result
  
    def feed(self, kind, code, value, now):
-@@ -234,12 +244,15 @@
+@@ -235,12 +245,15 @@
          self.y = value
      elif kind == 1:
        if code == 330:
@@ -91,7 +91,7 @@
      if kind != 0 or code != 0:
        return []
      if self.dropped:
-@@ -248,16 +261,16 @@
+@@ -249,16 +262,16 @@
          self.dropped = False
        return []
      releases, tokens = [], []
@@ -111,7 +111,7 @@
          hold['short_fired'] = True
      if self.touch:
        if self.start is None:
-@@ -270,7 +283,7 @@
+@@ -271,7 +284,7 @@
        # confirmed direction can fire early; taps still complete on release.
        moving = max(abs(self.last[i] - self.start[i]) for i in (0, 1)) >= 120
        if moving and hold and self.immediate(hold['token']) and not hold.get('short_fired') and not hold['expired']:
@@ -120,7 +120,7 @@
          hold['short_fired'] = True
      elif self.start is not None:
        token = self.touch_token()
-@@ -279,9 +292,9 @@
+@@ -280,9 +293,9 @@
        duration = now - self.started
        if token and not hold.get('fired') and not hold.get('expired') and not hold.get('short_fired') and 0 <= duration <= MAX_HOLD_SECONDS:
          if duration <= 1.5 or self.clicks.assigned(token, 'long'):
@@ -133,7 +133,7 @@
      return tokens
  
  
-@@ -304,18 +317,19 @@
+@@ -305,18 +318,19 @@
          self.events[channel] = kept
          self.publish(channel)
  
@@ -157,7 +157,7 @@
      self.events[channel] = events[-64:]
      self.publish(channel)
  
-@@ -329,10 +343,15 @@
+@@ -332,10 +346,15 @@
      self.seen = deque(maxlen=128)
      self.last_check = 0.0
      self.is_repeat = False
@@ -175,16 +175,23 @@
      if now - self.last_check < 0.02:
        return None
      self.last_check = now
-@@ -352,8 +371,14 @@
+@@ -354,14 +373,19 @@
        created = message.get('time', 0)
        if not isinstance(created, (int, float)) or not self.started <= created <= now or now - created > COMMAND_TTL:
          continue
+-      # Most polls are empty or already consumed. Never reuse permission
+-      # information across polls, even for repeated presses from one device.
 +      started = message.get('started', created)
 +      if not isinstance(started, (int, float)) or not 0 <= started <= created:
 +        continue
 +      # Emission/TTL may be fresh while a delayed click or held repeat predates CANCEL.
 +      if started <= self.cancel_cutoff:
 +        continue
++      # Check the device once per poll, only for new gestures after CANCEL.
+       if not checked:
+         learning = read_json(self.learning_path, {})
+         cancelled = read_json(self.cancelled_path, {})
+         checked = True
        cutoff = cancelled.get(message.get('address'), 0) if isinstance(cancelled, dict) else 0
 -      if isinstance(cutoff, (int, float)) and created <= cutoff:
 +      if isinstance(cutoff, (int, float)) and started <= cutoff:
