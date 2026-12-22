@@ -1,0 +1,41 @@
+--- a/openpilot/selfdrive/carrot/server/features/tools/routes.py
++++ b/openpilot/selfdrive/carrot/server/features/tools/routes.py
+@@ -8,7 +8,7 @@
+ from ...services.git_status import get_git_status
+ from ...services.device_info import get_tools_device_info
+ from . import jobs
+-from .actions import validate_action
++from .actions import normalize_action, validate_action
+ from .dispatcher import dispatch_sync, run_tool_job
+ 
+ _running_tasks = set()
+@@ -26,20 +26,27 @@
+     error, error_code = action_error
+     return web.json_response({"ok": False, "error": error, "error_code": error_code}, status=400)
+ 
+-  job_id = start_job(body)
++  job_id = start_job(body, web_button=True)
+   return web.json_response({"ok": True, "job_id": job_id, "status": "running"})
+ 
+ 
+-def start_job(body, guard=None):
++def start_job(body, guard=None, *, web_button=False):
+   """Start the same fixed dispatcher job from the UI or authorized voice API."""
+   action = body.get('action')
+   if validate_action(action):
+     raise ValueError('Unknown tool action')
+   if guard:
+     guard()
++  # No await between lookup and registration. Reconnects and other tabs share one job.
++  manual_pull = web_button and normalize_action(action) == "git_pull"
++  if manual_pull:
++    for active in jobs.jobs().values():
++      if active.get("_manual_pull") and active["status"] == "running":
++        return active["id"]
+   job_id = uuid.uuid4().hex[:12]
+   job = {
+     "id": job_id,
++    "_manual_pull": manual_pull,
+     "action": str(action),
+     "payload": dict(body),
+     "status": "running",

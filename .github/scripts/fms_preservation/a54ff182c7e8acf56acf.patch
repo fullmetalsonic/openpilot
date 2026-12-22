@@ -1,7 +1,11 @@
 --- a/AGENTS.md
 +++ b/AGENTS.md
-@@ -1,3 +1,200 @@
+@@ -1,3 +1,204 @@
 +# CarrotPilot 제품 작업 지침
++
++## 2026-12-22 현행 개인 패치 11개
++
++[통합 계약 첫 절](docs/fms_integration_contract.md)의 1~10번을 유지하고 11번 웹캐럿 깃풀 대기를 포함한다. 상태 확인은 원격 SHA만 조회한다. 버튼 요청은 저장소가 바쁘면 기기에서 대기하고 중복을 합친다. 잠금 해제 후 주행 상태·브랜치·추적 대상·로컬 변경을 확인하고 한 번만 빠른 병합을 허용한다. 이전 분류는 이력이다.
 +
 +## 2026-12-21 개인 패치 10개
 +
@@ -201,7 +205,7 @@
  # Repository memory
  
  ## Public update log
-@@ -190,203 +387,6 @@
+@@ -190,203 +391,6 @@
    KO/EN guides and manual ATC Wiki updated. No vehicle writes. Private evidence:
    at/work/atc-audio-origin. Native CI follows publication.
  
@@ -405,7 +409,7 @@
  
  - 2026-11-27: Review PR588..591 before applying to carrot-wip. Preserve first
    interrupted-build cutoff, reject failed clean/sync and clock rollback, and only
-@@ -1552,1313 +1552,6 @@
+@@ -1552,1313 +1556,6 @@
    GitPull/comma restart. See docs/ev5_cluster_corner_display.md correction.
  
  
@@ -1719,7 +1723,7 @@
  - On 2026-10-17, user requested central-priority signal improvement and historical
    validation. Offline 122 segments/56,612 observations: any-colour peripheral
    rejection removes1,035 reds; do not activate it. Preserve every red/red-history
-@@ -4427,25 +3120,6 @@
+@@ -4427,25 +3124,6 @@
    first message of the analyzed service (for example `can` or `carState`) rather than `initData`,
    whose boot-time timestamp can make later segments appear cumulatively longer.
  

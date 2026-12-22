@@ -300,8 +300,9 @@ function renderGitPullStatus(status = {}) {
   const hasAutoUpdateError = ["error", "reboot_blocked"].includes(autoUpdateStatus);
   const waiting = (state === "busy" || autoUpdateStatus === "waiting") && !hasAutoUpdateError;
   const hasError = Boolean(state && !["ok", "busy"].includes(state)) || hasAutoUpdateError;
-  const hasUpdates = behind > 0 && !hasError && !waiting;
-  const label = waiting ? "…" : (hasUpdates ? (behind > 99 ? "99+" : String(behind)) : (hasError ? "X" : "✓"));
+  const pending = status.comparison_pending === true;
+  const hasUpdates = (pending || behind > 0) && !hasError && !waiting;
+  const label = waiting ? "…" : (hasUpdates ? (pending ? "↕" : behind > 99 ? "99+" : String(behind)) : (hasError ? "X" : "✓"));
   button.classList.toggle("has-updates", hasUpdates);
   button.classList.toggle("is-current", !hasUpdates && !hasError && !waiting);
   button.classList.toggle("has-git-error", !hasUpdates && hasError);
@@ -320,7 +321,7 @@ function renderGitPullStatus(status = {}) {
   } else if (hasUpdates) {
     const upstream = String(status.upstream || "").trim();
     const suffix = upstream ? ` (${upstream})` : "";
-    button.title = `${behind} commits available${suffix}`;
+    button.title = pending ? "Remote branch changed" + suffix : `${behind} commits available${suffix}`;
   } else if (hasError) {
     button.title = autoUpdate.error || autoUpdate.error_code || status.error || status.fetch_error || "git status unavailable";
   } else {
@@ -875,7 +876,7 @@ function updateToolsRunningState(labels, snapshot) {
   });
 }
 
-async function runTool(action, payload) {
+async function runTool(action, payload, startedJob = null) {
   const queuedAhead = toolsRunQueueLength;
   toolsRunQueueLength += 1;
   const runQueued = async () => {
@@ -885,7 +886,7 @@ async function runTool(action, payload) {
       toolsLogNotice(getUIText("tool_queued_detail", "Queued: {command}", { command: commandPreview }), { label: "queue" });
     }
     try {
-      return await runToolNow(action, payload);
+      return await runToolNow(action, payload, startedJob);
     } finally {
       toolsRunQueueLength = Math.max(0, toolsRunQueueLength - 1);
     }
@@ -895,7 +896,7 @@ async function runTool(action, payload) {
   return queuedRun;
 }
 
-async function runToolNow(action, payload) {
+async function runToolNow(action, payload, startedJob) {
   const labels = getActionLabel(action);
   const runToken = ++activeToolRunToken;
   const commandPreview = getToolCommandPreview(action, payload || {});
@@ -907,7 +908,7 @@ async function runToolNow(action, payload) {
     toolsMetaSet(labels.running);
     toolsProgressSet(null, { active: true, indeterminate: true });
 
-    const started = await postJson("/api/tools/start", { action, ...(payload || {}) });
+    const started = startedJob || await postJson("/api/tools/start", { action, ...(payload || {}) });
     const jobId = started.job_id;
     const now = Date.now() / 1000;
     upsertToolNotificationJob({
@@ -1164,8 +1165,13 @@ function initToolsPage() {
   });
 
   bindOnce("btnGitPull", async () => {
+    const button = document.getElementById("btnGitPull");
+    if (button.disabled) return;
+    button.disabled = true;
     try {
-      const result = await runTool("git_pull");
+      // Register the click on the device now, even when another tool owns the log panel.
+      const started = await postJson("/api/tools/start", { action: "git_pull" });
+      const result = await runTool("git_pull", {}, started);
       await refreshToolsMetaInfo();
       await refreshGitPullStatus({ force: true });
       if (!didGitPullUpdate(result)) return;
@@ -1176,6 +1182,8 @@ function initToolsPage() {
       }
     } catch (e) {
       showError("git_pull", e);
+    } finally {
+      button.disabled = false;
     }
   });
 

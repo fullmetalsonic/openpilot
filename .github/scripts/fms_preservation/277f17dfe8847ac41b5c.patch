@@ -38,3 +38,232 @@
    result = dispatch(dispatcher, api, "git_checkout", branch=f"origin/{branch}", kind="remote", remote="origin", name=branch)
    assert result["ok"], result
    assert git(device, "branch", "--show-current") == branch
+@@ -705,3 +713,228 @@
+     result = dispatch(dispatcher, api, "git_reset_repo_checkout", branch=branch)
+     assert result["ok"], result
+     assert git(device, "rev-parse", "HEAD") == git(seed, "rev-parse", branch)
++
++
++@pytest.fixture
++def web_pull_api(web_dispatcher, monkeypatch):
++  from openpilot.selfdrive.carrot.server.services import git_status
++
++  dispatcher, device, commands = web_dispatcher
++  name = dispatcher.__package__ + ".routes"
++  spec = importlib.util.spec_from_file_location(name, Path(dispatcher.__file__).with_name("routes.py"))
++  routes = importlib.util.module_from_spec(spec)
++  monkeypatch.setitem(sys.modules, name, routes)
++  spec.loader.exec_module(routes)
++  flags = {"IsOffroad"}
++  monkeypatch.setattr(dispatcher, "Params", lambda: types.SimpleNamespace(get_bool=flags.__contains__))
++  monkeypatch.setattr(dispatcher, "PULL_POLL_SECONDS", 0.01)
++  monkeypatch.setattr(dispatcher.jobs, "_loaded", True)
++  monkeypatch.setattr(dispatcher.jobs, "persist_now", lambda: None)
++  monkeypatch.setattr(git_status, "REPO_DIR", str(device))
++  monkeypatch.setattr(git_status, "_cache", None)
++  monkeypatch.setattr(git_status, "_lock", None)
++
++  async def click():
++    async def body():
++      return {"action": "git_pull"}
++    response = await routes.api_tools_start(types.SimpleNamespace(json=body))
++    return routes.jobs.jobs()[json.loads(response.body)["job_id"]]
++
++  return routes, device, commands, flags, click
++
++
++async def wait_for_pull(job, *, waiting=False):
++  async def reached():
++    while job["status"] == "running" and not (waiting and "Waiting for the build" in job["log"]):
++      await asyncio.sleep(0.01)
++  await asyncio.wait_for(reached(), 10)
++  assert (job["status"] == "running") == waiting, job
++
++
++def test_web_button_waits_once_and_resumes_without_a_browser(web_pull_api):
++  from openpilot.common.repo_update import repo_lock
++  routes, device, commands, _, click = web_pull_api
++  git(device, "remote", "rename", "origin", "fullmetalsonic")
++  git(device, "remote", "add", "origin", "file:///missing/upstream")
++  expected = git(device.parent / "seed", "rev-parse", "HEAD")
++
++  async def run():
++    with repo_lock():
++      job = await click()
++      await wait_for_pull(job, waiting=True)
++      for _ in range(4):
++        assert await click() is job
++      snapshot = routes.jobs.snapshot(job)
++      assert not snapshot["done"] and "자동" in snapshot["message"]
++      assert routes.jobs._sanitize_loaded_job(snapshot)["status"] == "failed"
++      assert not commands
++    await wait_for_pull(job)
++    assert job["status"] == "done", job
++    assert git(device, "rev-parse", "HEAD") == expected
++    assert len([cmd for cmd in commands if cmd[1] == "fetch"]) == 1
++    assert [cmd for cmd in commands if cmd[1] == "merge"] == [["git", "merge", "--ff-only", expected]]
++    assert not any(cmd[1] == "reset" for cmd in commands)
++    again = await click()
++    assert again is not job
++    await wait_for_pull(again)
++    assert again["status"] == "done" and "already up to date" in again["log"].lower()
++
++  asyncio.run(run())
++
++
++@pytest.mark.parametrize("change", ["branch", "head", "remote", "tracking", "dirty", "onroad", "unknown", "engaged", "timeout"])
++def test_waiting_button_cannot_apply_to_changed_state(web_pull_api, monkeypatch, change):
++  from openpilot.common.repo_update import repo_lock
++  routes, device, commands, flags, click = web_pull_api
++  dispatcher = sys.modules[routes.run_tool_job.__module__]
++
++  async def run():
++    with repo_lock():
++      if change == "timeout":
++        monkeypatch.setattr(dispatcher, "PULL_WAIT_SECONDS", 0.05)
++      job = await click()
++      await wait_for_pull(job, waiting=True)
++      if change == "branch":
++        git(device, "switch", "-c", "other")
++      elif change == "head":
++        git(device, "-c", "user.name=Test", "-c", "user.email=t@example.invalid", "commit", "--allow-empty", "-qm", "other")
++      elif change == "remote":
++        git(device, "remote", "set-url", "origin", "file:///another")
++      elif change == "tracking":
++        git(device, "config", "branch.carrot-wip.merge", "refs/heads/other")
++      elif change == "dirty":
++        (device / "version.txt").write_text("mine")
++      elif change == "onroad":
++        flags.add("IsOnroad")
++      elif change == "unknown":
++        flags.clear()
++      elif change == "engaged":
++        flags.add("IsEngaged")
++      else:
++        await wait_for_pull(job)
++        assert job["error_code"] == "GIT_BUSY"
++    await wait_for_pull(job)
++    assert job["status"] == "failed"
++    assert not any(cmd[1] in ("fetch", "reset", "merge") for cmd in commands)
++    if change == "dirty":
++      assert (device / "version.txt").read_text() == "mine"
++
++  asyncio.run(run())
++
++
++def test_web_button_rechecks_offroad_after_download(web_pull_api, monkeypatch):
++  routes, device, commands, flags, click = web_pull_api
++  original = git(device, "rev-parse", "HEAD")
++
++  def fetch(repo):
++    result = prepare_git_pull(repo)
++    assert result[0] == 0
++    flags.add("IsOnroad")
++    return result
++
++  monkeypatch.setattr(sys.modules[routes.run_tool_job.__module__], "prepare_git_pull", fetch)
++
++  async def run():
++    job = await click()
++    await wait_for_pull(job)
++    assert job["status"] == "failed"
++    assert git(device, "rev-parse", "HEAD") == original
++    assert any(cmd[1] == "fetch" for cmd in commands)
++    assert not any(cmd[1] in ("reset", "merge") for cmd in commands)
++
++  asyncio.run(run())
++
++
++def test_background_status_does_not_fetch_or_hold_checkout_during_network(web_pull_api, monkeypatch):
++  from openpilot.common.repo_update import repo_lock
++  from openpilot.selfdrive.carrot.server.services import git_status
++  _, device, _, _, click = web_pull_api
++  expected = git(device.parent / "seed", "rev-parse", "HEAD")
++  original = git(device, "rev-parse", "@{u}")
++  read = git_status._git
++  checking, resume = asyncio.Event(), asyncio.Event()
++
++  async def slow(args, **kwargs):
++    assert args[0] != "fetch"
++    if args[0] == "ls-remote":
++      assert args[-1] == "refs/heads/carrot-wip"
++      with repo_lock():
++        checking.set()
++      await resume.wait()
++    return await read(args, **kwargs)
++
++  async def run():
++    status = await git_status.get_git_status(force=True)
++    assert status["comparison_pending"] and status["target_head"] == expected and not status["behind"]
++    assert git(device, "rev-parse", "@{u}") == original
++    assert git(device, "cat-file", "-e", expected, check=False).returncode
++    monkeypatch.setattr(git_status, "_git", slow)
++    in_flight = asyncio.create_task(git_status.get_git_status(force=True))
++    await asyncio.wait_for(checking.wait(), 5)
++    job = await click()
++    await wait_for_pull(job)
++    assert job["status"] == "done", job
++    resume.set()
++    assert not (await in_flight)["available"]
++    fresh = await git_status.get_git_status()
++    assert fresh["head"] == expected and not fresh["comparison_pending"] and not fresh["behind"]
++
++  asyncio.run(run())
++
++
++def test_unreachable_status_cannot_trigger_an_update(web_pull_api):
++  from openpilot.selfdrive.carrot.server.services import auto_update, git_status
++  _, device, _, _, _ = web_pull_api
++  git(device, "fetch", "origin")
++  known = asyncio.run(git_status.get_git_status())
++  assert known["behind"] == 1 and not known["comparison_pending"]
++  git(device, "remote", "set-url", "origin", "file:///unavailable")
++  failed = asyncio.run(git_status.get_git_status(force=True))
++  assert not failed["available"] and failed["state"] == "fetch_error"
++  assert auto_update._verified_update_target(failed) == (0, "")
++  assert git_status._cache is None
++
++
++def test_button_releases_own_lock_while_index_is_in_use(web_pull_api):
++  from openpilot.common.repo_update import repo_lock
++  _, device, commands, _, click = web_pull_api
++  lock = device / ".git/index.lock"
++
++  async def run():
++    lock.write_bytes(b"in use")
++    job = await click()
++    await wait_for_pull(job, waiting=True)
++    with repo_lock():
++      assert lock.read_bytes() == b"in use"
++      assert not any(cmd[1] == "fetch" for cmd in commands)
++      lock.unlink()  # Simulate the other Git process finishing.
++    await wait_for_pull(job)
++    assert job["status"] == "done", job
++    assert len([cmd for cmd in commands if cmd[1] == "merge"]) == 1
++
++  asyncio.run(run())
++
++
++@pytest.mark.parametrize("change", ["divergent", "remote_advanced"])
++def test_auto_update_verifies_advertised_tip_before_reset(web_pull_api, monkeypatch, change):
++  from openpilot.selfdrive.carrot.server.services import auto_update, git_status
++  _, device, commands, _, _ = web_pull_api
++  if change == "divergent":
++    git(device, "-c", "user.name=Test", "-c", "user.email=t@example.invalid", "commit", "--allow-empty", "-qm", "fork")
++  old = git(device, "rev-parse", "HEAD")
++  status = asyncio.run(git_status.get_git_status())
++  assert status["comparison_pending"]
++  if change == "remote_advanced":
++    seed = device.parent / "seed"
++    git(seed, "commit", "--allow-empty", "-qm", "advanced")
++    git(seed, "push", str(device.parent / "origin.git"), "carrot-wip")
++
++  async def run_git(args, timeout):  # noqa: ASYNC109 -- matches the production Git adapter
++    return await git_status._git(args, timeout=timeout)
++
++  monkeypatch.setattr(auto_update, "_git", run_git)
++  monkeypatch.setattr(auto_update, "_last_pull_at", float("-inf"))
++  assert asyncio.run(auto_update._attempt_update(types.SimpleNamespace(ready=lambda: True))) == (False, False, "")
++  assert any(cmd[1] == "fetch" for cmd in commands)
++  assert not any(cmd[1] in ("merge", "reset") for cmd in commands)
++  assert git(device, "rev-parse", "HEAD") == old

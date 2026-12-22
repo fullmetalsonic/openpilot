@@ -5,7 +5,7 @@
        "source": "src/entries/tools.js",
        "path": "js/generated/tools.js",
 -      "hash": "0022735d3f30d79e13b2f67617a42a41dddc6f1e06f15b71f427e83bcf440c20"
-+      "hash": "9a246c7ca6aa0d38ec3519636ab88536056100e5e510ed3c71d86645dbf66419"
++      "hash": "ac4bca2f9314d1aaa977611443e59cd2a033f1634f48a980c0543a135844c5cb"
      },
      {
        "id": "logs.runtime",

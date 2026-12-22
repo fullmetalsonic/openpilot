@@ -1,11 +1,11 @@
 from __future__ import annotations
 
 import asyncio
+import re
 import time
 from typing import Any
 
 from openpilot.common.async_process import run_process
-from openpilot.common.repo_update import RepoBusyError, repo_lock
 
 
 REPO_DIR = "/data/openpilot"
@@ -14,6 +14,7 @@ GIT_STATUS_POLL_INTERVAL = 60.0
 FETCH_TIMEOUT = 25.0
 GIT_TIMEOUT = 8.0
 
+_generation = 0
 _cache: dict[str, Any] | None = None
 _lock: asyncio.Lock | None = None
 
@@ -91,67 +92,52 @@ async def _resolve_tracking(branch: str) -> dict[str, str]:
   }
 
 
-async def _read_status() -> dict[str, Any]:
-  rc, inside = await _git(["rev-parse", "--is-inside-work-tree"])
-  if rc != 0 or inside.lower() != "true":
-    return _error_state("not a git repository")
-
-  head = await _git_text(["rev-parse", "HEAD"])
+async def checkout_identity() -> tuple[str, str, dict[str, str], str]:
+  """Read the checkout without fetching. The remote URL is private, never serialized."""
   branch = await _git_text(["branch", "--show-current"])
-  if not branch:
-    branch = await _git_text(["rev-parse", "--short", "HEAD"])
-
+  head = await _git_text(["rev-parse", "--verify", "HEAD"])
+  if not branch or not head:
+    raise RuntimeError("Cannot determine the checked-out Git branch")
   tracking = await _resolve_tracking(branch)
   remote = tracking["remote"]
+  url = await _git_text(["remote", "get-url", remote]) if remote and remote != "." else remote
+  if remote and not url:
+    raise RuntimeError("Cannot verify the selected Git remote")
+  return branch, head, tracking, url
+
+
+async def _read_status() -> dict[str, Any]:
+  # Network checks must not hold the checkout lock, download objects or update refs.
+  checkout = await checkout_identity()
+  branch, head, tracking, _ = checkout
+  remote = tracking["remote"]
   remote_branch = tracking["remote_branch"]
-  upstream = tracking["upstream"]
+  status = _error_state("", branch=branch, head=head, target_head="", **tracking)
+  if not remote or not remote_branch:
+    return {**status, "state": "no_upstream", "error": "no upstream branch"}
 
-  fetch_rc = 0
-  fetch_out = ""
-  if remote and remote_branch:
-    refspec = f"+refs/heads/{remote_branch}:refs/remotes/{remote}/{remote_branch}"
-    fetch_rc, fetch_out = await _git(["fetch", "--quiet", remote, refspec], timeout=FETCH_TIMEOUT)
-
-  if not upstream:
-    return {
-      "available": False,
-      "state": "no_upstream",
-      "behind": 0,
-      "ahead": 0,
-      "branch": branch,
-      "head": head,
-      "target_head": "",
-      "upstream": "",
-      "remote": remote,
-      "remote_branch": remote_branch,
-      "checked_at": int(_now()),
-      "error": "no upstream branch",
-      "fetch_error": fetch_out if fetch_rc != 0 else "",
-    }
-
-  rc, counts = await _git(["rev-list", "--left-right", "--count", f"HEAD...{upstream}"])
-  if rc != 0:
-    return _error_state(counts or "failed to compare git refs", branch=branch, upstream=upstream)
-
-  parts = counts.split()
-  ahead = int(parts[0]) if len(parts) > 0 and parts[0].isdigit() else 0
-  behind = int(parts[1]) if len(parts) > 1 and parts[1].isdigit() else 0
-  target_head = await _git_text(["rev-parse", upstream])
-
-  return {
-    "available": fetch_rc == 0,
-    "state": "ok" if fetch_rc == 0 else "fetch_error",
-    "behind": behind,
-    "ahead": ahead,
-    "branch": branch,
-    "head": head,
-    "target_head": target_head,
-    "upstream": upstream,
-    "remote": remote,
-    "remote_branch": remote_branch,
-    "checked_at": int(_now()),
-    "error": fetch_out if fetch_rc != 0 else "",
-  }
+  ref = f"refs/heads/{remote_branch}"
+  rc, out = await _git(["ls-remote", "--exit-code", "--refs", "--", remote, ref], timeout=FETCH_TIMEOUT)
+  tips = [parts[0] for line in out.splitlines() if len(parts := line.split()) == 2 and parts[1] == ref]
+  if rc or len(tips) != 1 or not re.fullmatch(r"[0-9a-f]{40}(?:[0-9a-f]{24})?", tips[0]):
+    return {**status, "state": "fetch_error", "error": "Remote branch check failed"}
+  target = tips[0]
+  ahead = behind = 0
+  pending = False
+  if target != head:
+    # A newly advertised tip usually isn't local yet. Don't guess its ancestry or count.
+    local_ref = ref if remote == "." else f"refs/remotes/{remote}/{remote_branch}"
+    if await _git_text(["rev-parse", "--verify", local_ref]) == target:
+      counts = (await _git_text(["rev-list", "--left-right", "--count", f"{head}...{target}"])).split()
+      if len(counts) != 2 or not all(part.isdigit() for part in counts):
+        return {**status, "error": "Cannot compare Git commits"}
+      ahead, behind = map(int, counts)
+    else:
+      pending = True
+  if checkout != await checkout_identity():
+    return _error_state("Checkout changed during Git status check", state="busy")
+  return {**status, "available": True, "state": "ok", "behind": behind, "ahead": ahead,
+          "target_head": target, "comparison_pending": pending, "checked_at": int(_now())}
 
 
 async def get_git_status(force: bool = False) -> dict[str, Any]:
@@ -162,16 +148,20 @@ async def get_git_status(force: bool = False) -> dict[str, Any]:
   async with _lock_for_loop():
     if _cache and not force and (_now() - float(_cache.get("checked_at", 0))) < GIT_STATUS_TTL:
       return dict(_cache)
+    generation = _generation
     try:
-      with repo_lock():
-        _cache = await _read_status()
-    except RepoBusyError:
-      return {**_error_state("Build or another Git operation is running"), "state": "busy"}
-    return dict(_cache)
+      status = await _read_status()
+    except RuntimeError as exc:
+      status = _error_state(str(exc))
+    if generation != _generation:
+      return _error_state("Checkout changed during Git status check", state="busy")
+    _cache = status if status["available"] else None
+    return dict(status)
 
 
 def clear_git_status_cache() -> None:
-  global _cache
+  global _cache, _generation
+  _generation += 1
   _cache = None
 
 

@@ -1,0 +1,27 @@
+--- a/openpilot/selfdrive/carrot/web/tests/auto_update_ui.test.mjs
++++ b/openpilot/selfdrive/carrot/web/tests/auto_update_ui.test.mjs
+@@ -29,7 +29,7 @@
+   assert.match(autoUpdateControllerSource, /lastAutoUpdateErrorEventId/);
+   assert.match(autoUpdateControllerSource, /showAppToast/);
+   assert.match(toolsRuntimeSource, /status\.auto_update/);
+-  assert.match(toolsRuntimeSource, /const hasUpdates = behind > 0 && !hasError/);
++  assert.match(toolsRuntimeSource, /const hasUpdates = \(pending \|\| behind > 0\) && !hasError && !waiting/);
+ });
+ 
+ test("Git contention shows waiting without a false error or up-to-date badge", () => {
+@@ -43,6 +43,15 @@
+   const start = toolsRuntimeSource.indexOf("function renderGitPullStatus(");
+   const end = toolsRuntimeSource.indexOf("async function refreshGitPullStatus(", start);
+   const render = new Function("document", "getUIText", `${toolsRuntimeSource.slice(start, end)}; return renderGitPullStatus;`)(document, (_, fallback) => fallback);
++  render({ state: "ok", behind: 3 });
++  assert.equal(elements.get("gitPullBadge").textContent, "3");
++  render({ state: "ok", behind: 0, comparison_pending: true });
++  assert.equal(elements.get("gitPullBadge").textContent, "↕");
++  assert.equal(elements.get("gitPullBadge").dataset.state, "updates");
++  render({ state: "ok", behind: 3, comparison_pending: true, auto_update: { status: "error" } });
++  assert.equal(elements.get("gitPullBadge").textContent, "X");
++  render({ state: "busy", comparison_pending: true });
++  assert.equal(elements.get("gitPullBadge").dataset.state, "waiting");
+   render({ state: "busy", behind: 3 });
+   assert.equal(elements.get("gitPullBadge").dataset.state, "waiting");
+   assert.equal(elements.get("gitPullBadge").textContent, "…");
