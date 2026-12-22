@@ -2142,10 +2142,10 @@
     {
       "path": "tools/carrot_assistant/catalog.mjs",
       "before_sha256": "e1e7fe339c20369815d740a1cf14ab2ef30a0157409f729cec3d21a31c83b8d5",
-      "after_sha256": "16066379dfc6a97e45558ed582728a89a70619a028d90a508e9bae150c8dcfa5",
+      "after_sha256": "005075a8678b3f1f727d28bddbabf925ab870b3d4d515c02dbbd6885726e2332",
       "kind": "hunks",
       "asset": "fms_preservation/fd19743ea9729aa5c929.patch",
-      "asset_sha256": "287edc9acc3637675918918a8c94393fe9d23e3fd9c5c43fabea61a45fe1343b"
+      "asset_sha256": "d9fcfbf340cfd72a4239c7f6b1d3f57b49ec32cdf0937fdd248b3b53621d2369"
     },
     {
       "path": "tools/carrot_assistant/test.mjs",
