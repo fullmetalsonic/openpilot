@@ -243,7 +243,7 @@ def test_actual_constructor_and_param_refresh_pin_mode(monkeypatch, initial, req
   params.values["PaddleMode"] = initial
   monkeypatch.setattr(cruise, "Params", lambda *args: params)
   monkeypatch.setattr(cruise, "CommandReader", lambda *args: NS(read=lambda **kwargs: None))
-  helper = VCruiseCarrot(NS(openpilotLongitudinalControl=True))
+  helper = VCruiseCarrot(NS(openpilotLongitudinalControl=True, pcmCruise=False))
   helper._paddle_decel_active = True
   try:
     params.values["PaddleMode"] = requested

@@ -77,7 +77,8 @@ def control_fixture():
   with patch('openpilot.selfdrive.controls.lib.latcontrol_torque.Params', return_value=torque_params):
     lateral_control = LatControlTorque(cp, ci)
   control = NS(CP=cp, CI=ci, sm=sm, params=params, VM=VehicleModel(cp), LaC=lateral_control,
-               LoC=NS(reset=lambda: None, update=lambda *args: (0.0, 0.0, 0.0), long_control_state='off'),
+               lead_entry=None,
+               LoC=NS(reset=lambda: None, update=lambda *args, entry_accel=None: (0.0, 0.0, 0.0), long_control_state='off'),
                carrot_controls=NS(lat_suspend_control=lambda cs, active: active), is_vw_meb=False,
                desired_curvature=0.0, px_steering=ParallaxSteering(), lateral_startup=LateralStartupGate(), lateral_started=False,
                curve_centering=None,

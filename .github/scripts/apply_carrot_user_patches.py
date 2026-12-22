@@ -104,7 +104,7 @@ def apply_exact_hunks(source: bytes, patch: bytes, name: str) -> bytes:
 
 def apply_integration(root: Path = ROOT, manifest_path: Path = MANIFEST) -> dict[str, int]:
   manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-  if manifest.get("format") != 1 or manifest.get("upstream") != "67da04a7dbc353ac426201367fba5f39cc37b175":
+  if manifest.get("format") != 1 or manifest.get("upstream") != "4b53cd1c4293e4c1ac935b648cf81b31bdadc5f7":
     raise RuntimeError("Unsupported integration manifest/base")
   prepared: list[tuple[Path, bytes | None]] = []
   visited: set[str] = set()

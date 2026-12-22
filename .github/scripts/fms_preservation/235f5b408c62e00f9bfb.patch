@@ -1,6 +1,6 @@
 --- a/docs/user/en/cruise-gap.md
 +++ b/docs/user/en/cruise-gap.md
-@@ -141,6 +141,10 @@
+@@ -153,6 +153,10 @@
  > [!CAUTION]
  > This trial adopts part of an observed stock sequence; complete stopping and prevention of rolling have not been validated on the vehicle.
  

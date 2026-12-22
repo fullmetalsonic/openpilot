@@ -1802,7 +1802,7 @@ diff --git a/docs/branch_catalog.md b/docs/branch_catalog.md
 diff --git a/docs/fms_integration_contract.md b/docs/fms_integration_contract.md
 --- /dev/null
 +++ b/docs/fms_integration_contract.md
-@@ -0,0 +1,379 @@
+@@ -0,0 +1,385 @@
 +# FMS 최신 원본 통합과 개인 기능 계약
 +
 +## 2026-12-22 현행 기준 — 개인 패치 11개
@@ -1836,6 +1836,12 @@ diff --git a/docs/fms_integration_contract.md b/docs/fms_integration_contract.md
 +- 쏘렌토 HEV 4세대 CANFD Kick에서 CANCEL이 자동 점등을 중단하며 D단에서 기능이 켜져 있으면 일시정지를 표시한다. 마지막 CANCEL 이후 정상 D단에서 LfaButtonMode 0의 물리 버튼을 짧게 두 번 눌러 조향 허용이 실제 ON → OFF → ON이 된 경우에만 깜박이를 별도 재개한다. 새 회전 안내와 대기 상태를 거친 다음 차선변경 표시만 허용한다. 원격·긴 누름·정차·자동 ON·당크 레디 전환은 조향 버튼 재개로 세지 않는다. 재취소·무효 CAN·주차·조향 고장은 허용을 지운다. 지연된 요청은 버리고 크루즈 CANCEL과 조향을 유도하는 우회전 사전 점등·음성 차선변경 차단, 레버 우선, 기존 SET/RES 해제는 유지한다. 점등 거리 조정은 보류 중이다.
 +
 +**10번의 경계** — 같은 제한속도의 0x4A3 경고가 끊기지 않고 0x4BE 이동식 예고 지점을 지나도 뒤따르는 박스형의 거리와 경로 자격을 별도로 확인한다. 만료된 가상 거리를 쓰지 않는다. 고정식·신호·후면 우선순위와 박스별 취소, 과속방지턱·학교·구간단속, 모드 0·1·3을 유지한다. 종류 미확인 일괄 무시나 모드 4 추가는 없다.
++
++### 2026-12-22 원본 4b53cd1 통합
++
++개인 패치 11개를 유지한다. 원본 bb2e123의 감속 앞차 예측과 복귀 시 초기 가속 제한, 정체 추종 보정과 b5d02b2의 시험 보완을 포함한다. 같은 수신 묶음에서 눌렀다 뗀 CANCEL도 앞차 예측보다 먼저 반영한다. 독립 SoftHold 중에는 조기 복귀를 요청하지 않으며 CruiseOnDist가 0이면 거리 기반 조기 복귀가 꺼진다. 이동 중 이미 정상적으로 복귀한 뒤의 초기 가속 제한과 구분한다. 차간 1단계·응답성 5의 서행 보정은 기존 정지거리를 바꾸지 않는다.
++
++860ad55의 신호 카메라 패키지 보완과 정지 판단 시험의 범위 수정은 원본에 포함되어 별도 패치가 필요 없다. Parallax V4.2.9와 방향지시등 인식 표시는 원본 장비와 조향 조건을 유지한다. NOO v8 조향 연구는 기본 꺼짐이다. 원본처럼 직접 참여하는 설정만 허용하고 백업 복원과 음성 변경을 막는다. 기존 DisableDM 0·1·2의 음성 변경 권한과 저장 경로는 유지한다. 7번 레인리스 커브 보정은 기존 동작을 유지하며 일반 레인리스용 고속 보정을 추가하지 않는다.
 +
 +### 2026-12-22 원본 67da04a 통합
 +
@@ -2220,7 +2226,7 @@ diff --git a/docs/user/en/carrot-web.md b/docs/user/en/carrot-web.md
 diff --git a/docs/user/en/cruise-gap.md b/docs/user/en/cruise-gap.md
 --- a/docs/user/en/cruise-gap.md
 +++ b/docs/user/en/cruise-gap.md
-@@ -141,6 +141,10 @@
+@@ -153,6 +153,10 @@
  > [!CAUTION]
  > This trial adopts part of an observed stock sequence; complete stopping and prevention of rolling have not been validated on the vehicle.
  
@@ -2408,7 +2414,7 @@ diff --git a/docs/user/en/settings.md b/docs/user/en/settings.md
  
  | Section | Parameters | Purpose |
  |---|---|---|
-@@ -308,9 +303,9 @@
+@@ -312,9 +307,9 @@
  
  `StoppingAccel` is adjustable again: default `-50`, range `-100 to -50`, step `10`. The stored value is multiplied by 0.01, with the same bounds enforced by control. Original stop-entry and braking behavior and vehicle-specific soft hold are restored; changes apply within about one second. See [Stopping and restarting](cruise-gap.md#stop-resume).
  
@@ -2421,7 +2427,7 @@ diff --git a/docs/user/en/settings.md b/docs/user/en/settings.md
  
  ## Vehicle and hardware
  
-@@ -321,7 +316,7 @@
+@@ -325,7 +320,7 @@
  | Hyundai/Kia | `HyundaiCameraSCC`, `IsLdwsCar`, `HapticFeedbackWhenSpeedCamera` | SCC connection, LDWS behavior, and speed-event haptics |
  | CAN FD/HDA | `CanfdHDA2`, `HyundaiCanfdClusterDirectTx`, `CanfdDebug`, `HDPuse`, `CcncClusterDisplay`, `CcncTrafficBackground` | HDA2 selection, cluster direct send, lane-change auto blinker, CAN FD diagnostics, HDP, and CCNC cluster display options |
  | Radar | `EnableRadarTracks`, `RadarTrackFlip`, `EnableCornerRadar`, `CarrotRadarMode`, `CarrotRadarCutInSensitivity` | SCC radar, front-track orientation, corner radar, and Carrot Radar processing and cut-in sensitivity |
@@ -2430,7 +2436,7 @@ diff --git a/docs/user/en/settings.md b/docs/user/en/settings.md
  | Vehicle assistance | `MaxAngleFrames`, `SpeedFromPCM` | Steering-angle frames and stock-SCC speed control |
  | Device hardware | `CommaPedalEnabled`, `HardwareC3xLite` | Comma Pedal permission for vehicles without ACC, and C3X Lite hardware configuration |
  
-@@ -330,11 +325,7 @@
+@@ -334,11 +329,7 @@
  
  `CanfdHDA2`: Enable only for an HDA2 vehicle and harness. With `HyundaiCameraSCC=0`, the stock HDA2 SCC connection takes precedence over the vehicle's HDA1 CameraSCC default. An explicit CameraSCC wiring setting retains its selected connection. Confirm the vehicle and harness while parked, then restart after changing.
  
@@ -2443,7 +2449,7 @@ diff --git a/docs/user/en/settings.md b/docs/user/en/settings.md
  
  See [Radar tracks and corner radar](radar.md) before changing radar modes.
  
-@@ -402,7 +393,7 @@
+@@ -406,7 +397,7 @@
  
  The Jetson HUD shows the highest internal sensor temperature below `jetSON`, or in the upper-right corner in full-screen navigation/graph modes. If temperature data has not refreshed for three seconds, it shows `--°C`. A top-strip temperature warning starts 5°C below each sensor's configured thermal limit; reaching that limit shows an overheating warning. For example, a device configured to throttle at 99°C warns from 94°C. Check the fan and ventilation when warned. Vehicle driving alerts take precedence, and Jetson temperature remains separate from device temperature/memory statistics. This feature requires updated Jetson HUD software.
  
@@ -2452,7 +2458,7 @@ diff --git a/docs/user/en/settings.md b/docs/user/en/settings.md
  
  | Group | Parameters | Purpose |
  |---|---|---|
-@@ -569,7 +560,7 @@
+@@ -573,7 +564,7 @@
  
  ## Automatic turn signals (supported vehicles)
  
@@ -2499,7 +2505,7 @@ diff --git a/docs/user/ko/carrot-web.md b/docs/user/ko/carrot-web.md
 diff --git a/docs/user/ko/cruise-gap.md b/docs/user/ko/cruise-gap.md
 --- a/docs/user/ko/cruise-gap.md
 +++ b/docs/user/ko/cruise-gap.md
-@@ -164,21 +164,13 @@
+@@ -176,21 +176,13 @@
  <a id="canfd-stopping"></a>
  ### CANFD 정지 제어
  
@@ -2706,7 +2712,7 @@ diff --git a/docs/user/ko/settings.md b/docs/user/ko/settings.md
  
  | 세부 구역 | 파라미터 | 용도 |
  |---|---|---|
-@@ -310,9 +305,9 @@
+@@ -314,9 +309,9 @@
  
  `StoppingAccel`(정지시작가속도)은 기본 `-50`, 범위 `-100~-50`, 변경 단위 `10`으로 다시 조정할 수 있습니다. 저장값에 0.01을 곱한 가속도를 사용하며, 제어에서도 범위를 제한합니다. 기존 정지 진입·감속 방식과 차종별 소프트홀드를 사용하고 변경은 약 1초 안에 반영됩니다. [정차·재출발](cruise-gap.md#stop-resume)을 참고하세요.
  
@@ -2719,7 +2725,7 @@ diff --git a/docs/user/ko/settings.md b/docs/user/ko/settings.md
  
  ## 차량·하드웨어
  
-@@ -323,7 +318,7 @@
+@@ -327,7 +322,7 @@
  | 현대·기아 | `HyundaiCameraSCC`, `IsLdwsCar`, `HapticFeedbackWhenSpeedCamera` | SCC 연결 방식, LDWS 차량과 카메라 구간 햅틱 |
  | CANFD·HDA | `CanfdHDA2`, `HyundaiCanfdClusterDirectTx`, `CanfdDebug`, `HDPuse`, `CcncClusterDisplay`, `CcncTrafficBackground` | HDA2 차량, 계기판 직접 송신, 차로변경 깜빡이 자동, CAN FD 디버그·HDP 기능과 CCNC 계기판 표시 옵션 |
  | 레이더 | `EnableRadarTracks`, `RadarTrackFlip`, `EnableCornerRadar`, `CarrotRadarMode`, `CarrotRadarCutInSensitivity` | SCC 레이더, 전방 트랙 좌우 보정, 코너 레이더와 당근레이더 처리·컷인 감도 |
@@ -2728,7 +2734,7 @@ diff --git a/docs/user/ko/settings.md b/docs/user/ko/settings.md
  | 차량 보조 | `MaxAngleFrames`, `SpeedFromPCM` | 최대 조향각 관련 프레임과 순정 SCC 속도 제어 방식 |
  | 기기 하드웨어 | `CommaPedalEnabled`, `HardwareC3xLite` | ACC 미장착 차량의 Comma Pedal 허용 설정, C3X Lite 하드웨어 구성 |
  
-@@ -366,13 +361,7 @@
+@@ -370,13 +365,7 @@
  `EnableRadarTracks=1`~`3`에서는 확인된 프런트 선행차의 바깥쪽 레이더 움직임과 비전의 먼 차량 전환이 일치하면 ACC의 미래 추종 거리 요구를 제한적으로 완화합니다. [CUT-OUT 예측 처리](radar.md)를 참고하세요.
  - `CarrotRadarMode`: 전방·코너 레이더로 차량의 움직임을 계속 추적해 끼어드는 차량을 감지하고, 카메라 영상과 레이더 정보를 새로운 방식으로 맞춰 앞차를 선택합니다. 코너 레이더와 레이더 트랙 기능이 모두 없는 차량에서는 기존 방식과 동일하게 동작합니다. 가감속 동작이 달라질 수 있으므로 검증을 마친 동일 차량에서만 켭니다. 변경값은 다음 OnRoad가 시작될 때 고정되므로, 변경 후 현재 주행을 끝내고 차량을 재시동하거나 기기를 재부팅해야 적용됩니다. 기존 `RadarMotionMode` 값은 업데이트 후 처음 시작할 때 새 이름으로 한 번 자동 이관됩니다.
  - `CarrotRadarCutInSensitivity`: 당근레이더모드 전용 CUT-IN 감도입니다. `0`은 사용 안 함, `1`은 둔감, `3`은 보통(기본값), `5`는 아주 민감이며 `2`와 `4`는 중간 단계입니다. 단계 `1`~`5`는 실제 측정 움직임이 각각 `0.50`, `0.40`, `0.35`, `0.25`, `0.20초` 계속될 때 확정하며, 물리 미래 예측시간은 5.0초로 고정합니다. 전방 레이더의 최근 실측 이력에서 0.50m 이상 강한 단방향 진입이 확인되면 timestamp 양자화로 확정을 놓치지 않도록 최대 20Hz 레이더 한 프레임만 반영하며, 작은 인접 차로 흔들림에는 적용하지 않습니다. 기존 레이더모드와 `EnableCornerRadar`에는 영향을 주지 않습니다. 다음 OnRoad 시작 때 읽으므로 변경 후 차량을 재시동하거나 기기를 재부팅해야 적용됩니다.
@@ -2743,7 +2749,7 @@ diff --git a/docs/user/ko/settings.md b/docs/user/ko/settings.md
  
  - `CommaPedalEnabled`: 기본값은 꺼짐입니다. `CC_ONLY_CAR` 플래그가 있는 ACC 미장착 차량에서 명시적인 차량별 페달 설정, 장치 CAN 수신 조건, 기존 제어·안전 조건을 만족할 때 Comma Pedal 종방향 경로를 허용합니다. 차량의 **Cruise ready가 꺼져 있을 때에만** 작동하며, Cruise ready 상태에서는 순정 크루즈 컨트롤이 우선하여 Comma Pedal 제어를 사용할 수 없습니다. 공통 프로토콜을 재사용할 수 있으며, 현재 제공되는 DBC·튜닝·safety profile은 Kia Ray EV용입니다. 다른 차량에는 해당 차량의 설정이 필요하고 Ray 값을 자동 적용하지 않습니다.
  
-@@ -392,7 +381,7 @@
+@@ -396,7 +385,7 @@
  
  Jetson HUD에는 `jetSON` 아래에 Jetson 내부 센서의 최고 온도가 표시됩니다. 전체 내비게이션·그래프 화면에서는 우측 상단에 표시하며, 온도 정보가 3초 이상 갱신되지 않으면 `--°C`로 바뀝니다. 각 센서의 장치 설정 온도 한계보다 5°C 낮은 지점부터 상단에 온도 높음 경고, 한계 도달 시 과열 경고를 표시합니다. 예를 들어 성능 제한 온도가 99°C인 장치는 94°C부터 사전 경고합니다. 경고가 나타나면 팬과 통풍 상태를 확인하세요. 차량 운전 경고가 우선 표시되며, 이 온도 표시는 본체 온도·메모리 통계와 구분됩니다. 이 기능은 업데이트된 Jetson HUD 소프트웨어가 필요합니다.
  
@@ -2752,7 +2758,7 @@ diff --git a/docs/user/ko/settings.md b/docs/user/ko/settings.md
  
  | 중분류 | 파라미터 | 용도 |
  |---|---|---|
-@@ -541,7 +530,7 @@
+@@ -545,7 +534,7 @@
  - `EnableRadarTracks`, `RadarTrackFlip`, `EnableCornerRadar`, `CarrotRadarMode`, `CarrotRadarCutInSensitivity`
  - `SpeedFromPCM`, `DisableMinSteerSpeed`
  - `LateralTorqueCustom`, `CustomSteer*`
@@ -2761,7 +2767,7 @@ diff --git a/docs/user/ko/settings.md b/docs/user/ko/settings.md
  
  ## 신호보조 모드 (시험)
  
-@@ -590,7 +579,7 @@
+@@ -594,7 +583,7 @@
  
  ## 깜박이 자동제어 (시험 브랜치)
  
@@ -5754,7 +5760,7 @@ diff --git a/openpilot/cereal/log.capnp b/openpilot/cereal/log.capnp
 diff --git a/openpilot/common/params_keys.h b/openpilot/common/params_keys.h
 --- a/openpilot/common/params_keys.h
 +++ b/openpilot/common/params_keys.h
-@@ -404,6 +404,7 @@
+@@ -405,6 +405,7 @@
  
      {"PathOffset", {PERSISTENT, INT, "0"}},
      {"CameraYawTrimDeg", {PERSISTENT, INT, "0"}},
@@ -5762,7 +5768,7 @@ diff --git a/openpilot/common/params_keys.h b/openpilot/common/params_keys.h
  
      {"LateralTorqueCustom", {PERSISTENT, INT, "0"}},
      {"LateralTorqueAccelFactor", {PERSISTENT, INT, "2500"}},
-@@ -429,11 +430,7 @@
+@@ -430,11 +431,7 @@
      {"TeslaModelDesireSignals", {PERSISTENT, BOOL, "0"}},
      {"TeslaModelPathSignals", {PERSISTENT, BOOL, "0"}},
  
@@ -7330,7 +7336,7 @@ diff --git a/openpilot/selfdrive/carrot/server/features/intro/presets.py b/openp
 diff --git a/openpilot/selfdrive/carrot/server/features/params.py b/openpilot/selfdrive/carrot/server/features/params.py
 --- a/openpilot/selfdrive/carrot/server/features/params.py
 +++ b/openpilot/selfdrive/carrot/server/features/params.py
-@@ -84,7 +84,7 @@
+@@ -121,7 +121,7 @@
    if not name:
      return web.json_response({"ok": False, "error": "missing name"}, status=400)
    if name in INTERNAL_SESSION_PARAMS:
@@ -8044,9 +8050,9 @@ diff --git a/openpilot/selfdrive/carrot/server/services/params.py b/openpilot/se
  
  
 -INTERNAL_SESSION_PARAMS = frozenset({"DriverMonitoringSessionDisabled", "JetsonLegacyUpdatePending"})
--BACKUP_EXCLUDED_PARAMS = frozenset({"DriverMonitoringEnabled", "ModelVSignalDecel"})
+-BACKUP_EXCLUDED_PARAMS = frozenset({"DriverMonitoringEnabled", "ModelVSignalDecel", "CarrotResearchMode"})
 +INTERNAL_SESSION_PARAMS = frozenset({"JetsonLegacyUpdatePending"})
-+BACKUP_EXCLUDED_PARAMS = frozenset({"ModelVSignalDecel"})
++BACKUP_EXCLUDED_PARAMS = frozenset({"ModelVSignalDecel", "CarrotResearchMode"})
  
  
  def filter_param_backup_values(values: dict[str, Any]) -> dict[str, Any]:
@@ -10234,15 +10240,8 @@ diff --git a/openpilot/selfdrive/carrot/tests/test_signal_start_runtime_contract
 diff --git a/openpilot/selfdrive/carrot/tests/test_t_follow.py b/openpilot/selfdrive/carrot/tests/test_t_follow.py
 --- a/openpilot/selfdrive/carrot/tests/test_t_follow.py
 +++ b/openpilot/selfdrive/carrot/tests/test_t_follow.py
-@@ -232,10 +232,14 @@
-   planner_class = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == 'CarrotPlanner')
-   update = next(n for n in planner_class.body if isinstance(n, ast.FunctionDef) and n.name == 'update')
-   # Run the production refresh/selection prefix without hardware or navigation.
--  update.body = update.body[:3]
-+  selection_index = next(i for i, node in enumerate(update.body) if isinstance(node, ast.Assign)
-+                         and any(isinstance(target, ast.Attribute) and target.attr == 'leadAccelResponse'
-+                                 for target in node.targets))
-+  update.body = update.body[:selection_index + 1]
+@@ -241,7 +241,8 @@
+   update.body = update.body[start:end + 1]
    namespace = {'get_lead_response_for_gap': get_lead_response_for_gap, 'get_mode_lead_response': get_mode_lead_response}
    exec(compile(ast.Module(body=[update], type_ignores=[]), str(source), 'exec'), namespace)
 -  planner = SimpleNamespace(leadAccelResponseBase=0, leadAccelResponseTF=[5, 3, 0, -1], myDrivingMode=mode)
@@ -10258,8 +10257,8 @@ diff --git a/openpilot/selfdrive/carrot/web/generated/asset-manifest.json b/open
        "kind": "bundle",
        "source": "src/entries/tools.js",
        "path": "js/generated/tools.js",
--      "hash": "7694fac77a5dfe20089b20f91b206198a884fbfa47f5a2d4b6534af4ab343d43"
-+      "hash": "ebb7bb6e381143bebfa26d971724b665093db81e6c5f81717a6b2fdb27eefe92"
+-      "hash": "297f641c00131488ea01176a5e78809d681ca975cce76cb286720d309bac8dc8"
++      "hash": "3410ef27dab05c422eab86e80f0dbbf3e956914db25d17f435665f903627c432"
      },
      {
        "id": "logs.runtime",
@@ -10488,7 +10487,7 @@ diff --git a/openpilot/selfdrive/carrot/web/js/shared/api.js b/openpilot/selfdri
 diff --git a/openpilot/selfdrive/carrot/web/js/translations/en.js b/openpilot/selfdrive/carrot/web/js/translations/en.js
 --- a/openpilot/selfdrive/carrot/web/js/translations/en.js
 +++ b/openpilot/selfdrive/carrot/web/js/translations/en.js
-@@ -910,10 +910,11 @@
+@@ -916,10 +916,11 @@
      video_track_lost_reconnecting: "Reconnecting video",
      video_stalled_reconnecting: "Reconnecting video",
      no_initial_frame_reconnecting: "Waiting for first frame",
@@ -10503,7 +10502,7 @@ diff --git a/openpilot/selfdrive/carrot/web/js/translations/en.js b/openpilot/se
      vision_step_unavailable: "Check the setting.",
      vision_step_inactive: "Waiting to start",
      vision_step_starting: "Preparing camera",
-@@ -1525,8 +1526,6 @@
+@@ -1531,8 +1532,6 @@
      update_ago_seconds: "{s}s ago",
      update_ago_now: "just now",
      git_reset_head_prompt: "Select reset mode based on HEAD.",
@@ -10515,7 +10514,7 @@ diff --git a/openpilot/selfdrive/carrot/web/js/translations/en.js b/openpilot/se
 diff --git a/openpilot/selfdrive/carrot/web/js/translations/ko.js b/openpilot/selfdrive/carrot/web/js/translations/ko.js
 --- a/openpilot/selfdrive/carrot/web/js/translations/ko.js
 +++ b/openpilot/selfdrive/carrot/web/js/translations/ko.js
-@@ -932,10 +932,11 @@
+@@ -938,10 +938,11 @@
      video_track_lost_reconnecting: "영상 재연결 중",
      video_stalled_reconnecting: "영상 재연결 중",
      no_initial_frame_reconnecting: "첫 화면 대기 중",
@@ -10530,7 +10529,7 @@ diff --git a/openpilot/selfdrive/carrot/web/js/translations/ko.js b/openpilot/se
      vision_step_unavailable: "설정을 확인해 주세요.",
      vision_step_inactive: "시작 대기 중",
      vision_step_starting: "카메라 준비 중",
-@@ -1547,8 +1548,6 @@
+@@ -1553,8 +1554,6 @@
      update_ago_seconds: "{s}초 전",
      update_ago_now: "방금 전",
      git_reset_head_prompt: "HEAD 기준 리셋 방식을 선택하세요.",
@@ -10542,7 +10541,7 @@ diff --git a/openpilot/selfdrive/carrot/web/js/translations/ko.js b/openpilot/se
 diff --git a/openpilot/selfdrive/carrot/web/js/translations/zh.js b/openpilot/selfdrive/carrot/web/js/translations/zh.js
 --- a/openpilot/selfdrive/carrot/web/js/translations/zh.js
 +++ b/openpilot/selfdrive/carrot/web/js/translations/zh.js
-@@ -818,10 +818,11 @@
+@@ -824,10 +824,11 @@
      video_track_lost_reconnecting: "重新连接视频",
      video_stalled_reconnecting: "重新连接视频",
      no_initial_frame_reconnecting: "等待首帧",
@@ -10557,7 +10556,7 @@ diff --git a/openpilot/selfdrive/carrot/web/js/translations/zh.js b/openpilot/se
      vision_step_unavailable: "请检查设置。",
      vision_step_inactive: "等待启动",
      vision_step_starting: "准备摄像头",
-@@ -1370,8 +1371,6 @@
+@@ -1376,8 +1377,6 @@
      update_ago_seconds: "{s}秒前",
      update_ago_now: "刚刚",
      git_reset_head_prompt: "请选择基于 HEAD 的重置模式。",
@@ -10756,7 +10755,7 @@ diff --git a/openpilot/selfdrive/carrot_settings.json b/openpilot/selfdrive/carr
                ]
              },
              {
-@@ -586,9 +587,7 @@
+@@ -587,9 +588,7 @@
            "en": "Driver Monitor",
            "zh": "驾驶员监控",
            "params": [
@@ -10767,7 +10766,7 @@ diff --git a/openpilot/selfdrive/carrot_settings.json b/openpilot/selfdrive/carr
              "MuteDoor",
              "MuteSeatbelt"
            ]
-@@ -822,6 +821,24 @@
+@@ -823,6 +822,24 @@
        "unit": 1
      },
      {
@@ -10792,7 +10791,16 @@ diff --git a/openpilot/selfdrive/carrot_settings.json b/openpilot/selfdrive/carr
        "group": "조향토크",
        "name": "NNFF",
        "title": "NNFF 토크 제어",
-@@ -1607,14 +1624,14 @@
+@@ -1283,7 +1300,7 @@
+       "group": "크루즈",
+       "name": "CarrotResearchMode",
+       "title": "조향 연구 참여 (Jetson)",
+-      "descr": "기본 꺼짐. 콤마4 + Jetson Springbock NOO v8, 당근크루즈모드 1~3, 로깅 허용 필요. 같은 네트워크의 당근웹에서 직접 켠 뒤 두 기기를 재시작하세요. 수동 조향 3.6~36km/h에서 영상 특징으로 예측만 비교합니다. 차량 제어와 자동 전송은 없습니다. 시동을 끈 뒤 도구 → Settings에서 요약을 저장할 수 있습니다. 끄면 수집을 중단하고 최근 통계 최대 8개는 유지합니다.",
++      "descr": "기본 꺼짐. 콤마4 + Jetson Springbock NOO v8, 당근크루즈모드 1~3, 로깅 허용 필요. 같은 네트워크의 당근웹에서 직접 켠 뒤 두 기기 재시작. 수동 조향 3.6~36km/h에서 영상 특징으로 예측만 비교. 차량 제어와 자동 전송 없음. 시동을 끈 뒤 도구 → Settings에서 요약 저장 가능. 끄면 수집 중단, 최근 통계 최대 8개 유지.",
+       "egroup": "CRUISE",
+       "etitle": "Steering research (Jetson)",
+       "edescr": "Off by default. Requires comma four, Jetson Springbock NOO v8, Carrot Cruise mode 1–3 and logging enabled. Enable in Carrot Web on the same network and restart both devices. Compares predictions from visual features during manual steering at 3.6–36 km/h. No control commands or automatic upload. Download summaries offroad via Tools → Settings. Switching off stops collection and keeps up to eight summaries.",
+@@ -1626,14 +1643,14 @@
        "group": "주행튜닝",
        "name": "VEgoStopping",
        "title": "정지출발민감도(50)x0.01",
@@ -10811,7 +10819,7 @@ diff --git a/openpilot/selfdrive/carrot_settings.json b/openpilot/selfdrive/carr
        "max": 100,
        "default": 50,
        "unit": 5
-@@ -2199,16 +2216,16 @@
+@@ -2218,16 +2235,16 @@
      {
        "group": "버튼설정",
        "name": "PaddleMode",
@@ -10836,7 +10844,7 @@ diff --git a/openpilot/selfdrive/carrot_settings.json b/openpilot/selfdrive/carr
        "default": 1,
        "unit": 1
      },
-@@ -2620,87 +2637,19 @@
+@@ -2639,87 +2656,19 @@
      },
      {
        "group": "시작",
@@ -10954,7 +10962,7 @@ diff --git a/openpilot/selfdrive/controls/controlsd.py b/openpilot/selfdrive/con
  from openpilot.selfdrive.controls.lib.latcontrol import LatControl, MIN_LATERAL_CONTROL_SPEED
  from openpilot.selfdrive.controls.lib.latcontrol_pid import LatControlPID
  from openpilot.selfdrive.controls.lib.latcontrol_angle import LatControlAngle, STEER_ANGLE_SATURATION_THRESHOLD
-@@ -39,7 +41,6 @@
+@@ -40,7 +42,6 @@
  
  from openpilot.selfdrive.carrot.carrot_controls import CarrotControls
  from openpilot.selfdrive.carrot.carrot_man_input import get_carrot_man
@@ -10962,7 +10970,7 @@ diff --git a/openpilot/selfdrive/controls/controlsd.py b/openpilot/selfdrive/con
  from openpilot.selfdrive.carrot.bluetooth.physical import HoldReader
  from openpilot.selfdrive.selfdrived.vehicle_faults import inhibit_faulted_controls
  
-@@ -78,6 +79,11 @@
+@@ -79,6 +80,11 @@
      self.curvature = 0.0
      self.desired_curvature = 0.0
      self.px_steering = ParallaxSteering()
@@ -10974,7 +10982,7 @@ diff --git a/openpilot/selfdrive/controls/controlsd.py b/openpilot/selfdrive/con
      self.lateral_startup = LateralStartupGate()
      self.lateral_started = False
  
-@@ -112,11 +118,52 @@
+@@ -114,11 +120,52 @@
  
    def update(self):
      self.sm.update(15)
@@ -11027,7 +11035,7 @@ diff --git a/openpilot/selfdrive/controls/controlsd.py b/openpilot/selfdrive/con
  
    def state_control(self):
      CS = self.sm['carState']
-@@ -236,9 +283,15 @@
+@@ -250,9 +297,15 @@
        laneless_tau = laneless_curvature_smooth_tau(CS.vEgo, target_curvature, self.desired_curvature)
        new_desired_curvature = smooth_value(target_curvature, self.desired_curvature, laneless_tau)
  
@@ -11045,7 +11053,7 @@ diff --git a/openpilot/selfdrive/controls/controlsd.py b/openpilot/selfdrive/con
  
      # VW MEB 폐루프 곡률 보정 = infiniteCable2 LatControlCurvature.update() 정확 복제.
      # carrot엔 곡률 전용 횡제어기가 없어 모델 목표곡률을 open-loop로 보내면 EPS가 명령만큼 안 꺾여
-@@ -272,7 +325,7 @@
+@@ -286,7 +339,7 @@
      # 주의: MEB는 위 곡률 PID가 실제 조향을 만들고, 아래 LaC(LatControlAngle)와 lac_log는
      # 파이프라인 형식 유지를 위한 더미임 (로그의 angleState는 실제 제어 상태가 아님).
      steer, steeringAngleDeg, lac_log = self.LaC.update(CC.latActive, CS, self.VM, lp,
@@ -11054,7 +11062,7 @@ diff --git a/openpilot/selfdrive/controls/controlsd.py b/openpilot/selfdrive/con
                                                         CC, curvature_limited,
                                                         model_data=self.sm['modelV2'])
      actuators.torque = float(steer)
-@@ -397,7 +450,6 @@
+@@ -411,7 +464,6 @@
      hudControl.leadVisible = self.sm['longitudinalPlan'].hasLead
      hudControl.leadDistanceBars = self.sm['selfdriveState'].personality.raw + 1
      hudControl.visualAlert = self.sm['selfdriveState'].alertHudVisual
@@ -11062,7 +11070,7 @@ diff --git a/openpilot/selfdrive/controls/controlsd.py b/openpilot/selfdrive/con
      # Read only by the Hyundai CAN-FD CCNC cluster (CcncClusterDisplay / CcncTrafficBackground): traffic-light
      # background, lane highlight, target ring at the gap openpilot keeps, and stock texts for openpilot alerts.
      hudControl.trafficState = self.sm['longitudinalPlan'].trafficState
-@@ -475,9 +527,10 @@
+@@ -489,9 +541,10 @@
      cs.upAccelCmd = float(self.LoC.pid.p)
      cs.uiAccelCmd = float(self.LoC.pid.i)
      cs.ufAccelCmd = float(self.LoC.pid.f)
@@ -11827,7 +11835,7 @@ diff --git a/openpilot/selfdrive/controls/tests/test_lateral_startup_control.py 
    exec(compile(ast.Module(body=nodes, type_ignores=[]), str(path), 'exec'), ns)
    cp = car.CarParams.new_message(brand='hyundai', steerRatio=12.81, wheelbase=2.84, mass=1600,
                                   rotationalInertia=2700, centerToFront=1.136,
-@@ -70,12 +72,34 @@
+@@ -70,13 +72,35 @@
    settings = {'AlwaysLateral': True, 'SteerRatioRate': 88, 'CustomSR': 0, 'LatSmoothSec': 13}
    params = NS(get_float=lambda k: float(settings.get(k, 0)), get_int=lambda k: int(settings.get(k, 0)),
                get_bool=lambda k: bool(settings.get(k, False)))
@@ -11837,7 +11845,8 @@ diff --git a/openpilot/selfdrive/controls/tests/test_lateral_startup_control.py 
 +  with patch('openpilot.selfdrive.controls.lib.latcontrol_torque.Params', return_value=torque_params):
 +    lateral_control = LatControlTorque(cp, ci)
 +  control = NS(CP=cp, CI=ci, sm=sm, params=params, VM=VehicleModel(cp), LaC=lateral_control,
-                LoC=NS(reset=lambda: None, update=lambda *args: (0.0, 0.0, 0.0), long_control_state='off'),
+                lead_entry=None,
+                LoC=NS(reset=lambda: None, update=lambda *args, entry_accel=None: (0.0, 0.0, 0.0), long_control_state='off'),
                 carrot_controls=NS(lat_suspend_control=lambda cs, active: active), is_vw_meb=False,
                 desired_curvature=0.0, px_steering=ParallaxSteering(), lateral_startup=LateralStartupGate(), lateral_started=False,
 +               curve_centering=None,
@@ -11863,7 +11872,7 @@ diff --git a/openpilot/selfdrive/controls/tests/test_lateral_startup_control.py 
  
  
  @pytest.mark.parametrize('fault', ['pandaCanFault', 'stockSccFault', 'stockSccLeadFrozen', 'stockSccLeadUnavailable', 'stockFcaFault'])
-@@ -167,6 +191,132 @@
+@@ -168,6 +192,132 @@
      assert 'SteerRatioRate' in reads and 'CustomSR' in reads
  
  
@@ -11996,25 +12005,6 @@ diff --git a/openpilot/selfdrive/controls/tests/test_lateral_startup_control.py 
  def test_laneless_low_speed_smooth_tau_damps_straight_wobble_only():
    assert laneless_curvature_smooth_tau(30.0 / 3.6, 0.001, 0.001) == pytest.approx(0.10)
    assert laneless_curvature_smooth_tau(25.0, 0.001, 0.001) == pytest.approx(0.10)
-diff --git a/openpilot/selfdrive/controls/tests/test_longitudinal_stopping.py b/openpilot/selfdrive/controls/tests/test_longitudinal_stopping.py
---- a/openpilot/selfdrive/controls/tests/test_longitudinal_stopping.py
-+++ b/openpilot/selfdrive/controls/tests/test_longitudinal_stopping.py
-@@ -31,12 +31,14 @@
-   start = next(i for i, n in enumerate(update.body) if isinstance(n, ast.If)
-                and any(isinstance(x, ast.Assign) and any(ast.unparse(t) == 'self.output_should_stop' for t in x.targets)
-                        for x in n.body))
-+  end = next(i for i, n in enumerate(update.body) if isinstance(n, ast.Expr)
-+             and isinstance(n.value, ast.Call) and ast.unparse(n.value.func) == 'self.update_coasting')
-   state = SimpleNamespace(mpc=SimpleNamespace(mode=mode))
-   ns = {'self': state, 'output_should_stop_mpc': mpc_stop, 'output_should_stop_e2e': model_stop,
-         'output_a_target_mpc': -.3, 'output_a_target_e2e': -.5, 'output_a_target_base': -.3,
-         'output_v_target_mpc': .6, 'output_v_target_now_e2e': .4}
-   state.j_desired_trajectory = [0.]
--  exec(compile(ast.Module(body=update.body[start:], type_ignores=[]), str(path), 'exec'), ns)
-+  exec(compile(ast.Module(body=update.body[start:end], type_ignores=[]), str(path), 'exec'), ns)
-   assert state.output_should_stop == (mpc_stop if mode == 'acc' else mpc_stop or model_stop)
- 
- 
 diff --git a/openpilot/selfdrive/controls/tests/test_tesla_auto_signal_intent.py b/openpilot/selfdrive/controls/tests/test_tesla_auto_signal_intent.py
 --- a/openpilot/selfdrive/controls/tests/test_tesla_auto_signal_intent.py
 +++ b/openpilot/selfdrive/controls/tests/test_tesla_auto_signal_intent.py
