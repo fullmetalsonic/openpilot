@@ -17,7 +17,8 @@ from openpilot.selfdrive.car.voice_indicator import set_lane_change_blinkers
 from openpilot.selfdrive.selfdrived.vehicle_faults import inhibit_faulted_controls
 from opendbc.car.vehicle_model import VehicleModel
 from opendbc.car.interfaces import CarInterfaceBase
-from openpilot.selfdrive.controls.lib.carrot_cruise import candidate as carrot_cruise_candidate, decel_only, uses_steering
+from openpilot.selfdrive.controls.lib.carrot_cruise import candidate as carrot_cruise_candidate, decel_only
+from openpilot.selfdrive.controls.lib.parallax_steering import ParallaxSteering
 from openpilot.selfdrive.controls.lib.drive_helpers import clip_curvature, get_lag_adjusted_curvature, laneless_curvature_smooth_tau
 from openpilot.selfdrive.controls.lib.laneless_curve_centering import LanelessCurveCentering
 from openpilot.selfdrive.controls.lib.latcontrol import MIN_LATERAL_CONTROL_SPEED
@@ -38,7 +39,7 @@ def control_fixture():
   ns = {'math': math, 'np': np, 'Number': Number, 'car': car, 'DT_CTRL': DT_CTRL, 'CV': CV,
         'MIN_LATERAL_CONTROL_SPEED': MIN_LATERAL_CONTROL_SPEED,
         'ACTUATOR_FIELDS': tuple(car.CarControl.Actuators.schema.fields),
-        'decel_only': decel_only, 'uses_steering': uses_steering,
+        'decel_only': decel_only,
         'clip_curvature': clip_curvature, 'get_lag_adjusted_curvature': get_lag_adjusted_curvature,
         'laneless_curvature_smooth_tau': laneless_curvature_smooth_tau,
         'resolve_vehicle_model_steer_ratio': resolve_vehicle_model_steer_ratio,
@@ -78,7 +79,7 @@ def control_fixture():
   control = NS(CP=cp, CI=ci, sm=sm, params=params, VM=VehicleModel(cp), LaC=lateral_control,
                LoC=NS(reset=lambda: None, update=lambda *args: (0.0, 0.0, 0.0), long_control_state='off'),
                carrot_controls=NS(lat_suspend_control=lambda cs, active: active), is_vw_meb=False,
-               desired_curvature=0.0, lateral_startup=LateralStartupGate(), lateral_started=False,
+               desired_curvature=0.0, px_steering=ParallaxSteering(), lateral_startup=LateralStartupGate(), lateral_started=False,
                curve_centering=None,
                steer_limited_by_safety=False)
   control.curve_centered_target = partial(ns['curve_centered_target'], control)
@@ -278,6 +279,11 @@ def test_curve_centering_reaches_torque_target_without_changing_shared_curvature
     assert torque.desiredLateralAccel < cc.actuators.curvature * sm['carState'].vEgo**2 - .1
     if veto == 'parallax':
       model.action.parallaxMode = 2
+      # When the lateral selector yields temporarily, only longitudinal Parallax is active.
+      control.px_steering.hold_until = now * 1e-9 + .005
+      cc, _ = step()
+      assert cc.actuators.parallaxActive and not control.px_steering.active
+      assert control.curve_steer_target is not None
     else:
       # Mode 3 may only trim the longitudinal PID, even when Parallax is active.
       sm['carState'].carrotCruise = 0
@@ -304,6 +310,7 @@ def test_curve_centering_reaches_torque_target_without_changing_shared_curvature
   assert torque.desiredLateralAccel == pytest.approx(cc.actuators.curvature * sm['carState'].vEgo**2)
   assert control.curve_steer_target is None
   if veto in ('parallax', SECTION, CROSSING):
+    assert control.px_steering.active
     assert cc.actuators.parallaxActive and cc.actuators.curvature == pytest.approx(.002)
     now += 200_000_000
     cc, _ = step()

@@ -1,6 +1,6 @@
 --- a/openpilot/selfdrive/ui/tests/test_overlay_cache.py
 +++ b/openpilot/selfdrive/ui/tests/test_overlay_cache.py
-@@ -238,3 +238,26 @@
+@@ -246,3 +246,26 @@
      assert len(draws) == before
      assert renderer._cruise_speed_animation_time == 0
    assert midpoints[0] == midpoints[1]

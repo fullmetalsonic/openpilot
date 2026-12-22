@@ -181,6 +181,7 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"ShowDateTime", {PERSISTENT, INT, "1"}},
     {"ShowLaneInfo", {PERSISTENT, INT, "1"}},
     {"ShowRadarInfo", {PERSISTENT, INT, "1"}},
+    {"ParallaxHorn", {PERSISTENT, BOOL, "0"}},  // Preserve the inactive V4.1.3 preference.
     {"ShowDeviceState", {PERSISTENT, INT, "1"}},
     {"ShowTpms", {PERSISTENT, INT, "1"}},
     {"ShowPathMode", {PERSISTENT, INT, "9"}},
@@ -222,6 +223,7 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"SoftHoldOnCancel", {PERSISTENT, BOOL, "0"}},
     {"CruiseEcoControl", {PERSISTENT, INT, "2"}},
     {"CarrotCruiseMode", {PERSISTENT, INT, "0"}},
+    {"ParallaxLaneAssist", {PERSISTENT, BOOL, "1"}},
     {"CarrotCruiseDecel", {PERSISTENT, INT, "-1"}},
     {"CruiseCoastingPercent", {PERSISTENT, INT, "0"}},
     {"CarrotCruiseAtcDecel", {PERSISTENT, INT, "-1"}},

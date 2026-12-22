@@ -18,15 +18,15 @@
  from openpilot.common.realtime import DT_CTRL
  from openpilot.common.constants import CV
  from openpilot.selfdrive.car.voice_indicator import set_lane_change_blinkers
-@@ -18,6 +19,7 @@
- from opendbc.car.interfaces import CarInterfaceBase
- from openpilot.selfdrive.controls.lib.carrot_cruise import candidate as carrot_cruise_candidate, decel_only, uses_steering
+@@ -19,6 +20,7 @@
+ from openpilot.selfdrive.controls.lib.carrot_cruise import candidate as carrot_cruise_candidate, decel_only
+ from openpilot.selfdrive.controls.lib.parallax_steering import ParallaxSteering
  from openpilot.selfdrive.controls.lib.drive_helpers import clip_curvature, get_lag_adjusted_curvature, laneless_curvature_smooth_tau
 +from openpilot.selfdrive.controls.lib.laneless_curve_centering import LanelessCurveCentering
  from openpilot.selfdrive.controls.lib.latcontrol import MIN_LATERAL_CONTROL_SPEED
  from openpilot.selfdrive.controls.lib.latcontrol_torque import LatControlTorque
  from openpilot.selfdrive.controls.lib.lateral_readiness import LateralStartupGate, lateral_vehicle_parameters
-@@ -31,12 +33,11 @@
+@@ -32,12 +34,11 @@
    path = Path(__file__).parents[1] / 'controlsd.py'
    tree = ast.parse(path.read_text(encoding='utf8'))
    cls = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == 'Controls')
@@ -39,10 +39,10 @@
 -        'time': time, 'carrot_cruise_candidate': carrot_cruise_candidate,
 +        'MIN_LATERAL_CONTROL_SPEED': MIN_LATERAL_CONTROL_SPEED,
 +        'ACTUATOR_FIELDS': tuple(car.CarControl.Actuators.schema.fields),
-         'decel_only': decel_only, 'uses_steering': uses_steering,
+         'decel_only': decel_only,
          'clip_curvature': clip_curvature, 'get_lag_adjusted_curvature': get_lag_adjusted_curvature,
          'laneless_curvature_smooth_tau': laneless_curvature_smooth_tau,
-@@ -44,7 +45,8 @@
+@@ -45,7 +46,8 @@
          'lateral_vehicle_parameters': lateral_vehicle_parameters,
          'set_lane_change_blinkers': set_lane_change_blinkers,
          'inhibit_faulted_controls': inhibit_faulted_controls,
@@ -52,7 +52,7 @@
    exec(compile(ast.Module(body=nodes, type_ignores=[]), str(path), 'exec'), ns)
    cp = car.CarParams.new_message(brand='hyundai', steerRatio=12.81, wheelbase=2.84, mass=1600,
                                   rotationalInertia=2700, centerToFront=1.136,
-@@ -69,12 +71,34 @@
+@@ -70,12 +72,34 @@
    settings = {'AlwaysLateral': True, 'SteerRatioRate': 88, 'CustomSR': 0, 'LatSmoothSec': 13}
    params = NS(get_float=lambda k: float(settings.get(k, 0)), get_int=lambda k: int(settings.get(k, 0)),
                get_bool=lambda k: bool(settings.get(k, False)))
@@ -64,7 +64,7 @@
 +  control = NS(CP=cp, CI=ci, sm=sm, params=params, VM=VehicleModel(cp), LaC=lateral_control,
                 LoC=NS(reset=lambda: None, update=lambda *args: (0.0, 0.0, 0.0), long_control_state='off'),
                 carrot_controls=NS(lat_suspend_control=lambda cs, active: active), is_vw_meb=False,
-                desired_curvature=0.0, lateral_startup=LateralStartupGate(), lateral_started=False,
+                desired_curvature=0.0, px_steering=ParallaxSteering(), lateral_startup=LateralStartupGate(), lateral_started=False,
 +               curve_centering=None,
                 steer_limited_by_safety=False)
 +  control.curve_centered_target = partial(ns['curve_centered_target'], control)
@@ -88,7 +88,7 @@
  
  
  @pytest.mark.parametrize('fault', ['pandaCanFault', 'stockSccFault', 'stockSccLeadFrozen', 'stockSccLeadUnavailable', 'stockFcaFault'])
-@@ -166,6 +190,126 @@
+@@ -167,6 +191,132 @@
      assert 'SteerRatioRate' in reads and 'CustomSR' in reads
  
  
@@ -180,6 +180,11 @@
 +    assert torque.desiredLateralAccel < cc.actuators.curvature * sm['carState'].vEgo**2 - .1
 +    if veto == 'parallax':
 +      model.action.parallaxMode = 2
++      # When the lateral selector yields temporarily, only longitudinal Parallax is active.
++      control.px_steering.hold_until = now * 1e-9 + .005
++      cc, _ = step()
++      assert cc.actuators.parallaxActive and not control.px_steering.active
++      assert control.curve_steer_target is not None
 +    else:
 +      # Mode 3 may only trim the longitudinal PID, even when Parallax is active.
 +      sm['carState'].carrotCruise = 0
@@ -206,6 +211,7 @@
 +  assert torque.desiredLateralAccel == pytest.approx(cc.actuators.curvature * sm['carState'].vEgo**2)
 +  assert control.curve_steer_target is None
 +  if veto in ('parallax', SECTION, CROSSING):
++    assert control.px_steering.active
 +    assert cc.actuators.parallaxActive and cc.actuators.curvature == pytest.approx(.002)
 +    now += 200_000_000
 +    cc, _ = step()

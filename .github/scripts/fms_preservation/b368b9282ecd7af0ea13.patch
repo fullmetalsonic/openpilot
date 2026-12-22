@@ -1,6 +1,6 @@
 --- a/openpilot/common/params_keys.h
 +++ b/openpilot/common/params_keys.h
-@@ -402,6 +402,7 @@
+@@ -404,6 +404,7 @@
  
      {"PathOffset", {PERSISTENT, INT, "0"}},
      {"CameraYawTrimDeg", {PERSISTENT, INT, "0"}},
@@ -8,7 +8,7 @@
  
      {"LateralTorqueCustom", {PERSISTENT, INT, "0"}},
      {"LateralTorqueAccelFactor", {PERSISTENT, INT, "2500"}},
-@@ -427,11 +428,7 @@
+@@ -429,11 +430,7 @@
      {"TeslaModelDesireSignals", {PERSISTENT, BOOL, "0"}},
      {"TeslaModelPathSignals", {PERSISTENT, BOOL, "0"}},
  

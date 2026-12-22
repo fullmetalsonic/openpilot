@@ -1,29 +1,14 @@
 {
-  "name": "V4.1.1",
-  "id": "98858280bd85",
+  "name": "V4.2.2",
+  "id": "a2d28a0e936c",
   "date": "2026-12-20",
-  "summary": "V4.1.0 retrained with last week's takeovers added. Drives about the same.",
+  "summary": "V4.2.1's personal stage retrained with tonight's long highway drive's takeovers.",
   "sections": [
-    {
-      "title": "better",
-      "items": [
-        "Turn-in peaks smaller in tests",
-        "Newer roads steer slightly closer"
-      ]
-    },
-    {
-      "title": "worse",
-      "items": [
-        "Lead and light accel a bit off"
-      ]
-    },
     {
       "title": "watch for",
       "items": [
-        "Blinker lane moves rarely start",
-        "Too much wheel from a stop",
-        "Holds lock late on turn exits",
-        "Tell me: stops, gaps, lag alerts"
+        "Highway lane wander",
+        "Still does not stop for walkers"
       ]
     }
   ]

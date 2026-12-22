@@ -9,7 +9,7 @@
      systemReady @127;
      impactDetected @128;
      impactDashcamReboot @129;
-@@ -1149,10 +1149,11 @@
+@@ -1176,10 +1176,11 @@
      indicatorJournalMonoTime @32 :UInt64;
      indicatorPrepareDirection @33 :LaneChangeDirection; # Display only; never an actuation request.
      indicatorPrepareSource @34 :Text;
@@ -23,7 +23,7 @@
  
  
      deprecated :group {
-@@ -2301,16 +2302,16 @@
+@@ -2330,16 +2331,16 @@
    alert3Count @12 :Int8;
    noResponseCount @13 :Int8;
    noResponseForceDecel @14 :Bool;

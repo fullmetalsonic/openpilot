@@ -181,7 +181,7 @@ diff --git a/openpilot/selfdrive/modeld/modeld.py b/openpilot/selfdrive/modeld/m
    except Exception:
      y_std_1s = 0.0
  
-@@ -439,7 +440,7 @@
+@@ -443,7 +444,7 @@
    frame = 0
    custom_lat_delay = 0.0
    lat_smooth_seconds = LAT_SMOOTH_SECONDS
@@ -190,7 +190,7 @@ diff --git a/openpilot/selfdrive/modeld/modeld.py b/openpilot/selfdrive/modeld/m
    camera_yaw_trim_deg = params.get_float("CameraYawTrimDeg") * 0.01
    lat_delay_dynamic = lat_smooth_seconds
    diagnostics = RuntimeDiagnostics('modeld', cloudlog.event)
-@@ -451,7 +452,7 @@
+@@ -455,7 +456,7 @@
        custom_lat_delay = params.get_float("SteerActuatorDelay") * 0.01
        lat_smooth_seconds = params.get_float("LatSmoothSec") * 0.01
        long_delay = params.get_float("LongActuatorDelay")*0.01
@@ -199,7 +199,7 @@ diff --git a/openpilot/selfdrive/modeld/modeld.py b/openpilot/selfdrive/modeld/m
        camera_yaw_trim_deg = params.get_float("CameraYawTrimDeg") * 0.01
        # eGPU power follows ignition on the vehicle. Keep UI state current when
        # the shared USB hub is connected or removed after modeld starts.
-@@ -647,6 +648,7 @@
+@@ -650,6 +651,7 @@
                    0 <= indicator_now-sm.recv_time[k] < .35 for k in ('carrotMan', 'radarState')),
                  turn_hold_allowed=turn_hold_allowed, turn_pose=turn_pose)
        modelv2_send.modelV2.meta.laneChangeState = DH.lane_change_state
