@@ -1,0 +1,28 @@
+--- a/openpilot/selfdrive/carrot/server/services/auto_update.py
++++ b/openpilot/selfdrive/carrot/server/services/auto_update.py
+@@ -221,8 +221,10 @@
+   if not monitor.ready():
+     return False, False, ""
+   status = await get_git_status()
+-  behind, target_head = _verified_update_target(status)
+-  if not behind or time.monotonic() - _last_pull_at < AUTO_UPDATE_COOLDOWN:
++  _, observed = _verified_update_target(status)
++  if status.get("available") and status.get("state") == "ok" and status.get("comparison_pending"):
++    observed = status.get("target_head")
++  if not observed or time.monotonic() - _last_pull_at < AUTO_UPDATE_COOLDOWN:
+     return False, False, ""
+   try:
+     with repo_lock():
+@@ -241,7 +243,11 @@
+       if rc:
+         _record_error("pull_failed", output)
+         return False, False, ""
+-      if not monitor.ready():
++      # A different remote SHA alone does not prove that this is an update.
++      if target_head != observed or head == target_head:
++        return False, False, ""
++      rc, _ = await _git(["merge-base", "--is-ancestor", head, target_head], GIT_INFO_TIMEOUT)
++      if rc or not monitor.ready():
+         return False, False, ""
+       _last_pull_at = time.monotonic()
+       return await _run_git_pull(target_head)

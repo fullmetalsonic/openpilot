@@ -654,6 +654,15 @@ def test_sorento_lfa_clicks_resume_only_new_lamp_requests(source_output, monkeyp
     tick('lfaButton', True)
     tick('lfaButton')
 
+  from openpilot.selfdrive.car.parallax_auto import ParallaxAuto
+  helper.parallax_auto = ParallaxAuto()
+  helper._carrot_cruise_mode, helper._lfa_button_mode = 3, 2
+  for paused in (False, True):
+    click()
+    assert helper.parallax_auto.paused == paused and helper._lat_enabled
+    assert helper.indicator_button is None and not gate.lfa_off_seen and not gate.lfa_resume_ns
+  helper._lfa_button_mode = 0
+
   tick('cancel', True)
   tick('cancel')
   click()

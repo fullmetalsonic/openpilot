@@ -23,9 +23,9 @@
 -    self._driver_state_renderer = DriverPreview(compact=True)
 +    self._driver_state_renderer = DriverStateRenderer()
      self._confidence_ball = ConfidenceBall()
+     self._side_shown = False  # last frame was settled on this screen while onroad (side column label trigger)
      self._traffic_light = TrafficLight()
-     self._offroad_label = UnifiedLabel("start the car to\nuse openpilot", 54, FontWeight.DISPLAY,
-@@ -277,6 +277,15 @@
+@@ -285,6 +285,15 @@
      alert_to_render, not_animating_out = self._alert_renderer.will_render()
      alert_ms += (time.monotonic() - _t) * 1000.0
  
@@ -41,7 +41,7 @@
      self._hud_renderer.set_can_draw_top_icons(alert_to_render is None)
      self._hud_renderer.set_wheel_critical_icon(alert_to_render is not None and not not_animating_out and
                                                 alert_to_render.visual_alert == car.CarControl.HUDControl.VisualAlert.steerRequired)
-@@ -300,9 +309,6 @@
+@@ -308,9 +317,6 @@
  
      # Custom UI extension point - add custom overlays here
      # Use self._content_rect for positioning within camera bounds
@@ -49,9 +49,9 @@
 -    self._driver_state_renderer.draw_onroad(self.rect, alert_to_render is not None)
 -    ds_ms = (time.monotonic() - _t) * 1000.0
      _t = time.monotonic()
-     self._traffic_light.render(self.rect)
-     if not self._traffic_light.is_visible():
-@@ -342,8 +348,6 @@
+     # Driving screen scrolled in (hand-over after boot, or back from home): name the side numbers once. More than half
+     # in view, not "exactly settled": the scroller can rest a few px off 0, which left the labels out (owner 12-12 video).
+@@ -357,8 +363,6 @@
    def close(self):
      self._model_renderer._overlay.close()
      self._hud_renderer._overlay.close()

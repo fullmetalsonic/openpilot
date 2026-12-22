@@ -10,14 +10,16 @@ import numpy as np
 import pytest
 
 from openpilot.cereal import car, log
+from openpilot.selfdrive.car.parallax_auto import SECTION, CROSSING, CURVE, STOPPED_LEAD
 from openpilot.common.realtime import DT_CTRL
 from openpilot.common.constants import CV
 from openpilot.selfdrive.car.voice_indicator import set_lane_change_blinkers
 from openpilot.selfdrive.selfdrived.vehicle_faults import inhibit_faulted_controls
 from opendbc.car.vehicle_model import VehicleModel
 from opendbc.car.interfaces import CarInterfaceBase
-from openpilot.selfdrive.controls.lib.carrot_cruise import candidate as carrot_cruise_candidate
-from openpilot.selfdrive.controls.lib.drive_helpers import laneless_curvature_smooth_tau, clip_curvature, get_lag_adjusted_curvature
+from openpilot.selfdrive.controls.lib.carrot_cruise import candidate as carrot_cruise_candidate, decel_only
+from openpilot.selfdrive.controls.lib.parallax_steering import ParallaxSteering
+from openpilot.selfdrive.controls.lib.drive_helpers import clip_curvature, get_lag_adjusted_curvature, laneless_curvature_smooth_tau
 from openpilot.selfdrive.controls.lib.laneless_curve_centering import LanelessCurveCentering
 from openpilot.selfdrive.controls.lib.latcontrol import MIN_LATERAL_CONTROL_SPEED
 from openpilot.selfdrive.controls.lib.latcontrol_torque import LatControlTorque
@@ -37,6 +39,7 @@ def control_fixture():
   ns = {'math': math, 'np': np, 'Number': Number, 'car': car, 'DT_CTRL': DT_CTRL, 'CV': CV,
         'MIN_LATERAL_CONTROL_SPEED': MIN_LATERAL_CONTROL_SPEED,
         'ACTUATOR_FIELDS': tuple(car.CarControl.Actuators.schema.fields),
+        'decel_only': decel_only,
         'clip_curvature': clip_curvature, 'get_lag_adjusted_curvature': get_lag_adjusted_curvature,
         'laneless_curvature_smooth_tau': laneless_curvature_smooth_tau,
         'resolve_vehicle_model_steer_ratio': resolve_vehicle_model_steer_ratio,
@@ -76,7 +79,7 @@ def control_fixture():
   control = NS(CP=cp, CI=ci, sm=sm, params=params, VM=VehicleModel(cp), LaC=lateral_control,
                LoC=NS(reset=lambda: None, update=lambda *args: (0.0, 0.0, 0.0), long_control_state='off'),
                carrot_controls=NS(lat_suspend_control=lambda cs, active: active), is_vw_meb=False,
-               desired_curvature=0.0, lateral_startup=LateralStartupGate(), lateral_started=False,
+               desired_curvature=0.0, px_steering=ParallaxSteering(), lateral_startup=LateralStartupGate(), lateral_started=False,
                curve_centering=None,
                steer_limited_by_safety=False)
   control.curve_centered_target = partial(ns['curve_centered_target'], control)
@@ -99,7 +102,7 @@ def test_first_control_cycle_returns_lane_change_blinkers(state, direction, expe
   assert (cc.leftBlinker, cc.rightBlinker) == expected
 
 
-@pytest.mark.parametrize('fault', ['pandaCanFault', 'stockSccFault'])
+@pytest.mark.parametrize('fault', ['pandaCanFault', 'stockSccFault', 'stockSccLeadFrozen', 'stockSccLeadUnavailable', 'stockFcaFault'])
 def test_confirmed_vehicle_fault_blocks_always_lateral_in_full_control_loop(fault):
   control, step = control_fixture()
   control.sm['selfdriveState'].enabled = control.sm['selfdriveState'].active = True
@@ -230,7 +233,7 @@ def test_curve_centering_requires_fresh_lines_and_fades(direction):
   assert max(map(abs, limited)) <= .000602
 
 
-@pytest.mark.parametrize('veto', ['driver', 'lane_setting', 'blinker', 'parallax'])
+@pytest.mark.parametrize('veto', ['driver', 'lane_setting', 'blinker', 'parallax', SECTION, CROSSING])
 def test_curve_centering_reaches_torque_target_without_changing_shared_curvature(veto):
   control, step = control_fixture()
   control.lateral_startup.ready = True
@@ -256,7 +259,7 @@ def test_curve_centering_reaches_torque_target_without_changing_shared_curvature
   assert cc.actuators.curvature == pytest.approx(.003, abs=1e-8)
   assert torque.desiredLateralAccel < cc.actuators.curvature * sm['carState'].vEgo**2 - .1
 
-  if veto == 'parallax':
+  if veto in ('parallax', SECTION, CROSSING):
     cp = control.CP.as_builder()
     cp.openpilotLongitudinalControl = True
     control.CP = cp.as_reader()
@@ -274,7 +277,27 @@ def test_curve_centering_reaches_torque_target_without_changing_shared_curvature
     cc, torque = step()
     assert cc.actuators.parallaxActive and control.curve_steer_target is not None
     assert torque.desiredLateralAccel < cc.actuators.curvature * sm['carState'].vEgo**2 - .1
-    model.action.parallaxMode = 2
+    if veto == 'parallax':
+      model.action.parallaxMode = 2
+      # When the lateral selector yields temporarily, only longitudinal Parallax is active.
+      control.px_steering.hold_until = now * 1e-9 + .005
+      cc, _ = step()
+      assert cc.actuators.parallaxActive and not control.px_steering.active
+      assert control.curve_steer_target is not None
+    else:
+      # Mode 3 may only trim the longitudinal PID, even when Parallax is active.
+      sm['carState'].carrotCruise = 0
+      sm['longitudinalPlan'] = log.LongitudinalPlan.new_message()
+      model.action.parallaxMode = 3
+      model.action.parallaxAcceleration = -.2
+      model.action.parallaxCurvature = 0.
+      control.LoC.parallax_trim = .1
+      for section in (CURVE, STOPPED_LEAD):
+        sm['carState'].parallaxAutoState = model.action.parallaxSection = section
+        cc, _ = step()
+        assert cc.actuators.parallaxActive and control.curve_steer_target is not None
+      model.action.parallaxCurvature = .002
+      sm['carState'].parallaxAutoState = model.action.parallaxSection = veto
   elif veto == 'driver':
     sm['carState'].steeringPressed = True
   elif veto == 'lane_setting':
@@ -286,7 +309,8 @@ def test_curve_centering_reaches_torque_target_without_changing_shared_curvature
     cc, torque = step()
   assert torque.desiredLateralAccel == pytest.approx(cc.actuators.curvature * sm['carState'].vEgo**2)
   assert control.curve_steer_target is None
-  if veto == 'parallax':
+  if veto in ('parallax', SECTION, CROSSING):
+    assert control.px_steering.active
     assert cc.actuators.parallaxActive and cc.actuators.curvature == pytest.approx(.002)
     now += 200_000_000
     cc, _ = step()

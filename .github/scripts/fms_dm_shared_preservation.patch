@@ -16,8 +16,16 @@ diff --git a/.gitattributes b/.gitattributes
 diff --git a/AGENTS.md b/AGENTS.md
 --- a/AGENTS.md
 +++ b/AGENTS.md
-@@ -1,26 +1,197 @@
+@@ -1,3 +1,204 @@
 +# CarrotPilot 제품 작업 지침
++
++## 2026-12-22 현행 개인 패치 11개
++
++[통합 계약 첫 절](docs/fms_integration_contract.md)의 1~10번을 유지하고 11번 웹캐럿 깃풀 대기를 포함한다. 상태 확인은 원격 SHA만 조회한다. 버튼 요청은 저장소가 바쁘면 기기에서 대기하고 중복을 합친다. 잠금 해제 후 주행 상태·브랜치·추적 대상·로컬 변경을 확인하고 한 번만 빠른 병합을 허용한다. 이전 분류는 이력이다.
++
++## 2026-12-21 개인 패치 10개
++
++[현행 통합 계약](docs/fms_integration_contract.md)을 먼저 적용한다. 3번에 운전자 조향 OFF → ON에 의한 깜박이 전용 재개를 포함하며, 10번은 내비 감속 모드 2에서 연속 안내 중 다음 박스형을 놓치지 않는 처리다. 당크 레디 전환은 직접 조향 전환과 구분한다. 이전 날짜의 분류와 게시 기록은 이력으로 보존한다.
 +
 +## 2026-12-17 CarrotAssist 복원 이후의 기준
 +
@@ -211,32 +219,9 @@ diff --git a/AGENTS.md b/AGENTS.md
 +and field observations, not permission to replace these FMS contracts.
 +
  # Repository memory
--
--- 2026-12-18: Restore only the manual right lane indication's 2.5 m clearance
--  from right boundary to road edge at samples 0/4/8. Check at request time,
--  preserving intent and active holds. Full approach gating lost 12 requests
--  versus 5 with this check. Fixed-input replay of 527 segments/68 routes:
--  native 471->466, delayed 470->465, external 472->467. Suppresses owner
--  12a1/4+0.86 curb case. Video confirms a lost right-turn-lane entry at
--  11f5/8+24.29 (2.32 m), and four manual starts delayed 0.30..0.65 s.
--  Not all video available, no closed-loop or physical lamp proof. No vehicle
--  writes. Private .analysis/scratch/2026-12-18-indicator-edge.
--
--- 2026-12-13: Owner wants route slowing 1–2 s earlier, ATC lane change and
--  indicator cancellation on countersteer, and external-only bump control when
--  connected. Extend route response by up to 2 s, using at most half of the
--  approach distance before the existing plateau. Same-input replay of two
--  fast approaches crosses ego speed 1.25/1.41 s earlier. Match executing ATC
--  direction to driver torque or explicit fork cancellation even after the
--  live cue drops. With one frame of input skew, recorded-input replay retains
--  97 right requests after cancellation before the fix and zero after it.
--  All 321 bump selections carry external SDI 22, no stock fallback. Preserve
--  existing source policy. Desktop checks 1160 and Wiki tests 25 pass. No
--  post-change driving or physical lamp validation. Private evidence in work/dec13.
  
- - 2026-12-12 evening: Owner reports late route braking in three uploaded segments
-   and authorizes fix/commit/push. All use afc25184a. First turn has route58.7->48.8
-@@ -181,203 +352,6 @@
+ ## Public update log
+@@ -190,203 +391,6 @@
    KO/EN guides and manual ATC Wiki updated. No vehicle writes. Private evidence:
    at/work/atc-audio-origin. Native CI follows publication.
  
@@ -440,7 +425,7 @@ diff --git a/AGENTS.md b/AGENTS.md
  
  - 2026-11-27: Review PR588..591 before applying to carrot-wip. Preserve first
    interrupted-build cutoff, reject failed clean/sync and clock rollback, and only
-@@ -1543,1313 +1517,6 @@
+@@ -1552,1313 +1556,6 @@
    GitPull/comma restart. See docs/ev5_cluster_corner_display.md correction.
  
  
@@ -1754,7 +1739,7 @@ diff --git a/AGENTS.md b/AGENTS.md
  - On 2026-10-17, user requested central-priority signal improvement and historical
    validation. Offline 122 segments/56,612 observations: any-colour peripheral
    rejection removes1,035 reds; do not activate it. Preserve every red/red-history
-@@ -4418,25 +3085,6 @@
+@@ -4427,25 +3124,6 @@
    first message of the analyzed service (for example `can` or `carState`) rather than `initData`,
    whose boot-time timestamp can make later segments appear cumulatively longer.
  
@@ -1817,8 +1802,54 @@ diff --git a/docs/branch_catalog.md b/docs/branch_catalog.md
 diff --git a/docs/fms_integration_contract.md b/docs/fms_integration_contract.md
 --- /dev/null
 +++ b/docs/fms_integration_contract.md
-@@ -0,0 +1,333 @@
+@@ -0,0 +1,379 @@
 +# FMS 최신 원본 통합과 개인 기능 계약
++
++## 2026-12-22 현행 기준 — 개인 패치 11개
++
++원본 `be96b29` 기반 WIP `e2e3b80`에 11번을 추가한다. 1~10번은 그대로 유지한다. 6번은 저장소·브랜치 선택, 11번은 현재 브랜치의 수동 업데이트다. 다음 통합도 원본을 우선하고 보존 동작이 같아졌다면 회귀 시험을 거쳐 중복 구현을 없앤다.
++
++| 번호 | 보존 기능 | 다음 업데이트에서 확인할 동작 |
++|---|---|---|
++| 1 | 독립 SoftHold와 CANFD 정차 | 비 PCM·설정 허용 시 OFF·대기·CANCEL에서 브레이크를 놓아도 실제 정차 요청을 유지한다. 진입·유지·취소 후 가속 해제로 크루즈 ON/RES를 만들지 않는다. 두 CANFD 경로의 일반 ACC unavailable 차단 및 기존 정지 출력·재출발·직전 실제 출력 연속성, CruiseOnDist 0과 양수 구분을 지킨다. |
++| 2 | 패들 모드 4 | 정상 ACC와 종방향 제어가 활성일 때만 새로 누른 왼쪽은 간격 +1, 오른쪽은 −1, 1~4 안에서 한 번만 적용한다. 대기·CANCEL·독립 정차·당근크루즈 중 입력을 저장하거나 다시 재생하지 않는다. MQ4 HEV의 기존 회생 간섭 완화 범위, 페달·CANCEL 우선, 해제 후 새 입력 조건 및 직접 간격 버튼을 지킨다. |
++| 3 | 깜박이 유지 해제와 일시정지 재개 | 아래 두 동작을 각각 검증한다. 기존 레버 인식과 차선변경 판단을 유지한다. |
++| 4 | 기존 DM | 기존 DisableDM 0·1·2의 저장·재시작과 카메라·감시·경고·UI 연결을 유지한다. 원본 CarrotAssist의 설정 권한·범위 검사 후 음성 변경을 허용한다. |
++| 5 | VEgoStopping | 최소 1·최대 100·기본 50·단위 5와 저장값 ×0.01을 유지한다. 부팅·주행 때 10으로 올리지 않는다. 1·2·5·9·10·50·100과 정지판정 경계를 확인한다. |
++| 6 | Change Branch | 원본과 fullmetalsonic 포크를 동시에 표시한다. 선택한 브랜치만 받아오며 다른 저장소·작업을 정리하지 않는다. |
++| 7 | 레인리스 커브 중앙 보정 | LanelessCurveCenteringPct 저장값을 보존한다. 양쪽 차선이 안정적일 때만 중앙으로 조금 보정하고 불확실하면 서서히 해제한다. 경계 밀어내기는 없다. 외부 모델의 조향이 실제 적용될 때만 중앙 보정과 겹치지 않게 한다. |
++| 8 | 쏘렌토 P/R 화면 | 쏘렌토 선택 시 P 차량 이미지와 R 탑뷰, 차체 크기·후진 안내선 정렬을 보존한다. |
++| 9 | modeld 불확실성 인덱싱 | get_lat_smooth_seconds_dynamic에서 plan_stds[0, 10, Plan.POSITION][1]로 횡방향 값을 읽고 누락·음수·비유한 값에 대비한다. 줄 번호에 의존하지 않으며 LatSmoothSec 저장값을 보존한다. |
++| 10 | 순정 내비 연속 경고에서 다음 박스형 감속 | AutoNaviSpeedCtrlMode 2에서 이동식 구간은 무시하되 뒤따르는 박스형은 별도 남은 거리로 감속한다. 다른 모드와 별도 경고·구간단속을 유지한다. |
++| 11 | 웹캐럿 깃풀 한 번 접수·자동 대기 | 상태 조회는 원격 SHA만 읽는다. 깃풀 버튼을 한 번 누르면 기기에서 빌드·Git 잠금이 풀릴 때까지 기다렸다가 선택된 브랜치에 한 번만 적용한다. |
++
++**11번의 경계와 검증**
++
++- 주기·화면 조회는 추적 원격의 정확한 브랜치에 `ls-remote`를 사용한다. 네트워크를 기다리며 저장소 잠금을 잡거나 객체를 받지 않는다. 커밋 수를 모르면 ↕로 표시하고, 실패하거나 늦은 결과로 갱신을 시작하지 않는다.
++- 웹 버튼의 `/api/tools/start` 요청은 기기에 등록한다. 대기·실행 중 재접수는 같은 작업 ID를 반환한다. 브라우저가 닫혀도 서버가 살아 있으면 계속하며, 서버 재시작 후에는 이전 요청을 되살리지 않는다. 0.5초 간격으로 최대 10분간 잠금 획득만 재시도한다. 내려받기나 병합 오류를 반복 실행하지 않는다.
++- 주차·시동 종료 상태를 확인하고 대기 중 운행이 시작되거나 브랜치·HEAD·추적 원격·대상이 달라지면 중단한다. 내려받은 뒤 다시 확인하고 로컬 수정은 보존한다. 잠금을 강제로 풀거나 `reset --hard`를 하지 않고 검증한 단일 SHA에 `merge --ff-only`를 실행한다. 재부팅은 실제 갱신 뒤 사용자 확인을 거친다. 음성 도구의 권한·즉시 실행 조건과 자동 업데이트 설정은 유지한다.
++- 실제 잠금을 건 임시 저장소에서 다섯 번 접수해도 한 작업만 생기고, 해제 후 fetch·병합이 각각 한 번인지 확인한다. 인덱스 사용 중 대기, 상태 조회 지연, 다른 브랜치·시동·기한 초과와 원격 분기, 최신 상태의 재부팅 미요청, 모바일 대기·완료 표시를 검증한다. 서버와 웹 소스·빌드 결과·자산 목록·재구성 패치를 함께 반영한다.
++
++**3번의 두 동작**
++
++- 차선변경 진행 중 새로운 운전자 조향 개입이 감지되면 깜박이 유지 요청만 해제한다. 같은 요청으로 다시 켜지지 않으며 새 레버 입력은 받아들인다. 과거 양쪽 HOLD 상시 0 방식은 폐기했다.
++- 쏘렌토 HEV 4세대 CANFD Kick에서 CANCEL이 자동 점등을 중단하며 D단에서 기능이 켜져 있으면 일시정지를 표시한다. 마지막 CANCEL 이후 정상 D단에서 LfaButtonMode 0의 물리 버튼을 짧게 두 번 눌러 조향 허용이 실제 ON → OFF → ON이 된 경우에만 깜박이를 별도 재개한다. 새 회전 안내와 대기 상태를 거친 다음 차선변경 표시만 허용한다. 원격·긴 누름·정차·자동 ON·당크 레디 전환은 조향 버튼 재개로 세지 않는다. 재취소·무효 CAN·주차·조향 고장은 허용을 지운다. 지연된 요청은 버리고 크루즈 CANCEL과 조향을 유도하는 우회전 사전 점등·음성 차선변경 차단, 레버 우선, 기존 SET/RES 해제는 유지한다. 점등 거리 조정은 보류 중이다.
++
++**10번의 경계** — 같은 제한속도의 0x4A3 경고가 끊기지 않고 0x4BE 이동식 예고 지점을 지나도 뒤따르는 박스형의 거리와 경로 자격을 별도로 확인한다. 만료된 가상 거리를 쓰지 않는다. 고정식·신호·후면 우선순위와 박스별 취소, 과속방지턱·학교·구간단속, 모드 0·1·3을 유지한다. 종류 미확인 일괄 무시나 모드 4 추가는 없다.
++
++### 2026-12-22 원본 67da04a 통합
++
++개인 패치 11개를 유지한다. 7번 레인리스 커브 중앙 보정은 같은 제어 주기의 실제 Parallax 조향 선택 결과(`self.px_steering.active`)를 따른다. Parallax가 조향할 때는 기존 보정 잔량만 제한에 맞춰 해제한다. 가감속 전용이거나 조향을 기본 제어에 넘기면 기존 차선·운전자 입력·방향지시등 조건을 적용한다. 원본의 `ParallaxLaneAssist`는 Parallax 조향 후보 전용이다. 두 설정은 독립적으로 보존한다.
++
++신호 표시 모듈이 참조하는 `signal_camera.py`의 Jetson HUD 패키지 및 격리 시험 누락은 바로 다음 원본 `860ad55`의 두 파일 5줄로 보완했다. 이후 모델·앞차 추종 변경은 포함하지 않았다. 이 보완은 원본 의존성 수정으로 분류한다.
++
++**2026-12-21 분류 이력 — 개인 패치 10개**
++
++게시 WIP `489cff4`와 원본 `562c031`의 실제 차이를 기준으로 삼는다. 기존 번호 1~9는 유지한다. `489cff4`의 직접 LFA 재개는 3번의 확장이고 `07135da`의 연속 단속 경고 처리는 별도 10번이다. 아래의 과거 목록·제외 결정은 당시 기록이다. 다음 통합에서는 원본을 기본으로 실제로 다른 조건만 보존하고, 원본이 같은 동작을 구현하면 중복 적용 없이 동등성을 먼저 시험한다.
++
++**별도 분류** — 실제 CANCEL과 페달·주차·무효 입력 보호는 공통이다. 앞차 정차·재출발과 상대거리 2m 미만 경계, 순정 SCC MAIN, 패들 0~3, 로그 업로드·다운로드, CarrotAssist, 모델 선택과 당근크루즈는 원본을 따르며 개인 패치와 겹치는 부분을 검증한다. 58번 구간단속 직렬화는 원본 해결 후 재발 시험만 유지한다. 개인 PC 전송, 최초 설치 205개 값, 어시스턴트 제외는 퇴역했다. 자동 갱신은 중지 상태이며 안정판 승격·게시·기기 변경은 별도 요청을 따른다. 검증 결과 및 실차 확인 여부는 프로젝트 운영 로그에 누적한다.
++
++**원본 be96b29 접합** — 당근크루즈 모드 3의 LFA 버튼 모드 2는 당크 레디 전환이다. 일반 ACC 대기와 실제 제어 출력을 구별한다. 일반 ACC가 작동하는 당크 레디에서는 패들 간격 조절을 유지하고, 실제 Parallax 제어 중에는 간격을 저장하거나 회생 간섭 방지 예외를 새로 허용하지 않는다. 원본의 직접 GAP 순환과 모드 4의 입력 순서 보존을 함께 적용한다. 모드 2·3에서 Parallax가 조향할 때 중앙 보정을 겹치지 않게 하며 모드 3 감속 전용 구간은 레인리스 조건을 그대로 따른다. 모드 3은 기본 비활성 상태를 유지한다.
 +
 +## 2026-12-19 쏘렌토 HEV의 자동 깜박이 일시정지와 재개
 +
@@ -2154,7 +2185,7 @@ diff --git a/docs/fms_integration_contract.md b/docs/fms_integration_contract.md
 diff --git a/docs/user/en/buttons-presets.md b/docs/user/en/buttons-presets.md
 --- a/docs/user/en/buttons-presets.md
 +++ b/docs/user/en/buttons-presets.md
-@@ -99,11 +99,18 @@
+@@ -103,11 +103,18 @@
  | `1` | Cruise off, then Ready |
  | `2` | Cruise off, then Ready plus automatic-deceleration state |
  | `3` | Activate Carrot cruise |
@@ -2203,9 +2234,9 @@ diff --git a/docs/user/en/cruise-gap.md b/docs/user/en/cruise-gap.md
 diff --git a/docs/user/en/driver-monitoring.md b/docs/user/en/driver-monitoring.md
 --- a/docs/user/en/driver-monitoring.md
 +++ b/docs/user/en/driver-monitoring.md
-@@ -2,105 +2,16 @@
+@@ -4,105 +4,16 @@
  
- Selecting Parallax steering in [Carrot Cruise Mode](cruise-gap.md#carrot-cruise) leaves the existing driver monitoring and disengagement rules in effect.
+ In mode 3, toggling Carrot standby with the LFA button, adding deceleration for a curve or stopped vehicle, and returning to regular cruise all preserve monitoring alerts. Selecting Springbock NOO v8 leaves the driver monitoring model and settings unchanged. Keep watching the road and be ready to take control throughout each transition.
  
 -`DriverMonitoringEnabled` defaults to ON and saves your choice across drives and restarts. While monitoring is enabled, `DriverMonitoringMode` defaults to `0: Standard`; select `1: Experimental` separately. Mode changes apply live at roughly half-second intervals without rebooting. Switching preserves accumulated monitoring time, warning counts and lockout, and ends the previous interaction grace and forward-attention streak. Old `DisableDM` values do not opt into experimental monitoring.
 +Set `DisableDM` in Carrot Web under Vehicle and hardware > Driver monitoring. The default is `0`; reboot the device after changing it.
@@ -2230,7 +2261,7 @@ diff --git a/docs/user/en/driver-monitoring.md b/docs/user/en/driver-monitoring.
 -
 -Echo filtering uses a short correlation window immediately after an automatic cancellation request and briefly suppresses its paired release. Hyundai/Kia/Genesis openpilot longitudinal control bypasses this filter because its internal cancellation level can stay high even though that path does not transmit a CANCEL button; the internal level therefore cannot hide the first physical press. On stock longitudinal control and other filtered paths, a physical CANCEL press interleaved with an actual echo may still be ignored, or the following press may need one extra release and press; this favors avoiding an unintended DM shutdown.
 -
--The three-CANCEL gesture turns monitoring off only for the current ignition session and does not change the saved `DriverMonitoringEnabled` setting. The next ignition-on or manager/device restart clears only this temporary off state. Monitoring resumes under the saved `DriverMonitoringMode` if `DriverMonitoringEnabled` is ON. If you turned it OFF in Carrot Web, it remains OFF across drives and restarts until you manually turn that setting back ON.
+-The three-CANCEL gesture turns monitoring off only for the current ignition session and does not change the saved `DriverMonitoringEnabled` setting. The same three-CANCEL gesture while monitoring is off for the session turns it back on immediately with fresh monitoring state; it never turns on monitoring that is OFF in the setting. The next ignition-on or manager/device restart clears only this temporary off state. Monitoring resumes under the saved `DriverMonitoringMode` if `DriverMonitoringEnabled` is ON. If you turned it OFF in Carrot Web, it remains OFF across drives and restarts until you manually turn that setting back ON.
 -
 -## Four operating cases
 -
@@ -2321,12 +2352,10 @@ diff --git a/docs/user/en/driver-monitoring.md b/docs/user/en/driver-monitoring.
 diff --git a/docs/user/en/settings.md b/docs/user/en/settings.md
 --- a/docs/user/en/settings.md
 +++ b/docs/user/en/settings.md
-@@ -5,17 +5,11 @@
+@@ -9,15 +9,10 @@
  
- [한국어](../ko/settings.md)
+ With **phone voice** in CarrotAssist 0.2.8, say “Find acceleration settings.” After granting setting access once on the device, say “Set acceleration setting zero to 240.” Direct commands work without ChatGPT or MCP registration. In the same voice session, you can follow a search with “Set the first one to 240”. [Phone voice instructions](carrot-assist.md)
  
--With **phone voice** in CarrotAssist 0.2.8, say “Find acceleration settings.” After granting setting access once on the device, say “Set acceleration setting zero to 240.” Direct commands work without ChatGPT or MCP registration. In the same voice session, you can follow a search with “Set the first one to 240”. [Phone voice instructions](carrot-assist.md)
--
 -Android [CarrotAssist](carrot-assist.md) uses ChatGPT to find, explain and open settings. Separate device and ChatGPT authorization enables live reads and changes. With relay0.7.3, a clear setting/value or adjustment command applies after bounds checks without another question. For example, “Set acceleration setting 0 to 240” produces a short result after verified storage. Ambiguous requests and AI-recommended values require clarification; out-of-range values are rejected. Supported driving settings follow the same procedure while driving. Only initial authorization requires stationary/disengaged state; each setting keeps its existing activation timing.
 -
 -ChatGPT action approval is separate from device permission. Users who do not want repeated prompts can choose **ChatGPT Settings → Plugins → CarrotAssist → Permissions → Allow all actions** in their own account. This covers all actions authorized for this plugin; CarrotAssist cannot select it automatically. If old confirmation instructions remain, use **Refresh tools → new conversation**, not a fresh pairing code. To talk while touching the web, start background voice in the full ChatGPT app and return to CarrotAssist using the [documented steps](carrot-assist.md).
@@ -2340,11 +2369,10 @@ diff --git a/docs/user/en/settings.md b/docs/user/en/settings.md
 +
 +
 +
-+
  
  > [!NOTE]
  > This is the canonical English user guide maintained with the `carrot-wip` code. When user-visible behavior changes, update this document together with the related code and tests.
-@@ -120,13 +114,13 @@
+@@ -122,13 +117,13 @@
  
  ## Settings map
  
@@ -2362,7 +2390,7 @@ diff --git a/docs/user/en/settings.md b/docs/user/en/settings.md
  | Display | 34 | Information, path, brightness/on-road view, external HUD |
  | System | 9 | Recording/power, network/map, sound, software |
  
-@@ -171,7 +165,7 @@
+@@ -173,7 +168,7 @@
  
  | Section | Parameters | Purpose |
  |---|---|---|
@@ -2371,7 +2399,7 @@ diff --git a/docs/user/en/settings.md b/docs/user/en/settings.md
  | [Speed units](buttons-presets.md#speed-units) | `CruiseSpeedUnit`, `CruiseSpeedUnitBasic`, `CruiseButtonLongDelay` | Short/long-press increments and long-press timing |
  | [Button-message tests](buttons-presets.md#button-spam) | `CruiseButtonTest1`, `CruiseButtonTest2`, `CruiseButtonTest3` | Values used to synchronize the stock SCC set speed |
  | [Speed presets](buttons-presets.md#speed-presets) | `CruiseSpeed1` through `CruiseSpeed5` | Speed table used by custom mode 3 |
-@@ -181,7 +175,7 @@
+@@ -183,7 +178,7 @@
  Volkswagen's separate `SET` button sets current speed and `RES` restores the previous set speed, while `+`/`-` follow the button mode, speed units, and long-press setting. Manual engagement with openpilot longitudinal control remains tied to the physical `SET`/`RES` buttons.
  
  <a id="vehicle-steering"></a>
@@ -2380,7 +2408,7 @@ diff --git a/docs/user/en/settings.md b/docs/user/en/settings.md
  
  | Section | Parameters | Purpose |
  |---|---|---|
-@@ -302,9 +296,9 @@
+@@ -308,9 +303,9 @@
  
  `StoppingAccel` is adjustable again: default `-50`, range `-100 to -50`, step `10`. The stored value is multiplied by 0.01, with the same bounds enforced by control. Original stop-entry and braking behavior and vehicle-specific soft hold are restored; changes apply within about one second. See [Stopping and restarting](cruise-gap.md#stop-resume).
  
@@ -2393,7 +2421,7 @@ diff --git a/docs/user/en/settings.md b/docs/user/en/settings.md
  
  ## Vehicle and hardware
  
-@@ -315,7 +309,7 @@
+@@ -321,7 +316,7 @@
  | Hyundai/Kia | `HyundaiCameraSCC`, `IsLdwsCar`, `HapticFeedbackWhenSpeedCamera` | SCC connection, LDWS behavior, and speed-event haptics |
  | CAN FD/HDA | `CanfdHDA2`, `HyundaiCanfdClusterDirectTx`, `CanfdDebug`, `HDPuse`, `CcncClusterDisplay`, `CcncTrafficBackground` | HDA2 selection, cluster direct send, lane-change auto blinker, CAN FD diagnostics, HDP, and CCNC cluster display options |
  | Radar | `EnableRadarTracks`, `RadarTrackFlip`, `EnableCornerRadar`, `CarrotRadarMode`, `CarrotRadarCutInSensitivity` | SCC radar, front-track orientation, corner radar, and Carrot Radar processing and cut-in sensitivity |
@@ -2402,7 +2430,7 @@ diff --git a/docs/user/en/settings.md b/docs/user/en/settings.md
  | Vehicle assistance | `MaxAngleFrames`, `SpeedFromPCM` | Steering-angle frames and stock-SCC speed control |
  | Device hardware | `CommaPedalEnabled`, `HardwareC3xLite` | Comma Pedal permission for vehicles without ACC, and C3X Lite hardware configuration |
  
-@@ -324,11 +318,7 @@
+@@ -330,11 +325,7 @@
  
  `CanfdHDA2`: Enable only for an HDA2 vehicle and harness. With `HyundaiCameraSCC=0`, the stock HDA2 SCC connection takes precedence over the vehicle's HDA1 CameraSCC default. An explicit CameraSCC wiring setting retains its selected connection. Confirm the vehicle and harness while parked, then restart after changing.
  
@@ -2415,7 +2443,7 @@ diff --git a/docs/user/en/settings.md b/docs/user/en/settings.md
  
  See [Radar tracks and corner radar](radar.md) before changing radar modes.
  
-@@ -396,7 +386,7 @@
+@@ -402,7 +393,7 @@
  
  The Jetson HUD shows the highest internal sensor temperature below `jetSON`, or in the upper-right corner in full-screen navigation/graph modes. If temperature data has not refreshed for three seconds, it shows `--°C`. A top-strip temperature warning starts 5°C below each sensor's configured thermal limit; reaching that limit shows an overheating warning. For example, a device configured to throttle at 99°C warns from 94°C. Check the fan and ventilation when warned. Vehicle driving alerts take precedence, and Jetson temperature remains separate from device temperature/memory statistics. This feature requires updated Jetson HUD software.
  
@@ -2424,7 +2452,7 @@ diff --git a/docs/user/en/settings.md b/docs/user/en/settings.md
  
  | Group | Parameters | Purpose |
  |---|---|---|
-@@ -561,7 +551,7 @@
+@@ -569,7 +560,7 @@
  
  ## Automatic turn signals (supported vehicles)
  
@@ -2436,7 +2464,7 @@ diff --git a/docs/user/en/settings.md b/docs/user/en/settings.md
 diff --git a/docs/user/ko/buttons-presets.md b/docs/user/ko/buttons-presets.md
 --- a/docs/user/ko/buttons-presets.md
 +++ b/docs/user/ko/buttons-presets.md
-@@ -101,11 +101,18 @@
+@@ -105,11 +105,18 @@
  | 1 | 크루즈 OFF 후 Ready |
  | 2 | 크루즈 OFF 후 Ready + 자동 감속 상태 |
  | 3 | 당근 크루즈 활성화 |
@@ -2500,11 +2528,13 @@ diff --git a/docs/user/ko/cruise-gap.md b/docs/user/ko/cruise-gap.md
 diff --git a/docs/user/ko/driver-monitoring.md b/docs/user/ko/driver-monitoring.md
 --- a/docs/user/ko/driver-monitoring.md
 +++ b/docs/user/ko/driver-monitoring.md
-@@ -1,106 +1,17 @@
+@@ -1,108 +1,19 @@
 -# 운전자 감시
 +# 운전자 모니터링
  
- [당근크루즈모드](cruise-gap.md#carrot-cruise)에서 Parallax 조향을 선택해도 운전자 감시와 제어 해제 조건은 그대로 적용됩니다.
+ [당근크루즈모드](cruise-gap.md#carrot-cruise)에서 Parallax 조향을 선택해도 운전자 감시와 제어 해제 조건은 그대로 적용됩니다. 운전자 조향을 감지하거나 차로 변경이 시작돼 기본 조향으로 돌아가도 운전자 감시는 계속됩니다. 녹색 Carrot 표시만으로 Parallax가 조향까지 맡고 있는지는 구분할 수 없습니다.
+ 
+ 모드 3에서 LFA 버튼으로 Carrot 대기를 켜거나 끌 때, 커브·정지 차량에 대한 추가 감속이 시작될 때, 일반 크루즈로 복귀할 때도 운전자 감시 경고는 초기화되지 않습니다. Springbock NOO v8을 선택해도 운전자 감시 모델과 설정은 유지됩니다. 운전자는 전환 구간에서도 전방을 주시하고 직접 조작할 준비를 유지하세요.
  
 -`DriverMonitoringEnabled`의 기본값은 켜짐이며 선택한 값은 다음 주행과 재시작 후에도 유지됩니다. 감시가 켜져 있을 때 `DriverMonitoringMode`는 `0: 기본`이 기본값이며 `1: 실험 모드`를 따로 선택합니다. 모드 변경은 재부팅 없이 약 0.5초 주기로 적용됩니다. 전환해도 누적 감시시간·경고 횟수·재사용 제한은 초기화되지 않으며, 이전 조작 유예와 전방주시 연속 판정은 종료됩니다. 기존 `DisableDM` 값은 실험 모드로 승계하지 않습니다.
 +Carrot Web의 차량·하드웨어 > 운전자 모니터링에서 `DisableDM`을 설정합니다. 기본값은 `0`이며 변경 뒤 기기를 재부팅해야 적용됩니다.
@@ -2529,7 +2559,7 @@ diff --git a/docs/user/ko/driver-monitoring.md b/docs/user/ko/driver-monitoring.
 -
 -자동 CANCEL 반사를 거를 때는 자동 취소 요청 직후의 짧은 시간 구간을 사용하고 그에 짝지어진 버튼 해제 신호도 잠시 제외합니다. 현대·기아·제네시스 오픈파일럿 종방향 제어에서는 실제 CANCEL 버튼을 송신하지 않는 내부 취소 요청값이 계속 켜질 수 있으므로 이 반사 필터를 적용하지 않습니다. 따라서 그 내부 값 때문에 첫 물리 CANCEL 입력을 놓치지 않습니다. 순정 종방향 제어 등에서 실제 CANCEL 입력이 자동 반사와 엇갈리면 해당 입력을 세지 않거나 다음 입력 전에 한 번 더 놓았다 눌러야 할 수 있습니다. 이는 의도하지 않은 DM 종료를 막기 위한 보수적인 처리입니다.
 -
--CANCEL 3회로 끈 상태는 현재 시동 구간에서만 유지되며 저장된 `DriverMonitoringEnabled` 설정은 바꾸지 않습니다. 다음 시동을 켜거나 manager/기기를 재시작하면 이 임시 꺼짐 상태만 해제합니다. `DriverMonitoringEnabled`가 켜짐이면 저장된 `DriverMonitoringMode`에 따라 감시를 재개합니다. Carrot Web에서 설정을 꺼 두었다면 다음 주행과 재시작 후에도 꺼짐을 유지하며, 직접 설정을 다시 켜야 합니다.
+-CANCEL 3회로 끈 상태는 현재 시동 구간에서만 유지되며 저장된 `DriverMonitoringEnabled` 설정은 바꾸지 않습니다. 이렇게 꺼진 상태에서 같은 방법으로 CANCEL을 3초 안에 세 번 다시 누르면 감시가 바로 다시 켜지며, 감시 상태는 처음부터 시작합니다. 설정에서 끈 감시는 이 동작으로 켜지지 않습니다. 다음 시동을 켜거나 manager/기기를 재시작하면 이 임시 꺼짐 상태만 해제합니다. `DriverMonitoringEnabled`가 켜짐이면 저장된 `DriverMonitoringMode`에 따라 감시를 재개합니다. Carrot Web에서 설정을 꺼 두었다면 다음 주행과 재시작 후에도 꺼짐을 유지하며, 직접 설정을 다시 켜야 합니다.
 -
 -## 네 가지 동작
 -
@@ -2620,12 +2650,10 @@ diff --git a/docs/user/ko/driver-monitoring.md b/docs/user/ko/driver-monitoring.
 diff --git a/docs/user/ko/settings.md b/docs/user/ko/settings.md
 --- a/docs/user/ko/settings.md
 +++ b/docs/user/ko/settings.md
-@@ -5,17 +5,11 @@
+@@ -9,15 +9,10 @@
  
- [English](../en/settings.md)
+ CarrotAssist 0.2.8의 **폰 직접 음성**에서는 “가속도 설정을 찾아줘”로 관련 항목을 볼 수 있습니다. 기기에서 설정값 조회·변경을 한 번 허용하면 “가속도 설정 0을 240으로 바꿔줘”처럼 이름과 정수를 지정해 변경할 수 있습니다. ChatGPT 계정이나 MCP 등록은 필요 없습니다. 같은 음성 세션에서 “첫 번째 거 240으로 바꿔줘”라고 해도 됩니다. [폰 직접 음성 사용법](carrot-assist.md)
  
--CarrotAssist 0.2.8의 **폰 직접 음성**에서는 “가속도 설정을 찾아줘”로 관련 항목을 볼 수 있습니다. 기기에서 설정값 조회·변경을 한 번 허용하면 “가속도 설정 0을 240으로 바꿔줘”처럼 이름과 정수를 지정해 변경할 수 있습니다. ChatGPT 계정이나 MCP 등록은 필요 없습니다. 같은 음성 세션에서 “첫 번째 거 240으로 바꿔줘”라고 해도 됩니다. [폰 직접 음성 사용법](carrot-assist.md)
--
 -Android [CarrotAssist](carrot-assist.md)에서는 ChatGPT로 설정을 찾고 설명을 듣거나 화면을 열 수 있습니다. 기기와 ChatGPT 양쪽에서 별도 허용하면 현재 값을 조회하고, 대상과 값·증감량이 명확한 명령은 범위 검사 후 재질문 없이 변경합니다(중계 서버0.7.3). 예를 들어 “가속도설정 0을 240으로 변경해”는 저장값을 확인한 뒤 결과만 안내합니다. 모호한 요청이나 AI 추천값은 확인하며, 범위 밖이면 변경하지 않습니다. 지원하는 주행 관련 설정도 같은 방식으로 변경할 수 있습니다. 최초 권한 허용만 정차·주행 보조 해제 상태에서 진행하며, 각 설정의 실제 반영 시점은 기존과 같습니다.
 -
 -ChatGPT 자체의 실행 승인은 위 기기 허용과 별개입니다. 반복 승인을 원하지 않는 사용자는 본인 ChatGPT의 **설정 → 플러그인 → CarrotAssist → 권한 → 모두 허용**을 선택합니다. 이 플러그인에 허용된 작업 전체에 적용되며, 당근앱이 자동 선택하지 않습니다. 예전 확인 지침이 남으면 **도구 새로 고침 → 새 대화**로 시험하며 코드를 다시 만들지 않습니다. 웹을 터치하면서 대화하려면 전체 ChatGPT 앱에서 백그라운드 음성을 시작하고 CarrotAssist로 돌아오는 [사용 순서](carrot-assist.md)를 따르세요.
@@ -2639,11 +2667,10 @@ diff --git a/docs/user/ko/settings.md b/docs/user/ko/settings.md
 +
 +
 +
-+
  
  > [!NOTE]
  > 이 문서는 `carrot-wip` 코드와 함께 관리하는 사용자 설명서 원본입니다. 사용자 동작이 바뀌면 관련 코드·테스트와 같은 변경에서 이 문서도 갱신합니다.
-@@ -120,13 +114,13 @@
+@@ -122,13 +117,13 @@
  
  ## 전체 설정 지도
  
@@ -2661,7 +2688,7 @@ diff --git a/docs/user/ko/settings.md b/docs/user/ko/settings.md
  | 화면 표시 | 34 | 정보 표시, 경로 표시, 밝기·주행화면, 외부 HUD |
  | 시스템 | 9 | 녹화·전원, 네트워크·지도, 사운드, 소프트웨어 |
  
-@@ -171,7 +165,7 @@
+@@ -173,7 +168,7 @@
  
  | 세부 구역 | 파라미터 | 용도 |
  |---|---|---|
@@ -2670,7 +2697,7 @@ diff --git a/docs/user/ko/settings.md b/docs/user/ko/settings.md
  | [속도 단위](buttons-presets.md#speed-units) | `CruiseSpeedUnit`, `CruiseSpeedUnitBasic`, `CruiseButtonLongDelay` | 짧게·길게 누를 때의 속도 변경 단위와 판정 시간 |
  | [버튼 테스트](buttons-presets.md#button-spam) | `CruiseButtonTest1`, `CruiseButtonTest2`, `CruiseButtonTest3` | 순정 SCC 목표속도 동기화용 버튼 메시지 값 |
  | [속도 프리셋](buttons-presets.md#speed-presets) | `CruiseSpeed1`, `CruiseSpeed2`, `CruiseSpeed3`, `CruiseSpeed4`, `CruiseSpeed5` | 사용자3 모드에서 사용하는 속도 테이블 |
-@@ -181,7 +175,7 @@
+@@ -183,7 +178,7 @@
  폭스바겐의 별도 `SET`은 현재 속도 설정, `RES`는 이전 설정속도 복원에 사용하고, `+`·`-`는 버튼 모드·속도 단위·길게 누르기 설정을 따릅니다. 오픈파일럿 종방향 제어의 수동 인게이지 버튼은 기존 물리 `SET`·`RES`로 유지됩니다.
  
  <a id="vehicle-steering"></a>
@@ -2679,7 +2706,7 @@ diff --git a/docs/user/ko/settings.md b/docs/user/ko/settings.md
  
  | 세부 구역 | 파라미터 | 용도 |
  |---|---|---|
-@@ -304,9 +298,9 @@
+@@ -310,9 +305,9 @@
  
  `StoppingAccel`(정지시작가속도)은 기본 `-50`, 범위 `-100~-50`, 변경 단위 `10`으로 다시 조정할 수 있습니다. 저장값에 0.01을 곱한 가속도를 사용하며, 제어에서도 범위를 제한합니다. 기존 정지 진입·감속 방식과 차종별 소프트홀드를 사용하고 변경은 약 1초 안에 반영됩니다. [정차·재출발](cruise-gap.md#stop-resume)을 참고하세요.
  
@@ -2692,7 +2719,7 @@ diff --git a/docs/user/ko/settings.md b/docs/user/ko/settings.md
  
  ## 차량·하드웨어
  
-@@ -317,7 +311,7 @@
+@@ -323,7 +318,7 @@
  | 현대·기아 | `HyundaiCameraSCC`, `IsLdwsCar`, `HapticFeedbackWhenSpeedCamera` | SCC 연결 방식, LDWS 차량과 카메라 구간 햅틱 |
  | CANFD·HDA | `CanfdHDA2`, `HyundaiCanfdClusterDirectTx`, `CanfdDebug`, `HDPuse`, `CcncClusterDisplay`, `CcncTrafficBackground` | HDA2 차량, 계기판 직접 송신, 차로변경 깜빡이 자동, CAN FD 디버그·HDP 기능과 CCNC 계기판 표시 옵션 |
  | 레이더 | `EnableRadarTracks`, `RadarTrackFlip`, `EnableCornerRadar`, `CarrotRadarMode`, `CarrotRadarCutInSensitivity` | SCC 레이더, 전방 트랙 좌우 보정, 코너 레이더와 당근레이더 처리·컷인 감도 |
@@ -2701,7 +2728,7 @@ diff --git a/docs/user/ko/settings.md b/docs/user/ko/settings.md
  | 차량 보조 | `MaxAngleFrames`, `SpeedFromPCM` | 최대 조향각 관련 프레임과 순정 SCC 속도 제어 방식 |
  | 기기 하드웨어 | `CommaPedalEnabled`, `HardwareC3xLite` | ACC 미장착 차량의 Comma Pedal 허용 설정, C3X Lite 하드웨어 구성 |
  
-@@ -360,13 +354,7 @@
+@@ -366,13 +361,7 @@
  `EnableRadarTracks=1`~`3`에서는 확인된 프런트 선행차의 바깥쪽 레이더 움직임과 비전의 먼 차량 전환이 일치하면 ACC의 미래 추종 거리 요구를 제한적으로 완화합니다. [CUT-OUT 예측 처리](radar.md)를 참고하세요.
  - `CarrotRadarMode`: 전방·코너 레이더로 차량의 움직임을 계속 추적해 끼어드는 차량을 감지하고, 카메라 영상과 레이더 정보를 새로운 방식으로 맞춰 앞차를 선택합니다. 코너 레이더와 레이더 트랙 기능이 모두 없는 차량에서는 기존 방식과 동일하게 동작합니다. 가감속 동작이 달라질 수 있으므로 검증을 마친 동일 차량에서만 켭니다. 변경값은 다음 OnRoad가 시작될 때 고정되므로, 변경 후 현재 주행을 끝내고 차량을 재시동하거나 기기를 재부팅해야 적용됩니다. 기존 `RadarMotionMode` 값은 업데이트 후 처음 시작할 때 새 이름으로 한 번 자동 이관됩니다.
  - `CarrotRadarCutInSensitivity`: 당근레이더모드 전용 CUT-IN 감도입니다. `0`은 사용 안 함, `1`은 둔감, `3`은 보통(기본값), `5`는 아주 민감이며 `2`와 `4`는 중간 단계입니다. 단계 `1`~`5`는 실제 측정 움직임이 각각 `0.50`, `0.40`, `0.35`, `0.25`, `0.20초` 계속될 때 확정하며, 물리 미래 예측시간은 5.0초로 고정합니다. 전방 레이더의 최근 실측 이력에서 0.50m 이상 강한 단방향 진입이 확인되면 timestamp 양자화로 확정을 놓치지 않도록 최대 20Hz 레이더 한 프레임만 반영하며, 작은 인접 차로 흔들림에는 적용하지 않습니다. 기존 레이더모드와 `EnableCornerRadar`에는 영향을 주지 않습니다. 다음 OnRoad 시작 때 읽으므로 변경 후 차량을 재시동하거나 기기를 재부팅해야 적용됩니다.
@@ -2716,7 +2743,7 @@ diff --git a/docs/user/ko/settings.md b/docs/user/ko/settings.md
  
  - `CommaPedalEnabled`: 기본값은 꺼짐입니다. `CC_ONLY_CAR` 플래그가 있는 ACC 미장착 차량에서 명시적인 차량별 페달 설정, 장치 CAN 수신 조건, 기존 제어·안전 조건을 만족할 때 Comma Pedal 종방향 경로를 허용합니다. 차량의 **Cruise ready가 꺼져 있을 때에만** 작동하며, Cruise ready 상태에서는 순정 크루즈 컨트롤이 우선하여 Comma Pedal 제어를 사용할 수 없습니다. 공통 프로토콜을 재사용할 수 있으며, 현재 제공되는 DBC·튜닝·safety profile은 Kia Ray EV용입니다. 다른 차량에는 해당 차량의 설정이 필요하고 Ray 값을 자동 적용하지 않습니다.
  
-@@ -386,7 +374,7 @@
+@@ -392,7 +381,7 @@
  
  Jetson HUD에는 `jetSON` 아래에 Jetson 내부 센서의 최고 온도가 표시됩니다. 전체 내비게이션·그래프 화면에서는 우측 상단에 표시하며, 온도 정보가 3초 이상 갱신되지 않으면 `--°C`로 바뀝니다. 각 센서의 장치 설정 온도 한계보다 5°C 낮은 지점부터 상단에 온도 높음 경고, 한계 도달 시 과열 경고를 표시합니다. 예를 들어 성능 제한 온도가 99°C인 장치는 94°C부터 사전 경고합니다. 경고가 나타나면 팬과 통풍 상태를 확인하세요. 차량 운전 경고가 우선 표시되며, 이 온도 표시는 본체 온도·메모리 통계와 구분됩니다. 이 기능은 업데이트된 Jetson HUD 소프트웨어가 필요합니다.
  
@@ -2725,7 +2752,7 @@ diff --git a/docs/user/ko/settings.md b/docs/user/ko/settings.md
  
  | 중분류 | 파라미터 | 용도 |
  |---|---|---|
-@@ -535,7 +523,7 @@
+@@ -541,7 +530,7 @@
  - `EnableRadarTracks`, `RadarTrackFlip`, `EnableCornerRadar`, `CarrotRadarMode`, `CarrotRadarCutInSensitivity`
  - `SpeedFromPCM`, `DisableMinSteerSpeed`
  - `LateralTorqueCustom`, `CustomSteer*`
@@ -2734,7 +2761,7 @@ diff --git a/docs/user/ko/settings.md b/docs/user/ko/settings.md
  
  ## 신호보조 모드 (시험)
  
-@@ -582,7 +570,7 @@
+@@ -590,7 +579,7 @@
  
  ## 깜박이 자동제어 (시험 브랜치)
  
@@ -2755,7 +2782,7 @@ diff --git a/opendbc_repo/opendbc/car/car.capnp b/opendbc_repo/opendbc/car/car.c
    leftBlinkerStalkCount @100 :UInt8;  # +1 (wrapping) on every left turn-signal lever press; the lamp-based leftBlinker cannot show a press while the lamp is already flashing
    rightBlinkerStalkCount @101 :UInt8; # +1 (wrapping) on every right turn-signal lever press
    blinkerLever @102 :UInt8;           # turn-signal lever position: 0 released, 1 one-touch (half) detent, 2 latched
-@@ -596,7 +596,7 @@
+@@ -598,7 +598,7 @@
      naviEventSpeed @20: Int16;  # VW MEB cluster: 목표속도 kph (커브는 부호=방향: +우/-좌) -> ACC_Event_Wunschgeschw
      leadLimiting @21: Bool;     # VW MEB cluster: 앞차가 속도를 제한 중(xState lead) -> 앞차 하이라이트 우선
  
@@ -5683,7 +5710,7 @@ diff --git a/openpilot/cereal/log.capnp b/openpilot/cereal/log.capnp
      systemReady @127;
      impactDetected @128;
      impactDashcamReboot @129;
-@@ -1121,10 +1121,11 @@
+@@ -1176,10 +1176,11 @@
      indicatorJournalMonoTime @32 :UInt64;
      indicatorPrepareDirection @33 :LaneChangeDirection; # Display only; never an actuation request.
      indicatorPrepareSource @34 :Text;
@@ -5697,7 +5724,7 @@ diff --git a/openpilot/cereal/log.capnp b/openpilot/cereal/log.capnp
  
  
      deprecated :group {
-@@ -2272,16 +2273,16 @@
+@@ -2330,16 +2331,16 @@
    alert3Count @12 :Int8;
    noResponseCount @13 :Int8;
    noResponseForceDecel @14 :Bool;
@@ -5727,7 +5754,7 @@ diff --git a/openpilot/cereal/log.capnp b/openpilot/cereal/log.capnp
 diff --git a/openpilot/common/params_keys.h b/openpilot/common/params_keys.h
 --- a/openpilot/common/params_keys.h
 +++ b/openpilot/common/params_keys.h
-@@ -401,6 +401,7 @@
+@@ -404,6 +404,7 @@
  
      {"PathOffset", {PERSISTENT, INT, "0"}},
      {"CameraYawTrimDeg", {PERSISTENT, INT, "0"}},
@@ -5735,7 +5762,7 @@ diff --git a/openpilot/common/params_keys.h b/openpilot/common/params_keys.h
  
      {"LateralTorqueCustom", {PERSISTENT, INT, "0"}},
      {"LateralTorqueAccelFactor", {PERSISTENT, INT, "2500"}},
-@@ -426,11 +427,7 @@
+@@ -429,11 +430,7 @@
      {"TeslaModelDesireSignals", {PERSISTENT, BOOL, "0"}},
      {"TeslaModelPathSignals", {PERSISTENT, BOOL, "0"}},
  
@@ -6024,7 +6051,7 @@ diff --git a/openpilot/selfdrive/car/tests/test_carrot_cruise_buttons.py b/openp
    helper._soft_hold_active = 0
    helper._cruise_available = True
    helper._hold_interlock_active = False
-@@ -122,7 +131,7 @@
+@@ -123,7 +132,7 @@
    helper._cruise_speed_unit_basic = 1
    helper._cruise_button_long_delay = 50
    helper.is_metric = True
@@ -6033,7 +6060,7 @@ diff --git a/openpilot/selfdrive/car/tests/test_carrot_cruise_buttons.py b/openp
    CS.canValid = True
    CS.cruiseState.available = True
    CS.gearShifter = 'drive'
-@@ -142,7 +151,7 @@
+@@ -143,7 +152,7 @@
    if block == 'button':
      CS.buttonEvents = [{'type': 'cancel', 'pressed': True}]
    allowed_values = []
@@ -6042,7 +6069,7 @@ diff --git a/openpilot/selfdrive/car/tests/test_carrot_cruise_buttons.py b/openp
    helper._update_cruise_buttons(CS, CC, 80)
    assert allowed_values == [False]
  
-@@ -204,7 +213,7 @@
+@@ -205,7 +214,7 @@
    helper._lfa_button_mode = 0
    helper.useLaneLineSpeed = 50
    helper.useLaneLineSpeedApply = 0
@@ -6051,7 +6078,7 @@ diff --git a/openpilot/selfdrive/car/tests/test_carrot_cruise_buttons.py b/openp
    CS.canValid = CS.cruiseState.available = True
    CS.gearShifter = 'drive'
    return helper, CS, CC
-@@ -299,6 +308,7 @@
+@@ -300,6 +309,7 @@
  def test_dedicated_buttons_leave_hold_ready_and_carrot_modes(physical):
    helper, CS, CC = make_remote_helper(None, enabled=True)
    helper._soft_hold_active = 2
@@ -6059,7 +6086,7 @@ diff --git a/openpilot/selfdrive/car/tests/test_carrot_cruise_buttons.py b/openp
    helper._cruise_ready = helper._paddle_decel_active = helper.carrot_cruise_active = True
    CS.buttonEvents = [{'type': physical, 'pressed': False}]
    assert helper._update_cruise_buttons(CS, CC, 80) == (70 if physical == 'setCruise' else 80)
-@@ -307,6 +317,90 @@
+@@ -308,6 +318,90 @@
    assert not helper._paddle_decel_active
    assert not helper.carrot_cruise_active
    assert helper._lat_enabled
@@ -6150,7 +6177,7 @@ diff --git a/openpilot/selfdrive/car/tests/test_carrot_cruise_buttons.py b/openp
  
  
  @pytest.mark.parametrize('physical,expected', [('setCruise', 70), ('resumeCruise', 95)])
-@@ -356,6 +450,8 @@
+@@ -357,6 +451,8 @@
      helper._activate_cruise = -1
    helper._update_cruise_buttons(CS, CC, 80)
    assert helper._activate_cruise <= 0
@@ -6159,7 +6186,7 @@ diff --git a/openpilot/selfdrive/car/tests/test_carrot_cruise_buttons.py b/openp
  
  
  @pytest.mark.parametrize('block', [None, 'doorOpen', 'seatbeltUnlatched', 'accFaulted'])
-@@ -494,7 +590,7 @@
+@@ -570,7 +666,7 @@
    assert helper._activate_cruise == expected_activate
  
  
@@ -6168,7 +6195,7 @@ diff --git a/openpilot/selfdrive/car/tests/test_carrot_cruise_buttons.py b/openp
    helper = VCruiseCarrot.__new__(VCruiseCarrot)
    helper.CP = SimpleNamespace(pcmCruise=False)
    helper.autoCruiseControl = 1
-@@ -522,15 +618,12 @@
+@@ -598,15 +694,12 @@
    )
    helper._prepare_brake_gas(CS, car.CarControl(enabled=False))
  
@@ -6190,7 +6217,7 @@ diff --git a/openpilot/selfdrive/car/tests/test_carrot_cruise_buttons.py b/openp
    helper = VCruiseCarrot.__new__(VCruiseCarrot)
    helper.CP = SimpleNamespace(pcmCruise=False)
    helper.autoCruiseControl = 1
-@@ -558,8 +651,8 @@
+@@ -634,8 +727,8 @@
    )
    helper._prepare_brake_gas(CS, car.CarControl(enabled=False))
  
@@ -6201,7 +6228,7 @@ diff --git a/openpilot/selfdrive/car/tests/test_carrot_cruise_buttons.py b/openp
  
  
  @pytest.mark.parametrize(("soft_hold_on_cancel", "expected_count", "expected_active"), [
-@@ -598,7 +691,7 @@
+@@ -674,7 +767,7 @@
    assert helper._soft_hold_active == expected_active
  
  
@@ -6210,7 +6237,7 @@ diff --git a/openpilot/selfdrive/car/tests/test_carrot_cruise_buttons.py b/openp
    helper = VCruiseCarrot.__new__(VCruiseCarrot)
    helper._cruise_available = True
    helper._hold_interlock_active = False
-@@ -616,7 +709,155 @@
+@@ -692,7 +785,155 @@
  
    assert helper._soft_hold_active == 2
    assert helper._cruise_cancel_state
@@ -6367,7 +6394,7 @@ diff --git a/openpilot/selfdrive/car/tests/test_carrot_cruise_buttons.py b/openp
  
  
  @pytest.mark.parametrize(("cancel_state", "expected_activate"), [
-@@ -723,6 +964,73 @@
+@@ -800,6 +1041,73 @@
    assert values == {"MyDrivingMode": 1, "LongitudinalPersonality": 1}
  
  
@@ -6441,7 +6468,7 @@ diff --git a/openpilot/selfdrive/car/tests/test_carrot_cruise_buttons.py b/openp
  def make_paddle_stop_helper(v_ego, x_state=2, d_rel=0., v_rel=0., resume=0, paddle_mode=2):
    helper, CS, CC = make_cruise_helper(30, 0, False, True)
    helper._paddle_mode = paddle_mode
-@@ -792,3 +1100,12 @@
+@@ -869,6 +1177,15 @@
    CC = car.CarControl(enabled=True)
    helper._steering_interlock_active = False
    assert helper._adopt_stock_cruise(CC, 70) == 70 and helper._activate_cruise == 0
@@ -6454,6 +6481,9 @@ diff --git a/openpilot/selfdrive/car/tests/test_carrot_cruise_buttons.py b/openp
 +  setattr(helper, interlock, 1)
 +  assert helper._adopt_stock_cruise(CC, 70) == 70
 +  assert helper._activate_cruise == 0
+ 
+ 
+ @pytest.mark.parametrize("mode", [1, 2])
 diff --git a/openpilot/selfdrive/car/tests/test_toyota_pcm_mode0.py b/openpilot/selfdrive/car/tests/test_toyota_pcm_mode0.py
 --- a/openpilot/selfdrive/car/tests/test_toyota_pcm_mode0.py
 +++ b/openpilot/selfdrive/car/tests/test_toyota_pcm_mode0.py
@@ -7312,15 +7342,29 @@ diff --git a/openpilot/selfdrive/carrot/server/features/params.py b/openpilot/se
 diff --git a/openpilot/selfdrive/carrot/server/features/tools/dispatcher.py b/openpilot/selfdrive/carrot/server/features/tools/dispatcher.py
 --- a/openpilot/selfdrive/carrot/server/features/tools/dispatcher.py
 +++ b/openpilot/selfdrive/carrot/server/features/tools/dispatcher.py
-@@ -31,6 +31,7 @@
+@@ -20,6 +20,7 @@
+ import subprocess
+ import traceback
+ from collections.abc import Iterator
++from contextlib import ExitStack
+ from typing import Any, Dict, List, Optional, Tuple
+ 
+ from aiohttp import web
+@@ -33,11 +34,12 @@
  
  from ...config import PARAMS_BACKUP_PATH
  from ...services.auto_update import clear_recovered_git_ref_error
 +from ...services.branch_catalog import list_branches, checkout_branch, sync_branches
- from ...services.git_config import prepare_git_pull, repair_git_config
+ from ...services.git_config import (
+   GitConfigError, fetch_all_commands, fetch_branch_commands, prepare_git_pull, repair_git_config, shallow_remote_refs,
+ )
  from ...services.git_state import did_git_pull_update, write_git_pull_time
- from ...services.git_status import clear_git_status_cache
-@@ -265,7 +266,7 @@
+-from ...services.git_status import clear_git_status_cache
++from ...services.git_status import checkout_identity, clear_git_status_cache
+ from ...services.params import HAS_PARAMS, Params, ParamKeyType, get_all_param_values_for_backup
+ from . import jobs
+ from .actions import normalize_action, validate_action, validate_shell_argv
+@@ -295,25 +297,83 @@
  
  
  def _needs_repo_lock(action: str, body: dict) -> bool:
@@ -7328,8 +7372,126 @@ diff --git a/openpilot/selfdrive/carrot/server/features/tools/dispatcher.py b/op
 +  return (action.startswith("git_") and action not in ("git_log", "git_branch_list")) or action == "rebuild_all" or (
      action == "shell_cmd" and str(body.get("cmd") or "").strip().startswith("git ")
    )
++
++
++PULL_WAIT_SECONDS = 600.0
++PULL_POLL_SECONDS = 0.5
++
++
++def _check_offroad() -> None:
++  params = Params() if Params is not None else None
++  if params is None or not params.get_bool("IsOffroad") or params.get_bool("IsOnroad") or params.get_bool("IsEngaged"):
++    raise RuntimeError("Git pull stopped. Park and turn the ignition off before updating.")
++
++
++async def _verify_pull_checkout(checkout) -> None:
++  if checkout != await checkout_identity():
++    raise RuntimeError("Git branch, revision or tracking remote changed. Pull stopped.")
++  _check_offroad()
++
++
++async def _check_clean_checkout() -> None:
++  rc, _ = await jobs.capture_exec(["git", "--no-optional-locks", "diff", "--quiet", "HEAD", "--"],
++                                  cwd="/data/openpilot", timeout=15)
++  if rc:
++    raise RuntimeError("Cannot verify a clean checkout. Local changes were preserved.")
++  _check_offroad()
++
++
++async def _acquire_pull_lock(stack: ExitStack, job: dict):
++  _check_offroad()
++  checkout = await checkout_identity()
++  if not checkout[2]["remote"]:
++    raise RuntimeError("No Git tracking remote configured")
++  loop = asyncio.get_running_loop()
++  deadline = loop.time() + PULL_WAIT_SECONDS
++  waiting = False
++  while True:
++    _check_offroad()
++    if loop.time() >= deadline:
++      raise RepoBusyError("Git pull timed out waiting for another build or Git operation.")
++    try:
++      stack.enter_context(repo_lock())
++      await _verify_pull_checkout(checkout)
++      await prepare_repo("/data/openpilot")
++      break
++    except RepoBusyError:
++      # An active Git index can also be busy. Release our own lock before sleeping.
++      stack.close()
++      if not waiting:
++        waiting = True
++        jobs.progress(job, message="다른 작업이 끝나면 자동으로 깃풀을 시작합니다.", current=0, total=2)
++        jobs.append(job, "Waiting for the build or Git operation to finish.\n")
++      await asyncio.sleep(PULL_POLL_SECONDS)
++  await _check_clean_checkout()
++  return checkout
  
-@@ -326,20 +327,10 @@
+ 
+ async def run_tool_job(job: Dict[str, Any]) -> None:
+   if not _needs_repo_lock(normalize_action(job.get("action")), job.get("payload") or {}):
+     return await _run_tool_job(job)
+   try:
+-    with repo_lock():
+-      await prepare_repo("/data/openpilot")
+-      return await _run_tool_job(job)
++    with ExitStack() as stack:
++      checkout = None
++      if job.get("_manual_pull"):
++        checkout = await _acquire_pull_lock(stack, job)
++      else:
++        stack.enter_context(repo_lock())
++        await prepare_repo("/data/openpilot")
++      return await _run_tool_job(job, checkout)
+   except (RepoBusyError, OSError, RuntimeError) as exc:
+     busy = isinstance(exc, RepoBusyError)
+     jobs.finish(job, ok=False, result={"ok": False, "error": str(exc), "error_code": "GIT_BUSY" if busy else "GIT_PRECHECK_FAILED"},
+                 error=str(exc), error_code="GIT_BUSY" if busy else "GIT_PRECHECK_FAILED")
+ 
+ 
+-async def _run_tool_job(job: Dict[str, Any]) -> None:
++async def _run_tool_job(job: Dict[str, Any], checkout=None) -> None:
+   action = normalize_action(job.get("action"))
+   body = job.get("payload") or {}
+   repo_dir = "/data/openpilot"
+@@ -326,20 +386,28 @@
+       return
+ 
+     if action == "git_pull":
++      if checkout:
++        jobs.progress(job, message="선택한 브랜치의 업데이트를 확인하고 내려받는 중입니다.", current=1, total=2)
+       rc_config, out_config, target_head = await run_locked_thread(prepare_git_pull, repo_dir)
+       jobs.append(job, out_config + "\n")
+       if rc_config:
+         jobs.finish(job, ok=False, result=jobs.result_from_log(job, rc_config))
+         return
+-      jobs.progress(job, message="git reset --hard", current=1, total=2)
+-      jobs.append(job, "$ git reset --hard\n")
+-      rc_reset = await jobs.stream_exec(job, ["git", "reset", "--hard"], cwd=repo_dir, timeout=120)
+-      if rc_reset != 0:
+-        jobs.finish(job, ok=False, result=jobs.result_from_log(job, rc_reset))
+-        return
+-
+-      rc_before, before_out = await jobs.capture_exec(["git", "rev-parse", "HEAD"], cwd=repo_dir, timeout=10)
+-      before_head = before_out.strip() if rc_before == 0 else ""
++      if checkout:
++        # Never reset local edits or replay the transaction after a deferred click.
++        await _check_clean_checkout()
++        await _verify_pull_checkout(checkout)
++        before_head = checkout[1]
++      else:
++        jobs.progress(job, message="git reset --hard", current=1, total=2)
++        jobs.append(job, "$ git reset --hard\n")
++        rc_reset = await jobs.stream_exec(job, ["git", "reset", "--hard"], cwd=repo_dir, timeout=120)
++        if rc_reset != 0:
++          jobs.finish(job, ok=False, result=jobs.result_from_log(job, rc_reset))
++          return
++
++        rc_before, before_out = await jobs.capture_exec(["git", "rev-parse", "HEAD"], cwd=repo_dir, timeout=10)
++        before_head = before_out.strip() if rc_before == 0 else ""
+       jobs.append(job, "\n$ git pull\n")
+       jobs.progress(job, message="git pull", current=2, total=2)
+       rc = await jobs.stream_exec(job, ["git", "merge", "--ff-only", target_head], cwd=repo_dir, timeout=180)
+@@ -356,20 +424,10 @@
        return
  
      if action == "git_sync":
@@ -7345,7 +7507,7 @@ diff --git a/openpilot/selfdrive/carrot/server/features/tools/dispatcher.py b/op
 -        return
 -
 -      jobs.progress(job, message="fetch --all --prune", current=2, total=2)
--      rc2 = await jobs.stream_exec(job, ["git", "fetch", "--all", "--prune"], cwd=repo_dir, timeout=180)
+-      rc2 = await _stream_git_steps(job, repo_dir, fetch_all_commands(repo_dir, ["git", "fetch", "--all", "--prune"]), timeout=180)
 -      jobs.finish(job, ok=rc2 == 0, result=jobs.result_from_log(job, rc2, summary_key="git_result_sync_done"))
 +      result = await run_locked_thread(sync_branches, repo_dir)
 +      if result.get("out"):
@@ -7354,7 +7516,7 @@ diff --git a/openpilot/selfdrive/carrot/server/features/tools/dispatcher.py b/op
        return
  
      if action == "git_reset":
-@@ -364,75 +355,10 @@
+@@ -394,84 +452,10 @@
        return
  
      if action == "git_checkout":
@@ -7373,7 +7535,7 @@ diff --git a/openpilot/selfdrive/carrot/server/features/tools/dispatcher.py b/op
 -        return
 -
 -      jobs.progress(job, message="fetch --all --prune", current=1, total=2)
--      rc_fetch = await jobs.stream_exec(job, ["git", "fetch", "--all", "--prune"], cwd=repo_dir, timeout=180)
+-      rc_fetch = await _stream_git_steps(job, repo_dir, fetch_all_commands(repo_dir, ["git", "fetch", "--all", "--prune"]), timeout=180)
 -      if rc_fetch != 0:
 -        jobs.finish(job, ok=False, result=jobs.result_from_log(job, rc_fetch))
 -        return
@@ -7384,6 +7546,7 @@ diff --git a/openpilot/selfdrive/carrot/server/features/tools/dispatcher.py b/op
 -      known_remotes = remotes_out.split() if rc_remotes == 0 else ["origin"]
 -
 -      summary_branch = branch
+-      fetch_target = None  # (remote, name) the switch may need: a shallow fetch-all no longer brings foreign branches
 -      if kind == "local":
 -        local_branch = item_name or branch
 -        summary_branch = local_branch
@@ -7398,6 +7561,7 @@ diff --git a/openpilot/selfdrive/carrot/server/features/tools/dispatcher.py b/op
 -        branch = f"{item_remote}/{item_name}"
 -        local_branch = item_name
 -        summary_branch = local_branch
+-        fetch_target = (item_remote, item_name)
 -        script = (
 -          f"if git show-ref --verify --quiet {shlex.quote(f'refs/heads/{local_branch}')}; "
 -          f"then git switch {shlex.quote(local_branch)}; "
@@ -7414,6 +7578,7 @@ diff --git a/openpilot/selfdrive/carrot/server/features/tools/dispatcher.py b/op
 -        if remote_prefix is not None:
 -          local_branch = branch[len(remote_prefix) + 1:]
 -          summary_branch = local_branch
+-          fetch_target = (remote_prefix, local_branch)
 -          script = (
 -            f"if git show-ref --verify --quiet {shlex.quote(f'refs/heads/{local_branch}')}; "
 -            f"then git switch {shlex.quote(local_branch)}; "
@@ -7421,10 +7586,16 @@ diff --git a/openpilot/selfdrive/carrot/server/features/tools/dispatcher.py b/op
 -          )
 -        else:
 -          summary_branch = branch
+-          fetch_target = ("origin", branch) if "origin" in known_remotes else None
 -          script = (
 -            f"git switch {shlex.quote(branch)} || "
 -            f"git switch -c {shlex.quote(branch)} --track {shlex.quote(f'origin/{branch}')}"
 -          )
+-      if fetch_target:
+-        rc_one = await _stream_git_steps(job, repo_dir, fetch_branch_commands(repo_dir, *fetch_target), timeout=180)
+-        if rc_one != 0:
+-          jobs.finish(job, ok=False, result=jobs.result_from_log(job, rc_one))
+-          return
 -      rc = await jobs.stream_exec(job, ["bash", "-lc", script], cwd=repo_dir, timeout=180)
 -      jobs.finish(job, ok=rc == 0, result=jobs.result_from_log(job, rc, summary_key="git_result_checkout_done", summary_vars={"branch": summary_branch}))
 +      result = await run_locked_thread(checkout_branch, repo_dir, body)
@@ -7434,12 +7605,12 @@ diff --git a/openpilot/selfdrive/carrot/server/features/tools/dispatcher.py b/op
        return
  
      if action == "git_remote_set":
-@@ -453,63 +379,11 @@
+@@ -492,66 +476,11 @@
        return
  
      if action == "git_branch_list":
 -      jobs.progress(job, message="fetch --all --prune", current=1, total=2)
--      rc_fetch = await jobs.stream_exec(job, ["git", "fetch", "--all", "--prune"], cwd=repo_dir, timeout=180)
+-      rc_fetch = await _stream_git_steps(job, repo_dir, fetch_all_commands(repo_dir, ["git", "fetch", "--all", "--prune"]), timeout=180)
 -      if rc_fetch != 0:
 -        jobs.finish(job, ok=False, result=jobs.result_from_log(job, rc_fetch))
 -        return
@@ -7455,6 +7626,9 @@ diff --git a/openpilot/selfdrive/carrot/server/features/tools/dispatcher.py b/op
 -        cwd=repo_dir,
 -        timeout=30,
 -      )
+-      listed = await run_locked_thread(shallow_remote_refs, repo_dir)  # shallow: foreign branches are not fetched
+-      if listed is not None:
+-        rc_remote, remote_refs_out = listed
 -      if local_refs_out or remote_refs_out:
 -        jobs.append(job, "\n$ git refs\n")
 -        if local_refs_out:
@@ -7503,7 +7677,7 @@ diff --git a/openpilot/selfdrive/carrot/server/features/tools/dispatcher.py b/op
        return
  
      if action == "git_remote_add":
-@@ -925,13 +799,8 @@
+@@ -980,13 +909,8 @@
        return web.json_response(payload)
  
      if action == "git_sync":
@@ -7511,7 +7685,7 @@ diff --git a/openpilot/selfdrive/carrot/server/features/tools/dispatcher.py b/op
 -      if rc1 != 0:
 -        return web.json_response({"ok": False, "rc": rc1, "out": out1})
 -
--      rc2, out2 = run(["git", "fetch", "--all", "--prune"], cwd=REPO_DIR)
+-      rc2, out2 = _run_git_steps(run, REPO_DIR, fetch_all_commands(REPO_DIR, ["git", "fetch", "--all", "--prune"]))
 -      out = (out1 + "\n\n" + out2).strip()
 -      return web.json_response({"ok": rc2 == 0, "rc": rc2, "out": out, "summary_key": "git_result_sync_done", "empty_output": not out})
 +      result = await run_locked_thread(sync_branches, REPO_DIR)
@@ -7519,7 +7693,7 @@ diff --git a/openpilot/selfdrive/carrot/server/features/tools/dispatcher.py b/op
  
      if action == "git_reset":
        mode = (body.get("mode") or "hard").strip()
-@@ -948,110 +817,13 @@
+@@ -1003,124 +927,13 @@
        return web.json_response({"ok": rc == 0, "rc": rc, "out": out, "summary_key": "git_result_reset_done", "summary_vars": {"mode": mode, "target": target}, "empty_output": not out})
  
      if action == "git_checkout":
@@ -7530,7 +7704,7 @@ diff --git a/openpilot/selfdrive/carrot/server/features/tools/dispatcher.py b/op
 -      if not branch and not item_name:
 -        return web.json_response({"ok": False, "error": "missing branch"}, status=400)
 -
--      rc_fetch, out_fetch = run(["git", "fetch", "--all", "--prune"], cwd=REPO_DIR)
+-      rc_fetch, out_fetch = _run_git_steps(run, REPO_DIR, fetch_all_commands(REPO_DIR, ["git", "fetch", "--all", "--prune"]))
 -      if rc_fetch != 0:
 -        return web.json_response({"ok": False, "rc": rc_fetch, "out": out_fetch})
 -
@@ -7541,6 +7715,17 @@ diff --git a/openpilot/selfdrive/carrot/server/features/tools/dispatcher.py b/op
 -        if branch.startswith(f"{remote}/"):
 -          remote_prefix = remote
 -          break
+-      # Shallow clone: fetch-all no longer brings foreign branches; fetch the one the switch may need.
+-      if kind == "remote":
+-        fetch_remote, fetch_name = item_remote, item_name
+-      elif remote_prefix is not None:
+-        fetch_remote, fetch_name = remote_prefix, branch[len(remote_prefix) + 1:]
+-      else:
+-        fetch_remote, fetch_name = "origin", branch
+-      if kind != "local" and fetch_remote in known_remotes and fetch_name:
+-        rc_one, out_one = _run_git_steps(run, REPO_DIR, fetch_branch_commands(REPO_DIR, fetch_remote, fetch_name))
+-        if rc_one != 0:
+-          return web.json_response({"ok": False, "rc": rc_one, "out": out_one})
 -
 -      try:
 -        if kind == "local":
@@ -7590,7 +7775,7 @@ diff --git a/openpilot/selfdrive/carrot/server/features/tools/dispatcher.py b/op
 +      return web.json_response(result)
  
      if action == "git_branch_list":
--      rc0, out0 = run(["git", "fetch", "--all", "--prune"], cwd=REPO_DIR)
+-      rc0, out0 = _run_git_steps(run, REPO_DIR, fetch_all_commands(REPO_DIR, ["git", "fetch", "--all", "--prune"]))
 -      if rc0 != 0:
 -        return web.json_response({"ok": False, "rc": rc0, "out": out0})
 -
@@ -7602,6 +7787,9 @@ diff --git a/openpilot/selfdrive/carrot/server/features/tools/dispatcher.py b/op
 -        ["git", "for-each-ref", "--format=%(refname:short)", "refs/remotes"],
 -        cwd=REPO_DIR
 -      )
+-      listed = shallow_remote_refs(REPO_DIR)  # shallow: foreign branches are not fetched
+-      if listed is not None:
+-        rc_remote, out_remote = listed
 -      if rc_local != 0 or rc_remote != 0:
 -        merged = (out0 + "\n\n" + out_local + "\n" + out_remote).strip()
 -        return web.json_response({"ok": False, "rc": rc_local if rc_local != 0 else rc_remote, "out": merged})
@@ -7638,7 +7826,7 @@ diff --git a/openpilot/selfdrive/carrot/server/features/tools/dispatcher.py b/op
 diff --git a/openpilot/selfdrive/carrot/server/services/branch_catalog.py b/openpilot/selfdrive/carrot/server/services/branch_catalog.py
 --- /dev/null
 +++ b/openpilot/selfdrive/carrot/server/services/branch_catalog.py
-@@ -0,0 +1,142 @@
+@@ -0,0 +1,150 @@
 +"""Read remote branch names without downloading objects; fetch only a selection."""
 +from __future__ import annotations
 +
@@ -7647,6 +7835,7 @@ diff --git a/openpilot/selfdrive/carrot/server/services/branch_catalog.py b/open
 +
 +from openpilot.common.repo_update import child_lock_kwargs
 +from .fork_remote import FORK_URL, local_branch_name
++from .git_config import GitConfigError, selected_fetch_depth
 +
 +UPSTREAM_URL = "https://github.com/ajouatom/openpilot.git"
 +
@@ -7737,7 +7926,14 @@ diff --git a/openpilot/selfdrive/carrot/server/services/branch_catalog.py b/open
 +      if rc:
 +        return {"ok": False, "rc": rc, "out": out}
 +    ref = f"refs/remotes/{remote}/{name}"
-+    rc, out = _git(repo, "fetch", "--no-tags", "--no-recurse-submodules", remote,
++    rc, shallow = _git(repo, "rev-parse", "--is-shallow-repository")
++    if rc:
++      return {"ok": False, "rc": rc, "out": shallow}
++    try:
++      depth = selected_fetch_depth(repo, remote, name) if shallow == "true" else []
++    except GitConfigError as exc:
++      return {"ok": False, "error": str(exc)}
++    rc, out = _git(repo, "fetch", "--no-tags", "--no-recurse-submodules", *depth, remote,
 +                   f"+refs/heads/{name}:{ref}", timeout=180)
 +    if rc:
 +      return {"ok": False, "rc": rc, "out": out}
@@ -8668,8 +8864,8 @@ diff --git a/openpilot/selfdrive/carrot/server/tests/test_settings_schema.py b/o
 +
 +
  def test_carrot_cruise_mode(params):
+   assert all(p['name'] != 'CarrotParallaxV4' for p in params)
    item = next(p for p in params if p['name'] == 'CarrotCruiseMode')
-   assert (item['min'], item['default'], item['max'], item['unit']) == (0, 0, 2, 1)
 diff --git a/openpilot/selfdrive/carrot/tests/test_signal_departure.py b/openpilot/selfdrive/carrot/tests/test_signal_departure.py
 --- a/openpilot/selfdrive/carrot/tests/test_signal_departure.py
 +++ b/openpilot/selfdrive/carrot/tests/test_signal_departure.py
@@ -10062,8 +10258,8 @@ diff --git a/openpilot/selfdrive/carrot/web/generated/asset-manifest.json b/open
        "kind": "bundle",
        "source": "src/entries/tools.js",
        "path": "js/generated/tools.js",
--      "hash": "d8e6a02353c6bd677b60b24cca7c35f1e5b9db05dbaea721a8b015f0831d9e34"
-+      "hash": "2009a955ffac74f01d57aa3bacd6f4cff6f8f8e87d251e041793139f56803498"
+-      "hash": "7694fac77a5dfe20089b20f91b206198a884fbfa47f5a2d4b6534af4ab343d43"
++      "hash": "ebb7bb6e381143bebfa26d971724b665093db81e6c5f81717a6b2fdb27eefe92"
      },
      {
        "id": "logs.runtime",
@@ -10292,7 +10488,7 @@ diff --git a/openpilot/selfdrive/carrot/web/js/shared/api.js b/openpilot/selfdri
 diff --git a/openpilot/selfdrive/carrot/web/js/translations/en.js b/openpilot/selfdrive/carrot/web/js/translations/en.js
 --- a/openpilot/selfdrive/carrot/web/js/translations/en.js
 +++ b/openpilot/selfdrive/carrot/web/js/translations/en.js
-@@ -896,10 +896,11 @@
+@@ -910,10 +910,11 @@
      video_track_lost_reconnecting: "Reconnecting video",
      video_stalled_reconnecting: "Reconnecting video",
      no_initial_frame_reconnecting: "Waiting for first frame",
@@ -10307,7 +10503,7 @@ diff --git a/openpilot/selfdrive/carrot/web/js/translations/en.js b/openpilot/se
      vision_step_unavailable: "Check the setting.",
      vision_step_inactive: "Waiting to start",
      vision_step_starting: "Preparing camera",
-@@ -1482,8 +1483,6 @@
+@@ -1525,8 +1526,6 @@
      update_ago_seconds: "{s}s ago",
      update_ago_now: "just now",
      git_reset_head_prompt: "Select reset mode based on HEAD.",
@@ -10319,7 +10515,7 @@ diff --git a/openpilot/selfdrive/carrot/web/js/translations/en.js b/openpilot/se
 diff --git a/openpilot/selfdrive/carrot/web/js/translations/ko.js b/openpilot/selfdrive/carrot/web/js/translations/ko.js
 --- a/openpilot/selfdrive/carrot/web/js/translations/ko.js
 +++ b/openpilot/selfdrive/carrot/web/js/translations/ko.js
-@@ -914,10 +914,11 @@
+@@ -932,10 +932,11 @@
      video_track_lost_reconnecting: "영상 재연결 중",
      video_stalled_reconnecting: "영상 재연결 중",
      no_initial_frame_reconnecting: "첫 화면 대기 중",
@@ -10334,7 +10530,7 @@ diff --git a/openpilot/selfdrive/carrot/web/js/translations/ko.js b/openpilot/se
      vision_step_unavailable: "설정을 확인해 주세요.",
      vision_step_inactive: "시작 대기 중",
      vision_step_starting: "카메라 준비 중",
-@@ -1500,8 +1501,6 @@
+@@ -1547,8 +1548,6 @@
      update_ago_seconds: "{s}초 전",
      update_ago_now: "방금 전",
      git_reset_head_prompt: "HEAD 기준 리셋 방식을 선택하세요.",
@@ -10346,7 +10542,7 @@ diff --git a/openpilot/selfdrive/carrot/web/js/translations/ko.js b/openpilot/se
 diff --git a/openpilot/selfdrive/carrot/web/js/translations/zh.js b/openpilot/selfdrive/carrot/web/js/translations/zh.js
 --- a/openpilot/selfdrive/carrot/web/js/translations/zh.js
 +++ b/openpilot/selfdrive/carrot/web/js/translations/zh.js
-@@ -804,10 +804,11 @@
+@@ -818,10 +818,11 @@
      video_track_lost_reconnecting: "重新连接视频",
      video_stalled_reconnecting: "重新连接视频",
      no_initial_frame_reconnecting: "等待首帧",
@@ -10361,7 +10557,7 @@ diff --git a/openpilot/selfdrive/carrot/web/js/translations/zh.js b/openpilot/se
      vision_step_unavailable: "请检查设置。",
      vision_step_inactive: "等待启动",
      vision_step_starting: "准备摄像头",
-@@ -1327,8 +1328,6 @@
+@@ -1370,8 +1371,6 @@
      update_ago_seconds: "{s}秒前",
      update_ago_now: "刚刚",
      git_reset_head_prompt: "请选择基于 HEAD 的重置模式。",
@@ -10560,7 +10756,7 @@ diff --git a/openpilot/selfdrive/carrot_settings.json b/openpilot/selfdrive/carr
                ]
              },
              {
-@@ -585,9 +586,7 @@
+@@ -586,9 +587,7 @@
            "en": "Driver Monitor",
            "zh": "驾驶员监控",
            "params": [
@@ -10571,7 +10767,7 @@ diff --git a/openpilot/selfdrive/carrot_settings.json b/openpilot/selfdrive/carr
              "MuteDoor",
              "MuteSeatbelt"
            ]
-@@ -821,6 +820,24 @@
+@@ -822,6 +821,24 @@
        "unit": 1
      },
      {
@@ -10596,7 +10792,7 @@ diff --git a/openpilot/selfdrive/carrot_settings.json b/openpilot/selfdrive/carr
        "group": "조향토크",
        "name": "NNFF",
        "title": "NNFF 토크 제어",
-@@ -1585,14 +1602,14 @@
+@@ -1607,14 +1624,14 @@
        "group": "주행튜닝",
        "name": "VEgoStopping",
        "title": "정지출발민감도(50)x0.01",
@@ -10615,7 +10811,7 @@ diff --git a/openpilot/selfdrive/carrot_settings.json b/openpilot/selfdrive/carr
        "max": 100,
        "default": 50,
        "unit": 5
-@@ -2174,16 +2191,16 @@
+@@ -2199,16 +2216,16 @@
      {
        "group": "버튼설정",
        "name": "PaddleMode",
@@ -10640,7 +10836,7 @@ diff --git a/openpilot/selfdrive/carrot_settings.json b/openpilot/selfdrive/carr
        "default": 1,
        "unit": 1
      },
-@@ -2595,87 +2612,19 @@
+@@ -2620,87 +2637,19 @@
      },
      {
        "group": "시작",
@@ -10758,7 +10954,7 @@ diff --git a/openpilot/selfdrive/controls/controlsd.py b/openpilot/selfdrive/con
  from openpilot.selfdrive.controls.lib.latcontrol import LatControl, MIN_LATERAL_CONTROL_SPEED
  from openpilot.selfdrive.controls.lib.latcontrol_pid import LatControlPID
  from openpilot.selfdrive.controls.lib.latcontrol_angle import LatControlAngle, STEER_ANGLE_SATURATION_THRESHOLD
-@@ -38,7 +40,6 @@
+@@ -39,7 +41,6 @@
  
  from openpilot.selfdrive.carrot.carrot_controls import CarrotControls
  from openpilot.selfdrive.carrot.carrot_man_input import get_carrot_man
@@ -10766,10 +10962,10 @@ diff --git a/openpilot/selfdrive/controls/controlsd.py b/openpilot/selfdrive/con
  from openpilot.selfdrive.carrot.bluetooth.physical import HoldReader
  from openpilot.selfdrive.selfdrived.vehicle_faults import inhibit_faulted_controls
  
-@@ -76,6 +77,11 @@
-     self.steer_limited_by_safety = False
+@@ -78,6 +79,11 @@
      self.curvature = 0.0
      self.desired_curvature = 0.0
+     self.px_steering = ParallaxSteering()
 +    self.curve_centering = (LanelessCurveCentering() if self.CP.carFingerprint == HYUNDAI_CAR.KIA_SORENTO_HEV_4TH_GEN and
 +                            self.CP.steerControlType == car.CarParams.SteerControlType.torque and
 +                            self.CP.lateralTuning.which() == 'torque' else None)
@@ -10778,7 +10974,7 @@ diff --git a/openpilot/selfdrive/controls/controlsd.py b/openpilot/selfdrive/con
      self.lateral_startup = LateralStartupGate()
      self.lateral_started = False
  
-@@ -110,11 +116,53 @@
+@@ -112,11 +118,52 @@
  
    def update(self):
      self.sm.update(15)
@@ -10799,8 +10995,7 @@ diff --git a/openpilot/selfdrive/controls/controlsd.py b/openpilot/selfdrive/con
 +      return nominal, limited
 +
 +    # Parallax steering has its own curvature target. Release any existing trim through the normal rate limit.
-+    parallax_lateral = CC.actuators.parallaxActive and model.action.parallaxMode == 2
-+    enabled = (not parallax_lateral and self.curve_centering_pct > 0 and CS.useLaneLineSpeed == 0 and not self.lanefull_mode_enabled and
++    enabled = (not self.px_steering.active and self.curve_centering_pct > 0 and CS.useLaneLineSpeed == 0 and not self.lanefull_mode_enabled and
 +               not self.sm['lateralPlan'].useLaneLines and self.sm.valid['carState'] and
 +               CS.gearShifter == car.CarState.GearShifter.drive and not CS.steeringPressed and
 +               not (CS.leftBlinker or CS.rightBlinker or CC.leftBlinker or CC.rightBlinker) and
@@ -10832,7 +11027,7 @@ diff --git a/openpilot/selfdrive/controls/controlsd.py b/openpilot/selfdrive/con
  
    def state_control(self):
      CS = self.sm['carState']
-@@ -232,9 +280,15 @@
+@@ -236,9 +283,15 @@
        laneless_tau = laneless_curvature_smooth_tau(CS.vEgo, target_curvature, self.desired_curvature)
        new_desired_curvature = smooth_value(target_curvature, self.desired_curvature, laneless_tau)
  
@@ -10850,7 +11045,7 @@ diff --git a/openpilot/selfdrive/controls/controlsd.py b/openpilot/selfdrive/con
  
      # VW MEB 폐루프 곡률 보정 = infiniteCable2 LatControlCurvature.update() 정확 복제.
      # carrot엔 곡률 전용 횡제어기가 없어 모델 목표곡률을 open-loop로 보내면 EPS가 명령만큼 안 꺾여
-@@ -268,7 +322,7 @@
+@@ -272,7 +325,7 @@
      # 주의: MEB는 위 곡률 PID가 실제 조향을 만들고, 아래 LaC(LatControlAngle)와 lac_log는
      # 파이프라인 형식 유지를 위한 더미임 (로그의 angleState는 실제 제어 상태가 아님).
      steer, steeringAngleDeg, lac_log = self.LaC.update(CC.latActive, CS, self.VM, lp,
@@ -10859,7 +11054,7 @@ diff --git a/openpilot/selfdrive/controls/controlsd.py b/openpilot/selfdrive/con
                                                         CC, curvature_limited,
                                                         model_data=self.sm['modelV2'])
      actuators.torque = float(steer)
-@@ -393,7 +447,6 @@
+@@ -397,7 +450,6 @@
      hudControl.leadVisible = self.sm['longitudinalPlan'].hasLead
      hudControl.leadDistanceBars = self.sm['selfdriveState'].personality.raw + 1
      hudControl.visualAlert = self.sm['selfdriveState'].alertHudVisual
@@ -10867,7 +11062,7 @@ diff --git a/openpilot/selfdrive/controls/controlsd.py b/openpilot/selfdrive/con
      # Read only by the Hyundai CAN-FD CCNC cluster (CcncClusterDisplay / CcncTrafficBackground): traffic-light
      # background, lane highlight, target ring at the gap openpilot keeps, and stock texts for openpilot alerts.
      hudControl.trafficState = self.sm['longitudinalPlan'].trafficState
-@@ -471,9 +524,10 @@
+@@ -475,9 +527,10 @@
      cs.upAccelCmd = float(self.LoC.pid.p)
      cs.uiAccelCmd = float(self.LoC.pid.i)
      cs.ufAccelCmd = float(self.LoC.pid.f)
@@ -10892,7 +11087,7 @@ diff --git a/openpilot/selfdrive/controls/lib/desire_helper.py b/openpilot/selfd
      self.lane_change_ll_prob = 1.0
      self.lane_change_delay = 0.0
      self.maneuver_type = "none"  # "none" / "turn" / "lane_change"
-@@ -531,6 +532,7 @@
+@@ -532,6 +533,7 @@
      trailer_maneuver_blocked = carstate.trailerConnected
  
      prev_lane_change_state = self.lane_change_state
@@ -10900,7 +11095,7 @@ diff --git a/openpilot/selfdrive/controls/lib/desire_helper.py b/openpilot/selfd
      lever_decided_turn = False
  
      # per-side compute (좌/우 모두)
-@@ -578,6 +580,9 @@
+@@ -579,6 +581,9 @@
        signal_driver_busy = not self.tesla_auto_signals and (
          (raw_lamps and raw_lamps != expected_lamps) or
          ((lever or physical_stalk_press) and not self.assistant_lane.own_tap(carstate)))
@@ -10910,7 +11105,7 @@ diff --git a/openpilot/selfdrive/controls/lib/desire_helper.py b/openpilot/selfd
        assistant_state = {
          'valid': assistant_valid and carstate.canValid and not getattr(carstate, 'vehicleSensorsInvalid', True),
          'lateral_active': lateral_active, 'drive': str(getattr(carstate, 'gearShifter', '')) == 'drive',
-@@ -585,9 +590,9 @@
+@@ -586,9 +591,9 @@
          'phase': {LaneChangeState.off: 'off', LaneChangeState.preLaneChange: 'preLaneChange',
                    LaneChangeState.laneChangeStarting: 'laneChangeStarting', LaneChangeState.laneChangeFinishing: 'laneChangeFinishing'
                    }.get(self.lane_change_state, 'unknown'),
@@ -10922,7 +11117,7 @@ diff --git a/openpilot/selfdrive/controls/lib/desire_helper.py b/openpilot/selfd
          'other_request': bool(remote or self.desire_disable_count or self.turn_desire_state or self.turn_direction != TurnDirection.none or
                                carrotMan.atcType not in ('', 'none', 'none prepare', 'straight', 'straight prepare') or
                                (carrotMan.carrotCmd == 'LANECHANGE' and carrotMan.carrotCmdIndex != self.carrot_cmd_index_last)),
-@@ -929,6 +934,7 @@
+@@ -961,6 +966,7 @@
              self.queued_lane_change = stalk_press
            self.lane_change_ll_prob = min(self.lane_change_ll_prob + DT_MDL, 1.0)
            if self.lane_change_ll_prob > 0.99:
@@ -10930,7 +11125,7 @@ diff --git a/openpilot/selfdrive/controls/lib/desire_helper.py b/openpilot/selfd
              self.lane_change_direction = LaneChangeDirection.none
              if desire_enabled:
                self.lane_change_state = LaneChangeState.preLaneChange
-@@ -964,6 +970,8 @@
+@@ -996,6 +1002,8 @@
        self.lane_change_direction = LaneChangeDirection.none
        self.lane_change_state = LaneChangeState.off
        self.blinker_ignore = True
@@ -11580,7 +11775,7 @@ diff --git a/openpilot/selfdrive/controls/tests/test_desire_lever.py b/openpilot
 diff --git a/openpilot/selfdrive/controls/tests/test_lateral_startup_control.py b/openpilot/selfdrive/controls/tests/test_lateral_startup_control.py
 --- a/openpilot/selfdrive/controls/tests/test_lateral_startup_control.py
 +++ b/openpilot/selfdrive/controls/tests/test_lateral_startup_control.py
-@@ -1,10 +1,10 @@
+@@ -1,15 +1,16 @@
  import ast
  import math
 -import time
@@ -11592,17 +11787,21 @@ diff --git a/openpilot/selfdrive/controls/tests/test_lateral_startup_control.py 
  
  import numpy as np
  import pytest
-@@ -17,7 +17,8 @@
- from opendbc.car.vehicle_model import VehicleModel
- from opendbc.car.interfaces import CarInterfaceBase
- from openpilot.selfdrive.controls.lib.carrot_cruise import candidate as carrot_cruise_candidate
--from openpilot.selfdrive.controls.lib.drive_helpers import clip_curvature, get_lag_adjusted_curvature, laneless_curvature_smooth_tau
-+from openpilot.selfdrive.controls.lib.drive_helpers import laneless_curvature_smooth_tau, clip_curvature, get_lag_adjusted_curvature
+ 
+ from openpilot.cereal import car, log
++from openpilot.selfdrive.car.parallax_auto import SECTION, CROSSING, CURVE, STOPPED_LEAD
+ from openpilot.common.realtime import DT_CTRL
+ from openpilot.common.constants import CV
+ from openpilot.selfdrive.car.voice_indicator import set_lane_change_blinkers
+@@ -19,6 +20,7 @@
+ from openpilot.selfdrive.controls.lib.carrot_cruise import candidate as carrot_cruise_candidate, decel_only
+ from openpilot.selfdrive.controls.lib.parallax_steering import ParallaxSteering
+ from openpilot.selfdrive.controls.lib.drive_helpers import clip_curvature, get_lag_adjusted_curvature, laneless_curvature_smooth_tau
 +from openpilot.selfdrive.controls.lib.laneless_curve_centering import LanelessCurveCentering
  from openpilot.selfdrive.controls.lib.latcontrol import MIN_LATERAL_CONTROL_SPEED
  from openpilot.selfdrive.controls.lib.latcontrol_torque import LatControlTorque
  from openpilot.selfdrive.controls.lib.lateral_readiness import LateralStartupGate, lateral_vehicle_parameters
-@@ -31,19 +32,19 @@
+@@ -32,12 +34,11 @@
    path = Path(__file__).parents[1] / 'controlsd.py'
    tree = ast.parse(path.read_text(encoding='utf8'))
    cls = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == 'Controls')
@@ -11615,9 +11814,10 @@ diff --git a/openpilot/selfdrive/controls/tests/test_lateral_startup_control.py 
 -        'time': time, 'carrot_cruise_candidate': carrot_cruise_candidate,
 +        'MIN_LATERAL_CONTROL_SPEED': MIN_LATERAL_CONTROL_SPEED,
 +        'ACTUATOR_FIELDS': tuple(car.CarControl.Actuators.schema.fields),
+         'decel_only': decel_only,
          'clip_curvature': clip_curvature, 'get_lag_adjusted_curvature': get_lag_adjusted_curvature,
          'laneless_curvature_smooth_tau': laneless_curvature_smooth_tau,
-         'resolve_vehicle_model_steer_ratio': resolve_vehicle_model_steer_ratio,
+@@ -45,7 +46,8 @@
          'lateral_vehicle_parameters': lateral_vehicle_parameters,
          'set_lane_change_blinkers': set_lane_change_blinkers,
          'inhibit_faulted_controls': inhibit_faulted_controls,
@@ -11627,7 +11827,7 @@ diff --git a/openpilot/selfdrive/controls/tests/test_lateral_startup_control.py 
    exec(compile(ast.Module(body=nodes, type_ignores=[]), str(path), 'exec'), ns)
    cp = car.CarParams.new_message(brand='hyundai', steerRatio=12.81, wheelbase=2.84, mass=1600,
                                   rotationalInertia=2700, centerToFront=1.136,
-@@ -68,12 +69,34 @@
+@@ -70,12 +72,34 @@
    settings = {'AlwaysLateral': True, 'SteerRatioRate': 88, 'CustomSR': 0, 'LatSmoothSec': 13}
    params = NS(get_float=lambda k: float(settings.get(k, 0)), get_int=lambda k: int(settings.get(k, 0)),
                get_bool=lambda k: bool(settings.get(k, False)))
@@ -11639,7 +11839,7 @@ diff --git a/openpilot/selfdrive/controls/tests/test_lateral_startup_control.py 
 +  control = NS(CP=cp, CI=ci, sm=sm, params=params, VM=VehicleModel(cp), LaC=lateral_control,
                 LoC=NS(reset=lambda: None, update=lambda *args: (0.0, 0.0, 0.0), long_control_state='off'),
                 carrot_controls=NS(lat_suspend_control=lambda cs, active: active), is_vw_meb=False,
-                desired_curvature=0.0, lateral_startup=LateralStartupGate(), lateral_started=False,
+                desired_curvature=0.0, px_steering=ParallaxSteering(), lateral_startup=LateralStartupGate(), lateral_started=False,
 +               curve_centering=None,
                 steer_limited_by_safety=False)
 +  control.curve_centered_target = partial(ns['curve_centered_target'], control)
@@ -11662,8 +11862,8 @@ diff --git a/openpilot/selfdrive/controls/tests/test_lateral_startup_control.py 
 +  assert (cc.leftBlinker, cc.rightBlinker) == expected
  
  
- @pytest.mark.parametrize('fault', ['pandaCanFault', 'stockSccFault'])
-@@ -165,6 +188,111 @@
+ @pytest.mark.parametrize('fault', ['pandaCanFault', 'stockSccFault', 'stockSccLeadFrozen', 'stockSccLeadUnavailable', 'stockFcaFault'])
+@@ -167,6 +191,132 @@
      assert 'SteerRatioRate' in reads and 'CustomSR' in reads
  
  
@@ -11709,7 +11909,7 @@ diff --git a/openpilot/selfdrive/controls/tests/test_lateral_startup_control.py 
 +  assert max(map(abs, limited)) <= .000602
 +
 +
-+@pytest.mark.parametrize('veto', ['driver', 'lane_setting', 'blinker', 'parallax'])
++@pytest.mark.parametrize('veto', ['driver', 'lane_setting', 'blinker', 'parallax', SECTION, CROSSING])
 +def test_curve_centering_reaches_torque_target_without_changing_shared_curvature(veto):
 +  control, step = control_fixture()
 +  control.lateral_startup.ready = True
@@ -11735,7 +11935,7 @@ diff --git a/openpilot/selfdrive/controls/tests/test_lateral_startup_control.py 
 +  assert cc.actuators.curvature == pytest.approx(.003, abs=1e-8)
 +  assert torque.desiredLateralAccel < cc.actuators.curvature * sm['carState'].vEgo**2 - .1
 +
-+  if veto == 'parallax':
++  if veto in ('parallax', SECTION, CROSSING):
 +    cp = control.CP.as_builder()
 +    cp.openpilotLongitudinalControl = True
 +    control.CP = cp.as_reader()
@@ -11753,7 +11953,27 @@ diff --git a/openpilot/selfdrive/controls/tests/test_lateral_startup_control.py 
 +    cc, torque = step()
 +    assert cc.actuators.parallaxActive and control.curve_steer_target is not None
 +    assert torque.desiredLateralAccel < cc.actuators.curvature * sm['carState'].vEgo**2 - .1
-+    model.action.parallaxMode = 2
++    if veto == 'parallax':
++      model.action.parallaxMode = 2
++      # When the lateral selector yields temporarily, only longitudinal Parallax is active.
++      control.px_steering.hold_until = now * 1e-9 + .005
++      cc, _ = step()
++      assert cc.actuators.parallaxActive and not control.px_steering.active
++      assert control.curve_steer_target is not None
++    else:
++      # Mode 3 may only trim the longitudinal PID, even when Parallax is active.
++      sm['carState'].carrotCruise = 0
++      sm['longitudinalPlan'] = log.LongitudinalPlan.new_message()
++      model.action.parallaxMode = 3
++      model.action.parallaxAcceleration = -.2
++      model.action.parallaxCurvature = 0.
++      control.LoC.parallax_trim = .1
++      for section in (CURVE, STOPPED_LEAD):
++        sm['carState'].parallaxAutoState = model.action.parallaxSection = section
++        cc, _ = step()
++        assert cc.actuators.parallaxActive and control.curve_steer_target is not None
++      model.action.parallaxCurvature = .002
++      sm['carState'].parallaxAutoState = model.action.parallaxSection = veto
 +  elif veto == 'driver':
 +    sm['carState'].steeringPressed = True
 +  elif veto == 'lane_setting':
@@ -11765,7 +11985,8 @@ diff --git a/openpilot/selfdrive/controls/tests/test_lateral_startup_control.py 
 +    cc, torque = step()
 +  assert torque.desiredLateralAccel == pytest.approx(cc.actuators.curvature * sm['carState'].vEgo**2)
 +  assert control.curve_steer_target is None
-+  if veto == 'parallax':
++  if veto in ('parallax', SECTION, CROSSING):
++    assert control.px_steering.active
 +    assert cc.actuators.parallaxActive and cc.actuators.curvature == pytest.approx(.002)
 +    now += 200_000_000
 +    cc, _ = step()
@@ -11849,18 +12070,26 @@ diff --git a/openpilot/selfdrive/modeld/dmonitoringmodeld.py b/openpilot/selfdri
  from openpilot.common.transformations.model import dmonitoringmodel_intrinsics
  from openpilot.common.transformations.camera import _ar_ox_fisheye, _os_fisheye
  from openpilot.system.camerad.cameras.nv12_info import get_nv12_info
-@@ -136,10 +135,8 @@
+@@ -133,18 +132,11 @@
+   calib = np.zeros(model.numpy_inputs['calib'].size, dtype=np.float32)
+   model_transform = None
+ 
+-  from openpilot.common.params import Params
    from openpilot.system.hardware import HARDWARE
+-  from openpilot.selfdrive.modeld.dm_session_pause import SessionPause
    from openpilot.selfdrive.modeld.jetlink.phase import Gate
    phase_gate = Gate() if HARDWARE.get_device_type() == 'mici' else None
 -  diagnostics = RuntimeDiagnostics('dmonitoringmodeld', cloudlog.event)
+-  # process_replay infers the marker from dm2Disabled, which stationary pauses also set: keep replay output unchanged.
+-  session_pause = None if "REPLAY" in os.environ else SessionPause(Params())
+-  paused = False
  
    while True:
 -    loop_started, cpu_started = time.monotonic(), time.thread_time()
      if first_buf is not None:
        buf = first_buf
        first_buf = None
-@@ -147,7 +144,6 @@
+@@ -152,7 +144,6 @@
        buf = vipc_client.recv()
      if buf is None:
        continue
@@ -11868,7 +12097,17 @@ diff --git a/openpilot/selfdrive/modeld/dmonitoringmodeld.py b/openpilot/selfdri
  
      if model_transform is None:
        cam = _os_fisheye if buf.width == _os_fisheye.width else _ar_ox_fisheye
-@@ -160,27 +156,14 @@
+@@ -161,37 +152,18 @@
+     sm.update(0)
+     if sm.updated["liveCalibration"]:
+       calib[:] = np.array(sm["liveCalibration"].rpyCalib)
+-    # Session-disabled DM: keep receiving frames (20 Hz cadence, no spin) but skip inference and driverStateV2.
+-    if session_pause is not None and session_pause.update():
+-      paused = True
+-      continue
+-    if paused:  # new timing window, so a long pause does not read as one slow second
+-      diagnostics, paused = RuntimeDiagnostics('dmonitoringmodeld', cloudlog.event), False
+ 
      t1 = time.perf_counter()
      if phase_gate is not None:
        phase_gate.wait(vipc_client.timestamp_sof)
@@ -12593,7 +12832,7 @@ diff --git a/openpilot/selfdrive/monitoring/dm2_context.py b/openpilot/selfdrive
 diff --git a/openpilot/selfdrive/monitoring/dm2d.py b/openpilot/selfdrive/monitoring/dm2d.py
 --- a/openpilot/selfdrive/monitoring/dm2d.py
 +++ /dev/null
-@@ -1,395 +0,0 @@
+@@ -1,410 +0,0 @@
 -"""20 Hz DM dispatcher: stock camera criteria or automatic interaction fallback."""
 -import math
 -import os
@@ -12820,8 +13059,10 @@ diff --git a/openpilot/selfdrive/monitoring/dm2d.py b/openpilot/selfdrive/monito
 -  allow_speed_buttons = False
 -  demo_mode = params.get_bool("IsDriverViewEnabled")
 -  rhd_saved = params.get_bool("IsRhdDetected")
--  monitoring_enabled = params.get_bool("DriverMonitoringEnabled") and not params.get_bool(SESSION_DISABLED_PARAM)
--  disable_write_pending = False
+-  setting_enabled = params.get_bool("DriverMonitoringEnabled")
+-  session_disabled = params.get_bool(SESSION_DISABLED_PARAM)
+-  monitoring_enabled = setting_enabled and not session_disabled
+-  disable_write_pending = enable_write_pending = False
 -  last_fresh_car_state = -math.inf
 -  next_mode_check = time.monotonic() + 0.5
 -  while True:
@@ -12831,7 +13072,7 @@ diff --git a/openpilot/selfdrive/monitoring/dm2d.py b/openpilot/selfdrive/monito
 -    if mode_now >= next_mode_check:
 -      dm.set_experimental(experimental_mode(params))
 -      next_mode_check = mode_now + 0.5
--    if disable_write_pending or rk.frame % 40 == 0:
+-    if disable_write_pending or enable_write_pending or rk.frame % 40 == 0:
 -      setting_enabled = params.get_bool("DriverMonitoringEnabled")
 -      session_disabled = params.get_bool(SESSION_DISABLED_PARAM)
 -      requested_enabled = setting_enabled and not session_disabled
@@ -12843,6 +13084,13 @@ diff --git a/openpilot/selfdrive/monitoring/dm2d.py b/openpilot/selfdrive/monito
 -        elif rk.frame % 40 == 0:
 -          params.put_bool_nonblocking(SESSION_DISABLED_PARAM, True)
 -        requested_enabled = False
+-      elif enable_write_pending:
+-        # Same for the re-enable gesture: monitor again at once and retry the clear until it is observable.
+-        if not session_disabled:
+-          enable_write_pending = False
+-        elif rk.frame % 40 == 0:
+-          params.put_bool_nonblocking(SESSION_DISABLED_PARAM, False)
+-        requested_enabled = setting_enabled
 -      if requested_enabled and not monitoring_enabled:
 -        dm = new_driver_monitor(params, experimental_mode(params))
 -        traffic, inputs = TrafficContext(), InteractionEdges()
@@ -12897,10 +13145,16 @@ diff --git a/openpilot/selfdrive/monitoring/dm2d.py b/openpilot/selfdrive/monito
 -        # The disable gesture is deliberately conservative: every received
 -        # non-CANCEL button event breaks consecutiveness, even where stock-ACC
 -        # speed-button echoes cannot be distinguished from physical input.
--        if monitoring_enabled and cancel_sequence.update(event_time, physical_buttons):
--          monitoring_enabled = False
--          disable_write_pending = True
--          params.put_bool_nonblocking(SESSION_DISABLED_PARAM, True)
+-        # owner 12-13: the same three presses bring a session-disabled DM back for this drive. A DM turned off in
+-        # the settings (DriverMonitoringEnabled) is not touched.
+-        if cancel_sequence.update(event_time, physical_buttons):
+-          if monitoring_enabled:
+-            monitoring_enabled = False
+-            disable_write_pending, enable_write_pending = True, False
+-            params.put_bool_nonblocking(SESSION_DISABLED_PARAM, True)
+-          elif setting_enabled and (session_disabled or disable_write_pending):
+-            disable_write_pending, enable_write_pending = False, True
+-            params.put_bool_nonblocking(SESSION_DISABLED_PARAM, False)
 -        response |= inputs.update(event_time, sample.gasPressed, sample.brakePressed, sample.steeringPressed, buttons)
 -      else:
 -        cancel_sequence.reset_input_stream()
@@ -13758,7 +14012,7 @@ diff --git a/openpilot/selfdrive/monitoring/test_dm2_context.py b/openpilot/self
 diff --git a/openpilot/selfdrive/monitoring/test_dm2d.py b/openpilot/selfdrive/monitoring/test_dm2d.py
 --- a/openpilot/selfdrive/monitoring/test_dm2d.py
 +++ /dev/null
-@@ -1,847 +0,0 @@
+@@ -1,931 +0,0 @@
 -import bisect
 -from types import SimpleNamespace
 -
@@ -14606,6 +14860,90 @@ diff --git a/openpilot/selfdrive/monitoring/test_dm2d.py b/openpilot/selfdrive/m
 -  else:
 -    assert all(p['dm2InteractionGraceRemaining'] == 0 for p in steady)
 -    assert packets[-1][1]['driverMonitoringState']['alertLevel'] == 'three'
+-
+-
+-def test_three_more_cancel_presses_reenable_a_session_disabled_monitor(monkeypatch):
+-  # owner 12-13: three presses turn DM off for the drive, three more turn it back on (the setting stays untouched)
+-  clock, packets = [100.0], []
+-
+-  class Params:
+-    def __init__(self):
+-      self.values = {"DriverMonitoringEnabled": True}
+-      self.writes = []
+-
+-    def get_bool(self, name):
+-      return self.values.get(name, False)
+-
+-    def get_int(self, _):
+-      return 0
+-
+-    def put_bool_nonblocking(self, name, value):
+-      self.writes.append((name, value))
+-      self.values[name] = value
+-
+-  params = Params()
+-
+-  class State(dict):
+-    updated = {'carParams': False, 'radarState': True, 'driverStateV2': False}
+-    logMonoTime = {'driverStateV2': 0}
+-
+-    def update(self, _):
+-      clock[0] += .05
+-
+-    def all_checks(self, services):
+-      return 'driverStateV2' not in services
+-
+-  state = State(carState=car.CarState.new_message(vEgo=10.0, canValid=True, gearShifter='drive'),
+-                selfdriveState=log.SelfdriveState.new_message(enabled=True),
+-                radarState=log.RadarState.new_message(), modelV2=log.ModelDataV2.new_message())
+-  edges = iter([True, False] * 6)
+-
+-  def drain_sock(sock, **_kwargs):
+-    if sock != 'carState':
+-      return []
+-    pressed = next(edges, None)
+-    if pressed is None:
+-      return []
+-    sample = car.CarState.new_message(vEgo=10.0, canValid=True, gearShifter='drive')
+-    sample.buttonEvents = [{'type': 'cancel', 'pressed': pressed}]
+-    state['carState'] = sample
+-    return [SimpleNamespace(valid=True, logMonoTime=int(clock[0] * 1e9), carState=sample)]
+-
+-  class Bluetooth:
+-    def read(self, **_kwargs):
+-      return None
+-
+-  class Done(Exception):
+-    pass
+-
+-  class Rate:
+-    frame = 0
+-
+-    def keep_time(self):
+-      self.frame += 1
+-      if self.frame >= 20:
+-        raise Done
+-
+-  class Publisher:
+-    def send(self, _, packet):
+-      packets.append(packet.to_dict())
+-
+-  monkeypatch.setattr(dm2d.messaging, 'SubMaster', lambda *a, **kw: state)
+-  monkeypatch.setattr(dm2d.messaging, 'PubMaster', lambda *a: Publisher(), raising=False)
+-  monkeypatch.setattr(dm2d.messaging, 'sub_sock', lambda service, **kw: service, raising=False)
+-  monkeypatch.setattr(dm2d.messaging, 'drain_sock', drain_sock, raising=False)
+-  monkeypatch.setattr(dm2d, 'CommandReader', lambda *a: Bluetooth())
+-  monkeypatch.setattr(dm2d, 'DmRatekeeper', lambda *a, **kw: Rate())
+-  monkeypatch.setattr(dm2d.time, 'monotonic', lambda: clock[0])
+-  with pytest.raises(Done):
+-    dm2d.run_dm2(params, experimental=False)
+-
+-  assert params.writes == [("DriverMonitoringSessionDisabled", True), ("DriverMonitoringSessionDisabled", False)]
+-  assert params.values["DriverMonitoringEnabled"] is True
+-  disabled = [packet['driverMonitoringState']['dm2Disabled'] for packet in packets]
+-  assert disabled[:4] == [False] * 4                                  # before the third press
+-  assert any(disabled[5:10])                                          # off after three presses
+-  assert not any(disabled[12:])                                       # back on after three more
 diff --git a/openpilot/selfdrive/monitoring/test_dm_alerts.py b/openpilot/selfdrive/monitoring/test_dm_alerts.py
 --- a/openpilot/selfdrive/monitoring/test_dm_alerts.py
 +++ /dev/null
@@ -15205,7 +15543,7 @@ diff --git a/openpilot/selfdrive/selfdrived/selfdrived.py b/openpilot/selfdrive/
        # No entry conditions
        if self.sm['driverMonitoringState'].lockout or self.sm['driverMonitoringState'].alwaysOnLockout:
          self.events.add(EventName.tooDistracted)
-@@ -431,10 +426,7 @@
+@@ -426,10 +421,7 @@
        if not_running != self.not_running_prev:
          cloudlog.event("process_not_running", not_running=not_running, error=True)
        self.not_running_prev = not_running
@@ -15217,7 +15555,7 @@ diff --git a/openpilot/selfdrive/selfdrived/selfdrived.py b/openpilot/selfdrive/
        self.events.add(EventName.processNotRunning)
      else:
        if not SIMULATION and not self.rk.lagging:
-@@ -573,19 +565,6 @@
+@@ -568,19 +560,6 @@
      #    self.params.put_nonblocking('LongitudinalPersonality', str(self.personality))
      #    self.events.add(EventName.personalityChanged)
  
@@ -15539,9 +15877,9 @@ diff --git a/openpilot/selfdrive/ui/mici/onroad/augmented_road_view.py b/openpil
 -    self._driver_state_renderer = DriverPreview(compact=True)
 +    self._driver_state_renderer = DriverStateRenderer()
      self._confidence_ball = ConfidenceBall()
+     self._side_shown = False  # last frame was settled on this screen while onroad (side column label trigger)
      self._traffic_light = TrafficLight()
-     self._offroad_label = UnifiedLabel("start the car to\nuse openpilot", 54, FontWeight.DISPLAY,
-@@ -277,6 +277,15 @@
+@@ -285,6 +285,15 @@
      alert_to_render, not_animating_out = self._alert_renderer.will_render()
      alert_ms += (time.monotonic() - _t) * 1000.0
  
@@ -15557,7 +15895,7 @@ diff --git a/openpilot/selfdrive/ui/mici/onroad/augmented_road_view.py b/openpil
      self._hud_renderer.set_can_draw_top_icons(alert_to_render is None)
      self._hud_renderer.set_wheel_critical_icon(alert_to_render is not None and not not_animating_out and
                                                 alert_to_render.visual_alert == car.CarControl.HUDControl.VisualAlert.steerRequired)
-@@ -300,9 +309,6 @@
+@@ -308,9 +317,6 @@
  
      # Custom UI extension point - add custom overlays here
      # Use self._content_rect for positioning within camera bounds
@@ -15565,9 +15903,9 @@ diff --git a/openpilot/selfdrive/ui/mici/onroad/augmented_road_view.py b/openpil
 -    self._driver_state_renderer.draw_onroad(self.rect, alert_to_render is not None)
 -    ds_ms = (time.monotonic() - _t) * 1000.0
      _t = time.monotonic()
-     self._traffic_light.render(self.rect)
-     if not self._traffic_light.is_visible():
-@@ -342,8 +348,6 @@
+     # Driving screen scrolled in (hand-over after boot, or back from home): name the side numbers once. More than half
+     # in view, not "exactly settled": the scroller can rest a few px off 0, which left the labels out (owner 12-12 video).
+@@ -357,8 +363,6 @@
    def close(self):
      self._model_renderer._overlay.close()
      self._hud_renderer._overlay.close()
@@ -16138,19 +16476,20 @@ diff --git a/openpilot/selfdrive/ui/tests/test_mici_road_view_mode.py b/openpilo
      "time": SimpleNamespace(monotonic=lambda: 100.0),
      "gui_app": SimpleNamespace(is_recording=lambda: False), "messaging": Mock(),
      "native_draw": SimpleNamespace(active=lambda: False),
-@@ -41,9 +44,11 @@
+@@ -41,10 +44,12 @@
      setattr(view, name, Mock())
    view.stream_type = 0
    view.rect = SimpleNamespace(x=0, y=0, width=540, height=960)
 +  view._rect = view.rect
    view._fade_texture = object()
    view._plot_mode = 0
+   view._side_shown = False
    view._alert_renderer.will_render.return_value = (None, False)
 +  view._hud_renderer.drawing_top_icons.return_value = False
    view._render_diagnostics = Mock()
    view._render_diagnostics.values = {}
    view._render_diagnostics.call.side_effect = lambda label, callback, *args: callback(*args)
-@@ -97,4 +102,22 @@
+@@ -98,4 +103,22 @@
    assert rl.draw_rectangle_rec.call_count == int(suppressed or not camera)
    view._hud_renderer.render.assert_called_once()
    view._alert_renderer.render.assert_called_once()
@@ -16177,7 +16516,7 @@ diff --git a/openpilot/selfdrive/ui/tests/test_mici_road_view_mode.py b/openpilo
 diff --git a/openpilot/selfdrive/ui/tests/test_overlay_cache.py b/openpilot/selfdrive/ui/tests/test_overlay_cache.py
 --- a/openpilot/selfdrive/ui/tests/test_overlay_cache.py
 +++ b/openpilot/selfdrive/ui/tests/test_overlay_cache.py
-@@ -238,3 +238,26 @@
+@@ -246,3 +246,26 @@
      assert len(draws) == before
      assert renderer._cruise_speed_animation_time == 0
    assert midpoints[0] == midpoints[1]
@@ -16323,7 +16662,7 @@ diff --git a/openpilot/selfdrive/ui/translations/app_en.po b/openpilot/selfdrive
 diff --git a/openpilot/selfdrive/ui/translations/app_ko.po b/openpilot/selfdrive/ui/translations/app_ko.po
 --- a/openpilot/selfdrive/ui/translations/app_ko.po
 +++ b/openpilot/selfdrive/ui/translations/app_ko.po
-@@ -359,7 +359,7 @@
+@@ -371,7 +371,7 @@
  
  #: openpilot/selfdrive/selfdrived/events.py
  msgid "Distraction Level Too High"
@@ -16332,7 +16671,7 @@ diff --git a/openpilot/selfdrive/ui/translations/app_ko.po b/openpilot/selfdrive
  
  #: openpilot/selfdrive/selfdrived/events.py
  msgid "Donate logs to Twilsonco to get it added!"
-@@ -1509,13 +1509,7 @@
+@@ -1521,13 +1521,7 @@
  msgid "Park safely before rebooting your device"
  msgstr "안전한 곳에 주차한 뒤 재부팅하세요"
  
@@ -16886,20 +17225,21 @@ diff --git a/openpilot/system/manager/manager.py b/openpilot/system/manager/mana
 diff --git a/openpilot/system/manager/process_config.py b/openpilot/system/manager/process_config.py
 --- a/openpilot/system/manager/process_config.py
 +++ b/openpilot/system/manager/process_config.py
-@@ -80,11 +80,7 @@
+@@ -81,12 +81,7 @@
    return lambda *args: all(fn(*args) for fn in fns)
  
  def enable_dm(started, params, CP: car.CarParams) -> bool:
 -  return started or params.get_bool("IsDriverViewEnabled")
 -
 -def enable_dm_model(started, params, CP: car.CarParams) -> bool:
--  return (started and params.get_bool("DriverMonitoringEnabled") and
--          not params.get_bool("DriverMonitoringSessionDisabled")) or params.get_bool("IsDriverViewEnabled")
+-  # The three-CANCEL session marker only pauses inference inside dmonitoringmodeld (dm_session_pause.py):
+-  # restarting the process mid-drive forks this manager, which froze its loop 1-24 s on the C4 (12-14 rlogs).
+-  return (started and params.get_bool("DriverMonitoringEnabled")) or params.get_bool("IsDriverViewEnabled")
 +  return (started or params.get_bool("IsDriverViewEnabled")) and params.get_int("DisableDM") == 0
  
  #def enable_connect(started, params, CP: car.CarParams) -> bool:
  #  return params.get_int("EnableConnect") > 0
-@@ -100,9 +96,9 @@
+@@ -107,9 +102,9 @@
      return False
  
  def enable_webrtc(started, params, CP: car.CarParams) -> bool:
@@ -16912,7 +17252,7 @@ diff --git a/openpilot/system/manager/process_config.py b/openpilot/system/manag
  
  def c3x_lite(started: bool, params: Params, CP: car.CarParams) -> bool:
    return started and params.get_bool("HardwareC3xLite")
-@@ -118,7 +114,7 @@
+@@ -125,7 +120,7 @@
    NativeProcess("loggerd", "openpilot/system/loggerd", ["./loggerd"], logging),
    NativeProcess("encoderd", "openpilot/system/loggerd", ["./encoderd"], only_onroad),
    # Preserve generic multi-camera WebRTC for notCar users. Carrot Vision on a
@@ -16921,7 +17261,7 @@ diff --git a/openpilot/system/manager/process_config.py b/openpilot/system/manag
    NativeProcess("stream_encoderd", "openpilot/system/loggerd", ["./encoderd", "--stream"], notcar),
    # Prewarm the hardware encoder with the rest of the onroad stack. The
    # encoder process stays idle until CarrotVisionActive is set by a session.
-@@ -135,7 +131,7 @@
+@@ -142,7 +137,7 @@
    PythonProcess("modeld", "openpilot.selfdrive.modeld.modeld", only_onroad),
    PythonProcess("signalcolord", "openpilot.selfdrive.modeld.signal_color_shadow", signal_color_observer, spawn=True),
    PythonProcess("jetlinkd", "openpilot.selfdrive.modeld.jetlink.daemon", always_run, enabled=TICI, restart_if_crash=True),
@@ -16930,7 +17270,7 @@ diff --git a/openpilot/system/manager/process_config.py b/openpilot/system/manag
    PythonProcess("sensord", "openpilot.system.sensord.sensord", only_onroad, enabled=not PC),
    PythonProcess("ui", "openpilot.selfdrive.ui.ui", always_run, restart_if_crash=True),
    PythonProcess("soundd", "openpilot.selfdrive.ui.soundd", driverview),
-@@ -148,7 +144,7 @@
+@@ -155,7 +150,7 @@
    PythonProcess("selfdrived", "openpilot.selfdrive.selfdrived.selfdrived", only_onroad),
    PythonProcess("card", "openpilot.selfdrive.car.card", only_onroad),
    PythonProcess("deleter", "openpilot.system.loggerd.deleter", always_run),
@@ -16942,11 +17282,11 @@ diff --git a/openpilot/system/manager/process_config.py b/openpilot/system/manag
 diff --git a/openpilot/system/manager/test/test_manager.py b/openpilot/system/manager/test/test_manager.py
 --- a/openpilot/system/manager/test/test_manager.py
 +++ b/openpilot/system/manager/test/test_manager.py
-@@ -34,50 +34,17 @@
+@@ -34,51 +34,17 @@
    def test_duplicate_procs(self):
      assert len(procs) == len(managed_processes), "Duplicate process names"
  
--  def test_driver_monitoring_setting_and_session_disable_stop_only_model(self):
+-  def test_driver_monitoring_setting_stops_model_and_session_disable_keeps_it(self):
 +  @pytest.mark.parametrize("disable_dm", [0, 1, 2])
 +  @pytest.mark.parametrize("started", [False, True])
 +  @pytest.mark.parametrize("driver_view", [False, True])
@@ -16960,8 +17300,9 @@ diff --git a/openpilot/system/manager/test/test_manager.py b/openpilot/system/ma
 -    assert managed_processes["dmonitoringmodeld"].should_run(True, params, CP)
 -    assert managed_processes["dmonitoringd"].should_run(True, params, CP)
 -
+-    # The session marker pauses inference in-process: restarting the model mid-drive forks the manager (12-14 freeze).
 -    params.put_bool("DriverMonitoringSessionDisabled", True)
--    assert not managed_processes["dmonitoringmodeld"].should_run(True, params, CP)
+-    assert managed_processes["dmonitoringmodeld"].should_run(True, params, CP)
 -    assert managed_processes["dmonitoringd"].should_run(True, params, CP)
 -    assert not managed_processes["dmonitoringmodeld"].should_run(False, params, CP)
 -    assert not managed_processes["dmonitoringd"].should_run(False, params, CP)
@@ -17002,7 +17343,7 @@ diff --git a/openpilot/system/manager/test/test_manager.py b/openpilot/system/ma
  
    def test_radard_is_always_carrot_radar(self):
      CP = car.CarParams.new_message()
-@@ -99,11 +66,11 @@
+@@ -100,11 +66,11 @@
      params.put("ClusterHud", "1")
      assert process.should_run(False, params, CP)
  
@@ -17016,7 +17357,7 @@ diff --git a/openpilot/system/manager/test/test_manager.py b/openpilot/system/ma
      params.put_bool("CarrotVisionActive", False)
  
      params.put("ClusterHud", "0")
-@@ -115,14 +82,6 @@
+@@ -116,14 +82,6 @@
  
      params.put("ClusterHud", "1")
      assert managed_processes["carrot_cluster"].should_run(True, params, CP)
@@ -17031,7 +17372,7 @@ diff --git a/openpilot/system/manager/test/test_manager.py b/openpilot/system/ma
      assert not managed_processes["carrot_webrtcd"].should_run(True, params, CP)
      assert not managed_processes["carrot_vision_encoderd"].should_run(True, params, CP)
  
-@@ -130,7 +89,7 @@
+@@ -131,7 +89,7 @@
      CP = car.CarParams.new_message()
      CP.notCar = False
      params = Params()
@@ -17047,8 +17388,8 @@ diff --git a/tools/docs/wiki_settings/tests/test_ci_check.py b/tools/docs/wiki_s
        self.assertTrue((output / "summary.md").is_file())
        self.assertTrue((output / "pages.diff").is_file())
        stored = json.loads((output / "summary.json").read_text(encoding="utf-8"))
--      self.assertEqual(stored["result"]["settings"], 232)
-+      self.assertEqual(stored["result"]["settings"], 231)
+-      self.assertEqual(stored["result"]["settings"], 233)
++      self.assertEqual(stored["result"]["settings"], 232)
        self.assertEqual(stored["validationIssues"], [])
        self.assertIn("Settings-Catalog.md", (output / "pages.diff").read_text(encoding="utf-8"))
  
@@ -17059,8 +17400,8 @@ diff --git a/tools/docs/wiki_settings/tests/test_generate.py b/tools/docs/wiki_s
        catalog_commit=COMMIT,
        generated_at=STAMP,
      )
--    self.assertEqual(len(result.generated_settings), 232)
-+    self.assertEqual(len(result.generated_settings), 231)
+-    self.assertEqual(len(result.generated_settings), 233)
++    self.assertEqual(len(result.generated_settings), 232)
      self.assertIn("TeslaAutoSpeedLimit", result.index["settings"])
      self.assertIn("TeslaAutoTurnSignals", result.index["settings"])
      self.assertIn("NNFF", result.index["settings"])
@@ -17083,18 +17424,18 @@ diff --git a/tools/docs/wiki_settings/tests/test_generate.py b/tools/docs/wiki_s
 +                    "DriverMonitoringEnabled", "DriverMonitoringSessionDisabled", "DriverMonitoringMode", "CarrotVisionEnabled",
 +                    "CarrotYouTubeLive", "CarrotYouTubeQuality", "CarrotYouTubeTimestamp"):
        self.assertNotIn(retired, result.index["settings"])
--    self.assertEqual(result.index["review"], {"current": 0, "needs_review": 232})
-+    self.assertEqual(result.index["review"], {"current": 0, "needs_review": 231})
+-    self.assertEqual(result.index["review"], {"current": 0, "needs_review": 233})
++    self.assertEqual(result.index["review"], {"current": 0, "needs_review": 232})
      self.assertEqual(result.index["locales"], ["ko", "en", "zh"])
--    self.assertEqual(len(result.pages), (232 * 3) + 2)
-+    self.assertEqual(len(result.pages), (231 * 3) + 2)
+-    self.assertEqual(len(result.pages), (233 * 3) + 2)
++    self.assertEqual(len(result.pages), (232 * 3) + 2)
      setting_pages = {
        name: text
        for name, text in result.pages.items()
        if GENERATOR.GENERATED_PAGE_RE.fullmatch(name)
      }
--    self.assertEqual(len(setting_pages), 232 * 3)
-+    self.assertEqual(len(setting_pages), 231 * 3)
+-    self.assertEqual(len(setting_pages), 233 * 3)
++    self.assertEqual(len(setting_pages), 232 * 3)
      self.assertTrue(all(text.count("<!-- CARROT:SETTING:BEGIN ") == 1 for text in setting_pages.values()))
      for name, text in result.pages.items():
        if name.endswith(".md"):

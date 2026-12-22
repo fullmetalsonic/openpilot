@@ -16,7 +16,7 @@
  from openpilot.selfdrive.controls.lib.latcontrol import LatControl, MIN_LATERAL_CONTROL_SPEED
  from openpilot.selfdrive.controls.lib.latcontrol_pid import LatControlPID
  from openpilot.selfdrive.controls.lib.latcontrol_angle import LatControlAngle, STEER_ANGLE_SATURATION_THRESHOLD
-@@ -38,7 +40,6 @@
+@@ -39,7 +41,6 @@
  
  from openpilot.selfdrive.carrot.carrot_controls import CarrotControls
  from openpilot.selfdrive.carrot.carrot_man_input import get_carrot_man
@@ -24,10 +24,10 @@
  from openpilot.selfdrive.carrot.bluetooth.physical import HoldReader
  from openpilot.selfdrive.selfdrived.vehicle_faults import inhibit_faulted_controls
  
-@@ -76,6 +77,11 @@
-     self.steer_limited_by_safety = False
+@@ -78,6 +79,11 @@
      self.curvature = 0.0
      self.desired_curvature = 0.0
+     self.px_steering = ParallaxSteering()
 +    self.curve_centering = (LanelessCurveCentering() if self.CP.carFingerprint == HYUNDAI_CAR.KIA_SORENTO_HEV_4TH_GEN and
 +                            self.CP.steerControlType == car.CarParams.SteerControlType.torque and
 +                            self.CP.lateralTuning.which() == 'torque' else None)
@@ -36,7 +36,7 @@
      self.lateral_startup = LateralStartupGate()
      self.lateral_started = False
  
-@@ -110,11 +116,53 @@
+@@ -112,11 +118,52 @@
  
    def update(self):
      self.sm.update(15)
@@ -57,8 +57,7 @@
 +      return nominal, limited
 +
 +    # Parallax steering has its own curvature target. Release any existing trim through the normal rate limit.
-+    parallax_lateral = CC.actuators.parallaxActive and model.action.parallaxMode == 2
-+    enabled = (not parallax_lateral and self.curve_centering_pct > 0 and CS.useLaneLineSpeed == 0 and not self.lanefull_mode_enabled and
++    enabled = (not self.px_steering.active and self.curve_centering_pct > 0 and CS.useLaneLineSpeed == 0 and not self.lanefull_mode_enabled and
 +               not self.sm['lateralPlan'].useLaneLines and self.sm.valid['carState'] and
 +               CS.gearShifter == car.CarState.GearShifter.drive and not CS.steeringPressed and
 +               not (CS.leftBlinker or CS.rightBlinker or CC.leftBlinker or CC.rightBlinker) and
@@ -90,7 +89,7 @@
  
    def state_control(self):
      CS = self.sm['carState']
-@@ -232,9 +280,15 @@
+@@ -236,9 +283,15 @@
        laneless_tau = laneless_curvature_smooth_tau(CS.vEgo, target_curvature, self.desired_curvature)
        new_desired_curvature = smooth_value(target_curvature, self.desired_curvature, laneless_tau)
  
@@ -108,7 +107,7 @@
  
      # VW MEB 폐루프 곡률 보정 = infiniteCable2 LatControlCurvature.update() 정확 복제.
      # carrot엔 곡률 전용 횡제어기가 없어 모델 목표곡률을 open-loop로 보내면 EPS가 명령만큼 안 꺾여
-@@ -268,7 +322,7 @@
+@@ -272,7 +325,7 @@
      # 주의: MEB는 위 곡률 PID가 실제 조향을 만들고, 아래 LaC(LatControlAngle)와 lac_log는
      # 파이프라인 형식 유지를 위한 더미임 (로그의 angleState는 실제 제어 상태가 아님).
      steer, steeringAngleDeg, lac_log = self.LaC.update(CC.latActive, CS, self.VM, lp,
@@ -117,7 +116,7 @@
                                                         CC, curvature_limited,
                                                         model_data=self.sm['modelV2'])
      actuators.torque = float(steer)
-@@ -393,7 +447,6 @@
+@@ -397,7 +450,6 @@
      hudControl.leadVisible = self.sm['longitudinalPlan'].hasLead
      hudControl.leadDistanceBars = self.sm['selfdriveState'].personality.raw + 1
      hudControl.visualAlert = self.sm['selfdriveState'].alertHudVisual
@@ -125,7 +124,7 @@
      # Read only by the Hyundai CAN-FD CCNC cluster (CcncClusterDisplay / CcncTrafficBackground): traffic-light
      # background, lane highlight, target ring at the gap openpilot keeps, and stock texts for openpilot alerts.
      hudControl.trafficState = self.sm['longitudinalPlan'].trafficState
-@@ -471,9 +524,10 @@
+@@ -475,9 +527,10 @@
      cs.upAccelCmd = float(self.LoC.pid.p)
      cs.uiAccelCmd = float(self.LoC.pid.i)
      cs.ufAccelCmd = float(self.LoC.pid.f)

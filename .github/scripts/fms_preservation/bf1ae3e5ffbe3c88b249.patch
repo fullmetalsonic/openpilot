@@ -207,15 +207,16 @@
                ]
              }
            ]
-@@ -392,6 +488,7 @@
+@@ -392,6 +488,8 @@
                "params": [
                  "CruiseEcoControl",
                  "CruiseCoastingPercent",
 +                "CarrotCruiseMode",
++                "ParallaxLaneAssist",
                  "CarrotCruiseDecel",
                  "CarrotCruiseAtcDecel"
                ]
-@@ -418,6 +515,47 @@
+@@ -418,6 +516,47 @@
            ]
          },
          {
@@ -263,7 +264,7 @@
            "id": "VEH_CANFD",
            "ko": "CANFD·HDA",
            "en": "CANFD·HDA",
-@@ -425,10 +563,10 @@
+@@ -425,10 +564,10 @@
            "params": [
              "CanfdHDA2",
              "HyundaiCanfdClusterDirectTx",
@@ -277,7 +278,7 @@
            ]
          },
          {
-@@ -448,9 +586,7 @@
+@@ -448,9 +587,7 @@
            "en": "Driver Monitor",
            "zh": "驾驶员监控",
            "params": [
@@ -288,7 +289,7 @@
              "MuteDoor",
              "MuteSeatbelt"
            ]
-@@ -654,13 +790,13 @@
+@@ -654,13 +791,13 @@
        "group": "조향일반",
        "name": "PathOffset",
        "title": "차선치우침 좌우보정(0)",
@@ -305,7 +306,7 @@
        "min": -150,
        "max": 150,
        "default": 0,
-@@ -671,29 +807,47 @@
+@@ -671,29 +808,47 @@
        "group": "조향일반",
        "name": "CameraYawTrimDeg",
        "title": "카메라YAW보정*0.01deg(0)",
@@ -359,7 +360,7 @@
        "min": 0,
        "max": 1,
        "default": 0,
-@@ -706,13 +860,14 @@
+@@ -706,13 +861,14 @@
        "group": "조향토크",
        "name": "LateralTorqueCustom",
        "title": "_LateralTorqueCustom(0)",
@@ -377,7 +378,7 @@
        "min": 0,
        "max": 1,
        "default": 1,
-@@ -722,13 +877,13 @@
+@@ -722,13 +878,13 @@
        "group": "조향토크",
        "name": "LateralTorqueAccelFactor",
        "title": "_LateralTorqueAccelFactor*0.001(2500)",
@@ -394,7 +395,7 @@
        "min": 1000,
        "max": 6000,
        "default": 2500,
-@@ -738,13 +893,13 @@
+@@ -738,13 +894,13 @@
        "group": "조향토크",
        "name": "LateralTorqueFriction",
        "title": "_LateralTorqueFriction*0.001(100)",
@@ -411,7 +412,7 @@
        "min": 0,
        "max": 1000,
        "default": 100,
-@@ -754,13 +909,13 @@
+@@ -754,13 +910,13 @@
        "group": "조향토크",
        "name": "LateralTorqueKpV",
        "title": "_LateralTorqueKp*0.01(100)",
@@ -428,7 +429,7 @@
        "min": 0,
        "max": 200,
        "default": 100,
-@@ -770,13 +925,13 @@
+@@ -770,13 +926,13 @@
        "group": "조향토크",
        "name": "LateralTorqueKiV",
        "title": "_LateralTorqueKi*0.01(10)",
@@ -445,7 +446,7 @@
        "min": 0,
        "max": 200,
        "default": 10,
-@@ -786,13 +941,13 @@
+@@ -786,13 +942,13 @@
        "group": "조향토크",
        "name": "LateralTorqueKf",
        "title": "_LateralTorqueKf*0.01(100)",
@@ -462,7 +463,7 @@
        "min": 0,
        "max": 200,
        "default": 100,
-@@ -802,13 +957,13 @@
+@@ -802,13 +958,13 @@
        "group": "조향토크",
        "name": "LateralTorqueKd",
        "title": "_LateralTorqueKd*0.01(0)",
@@ -479,7 +480,7 @@
        "min": 0,
        "max": 10000,
        "default": 0,
-@@ -818,13 +973,13 @@
+@@ -818,13 +974,13 @@
        "group": "레인모드",
        "name": "LatMpcPathCost",
        "title": "*LATMPC.PathCost(200)",
@@ -496,7 +497,7 @@
        "min": 0,
        "max": 500,
        "default": 200,
-@@ -834,13 +989,13 @@
+@@ -834,13 +990,13 @@
        "group": "레인모드",
        "name": "LatMpcMotionCost",
        "title": "*LATMPC.MotionCost(7)",
@@ -513,7 +514,7 @@
        "min": 0,
        "max": 500,
        "default": 7,
-@@ -850,13 +1005,13 @@
+@@ -850,13 +1006,13 @@
        "group": "레인모드",
        "name": "LatMpcAccelCost",
        "title": "*LATMPC.AccelCost(120)",
@@ -530,7 +531,7 @@
        "min": 0,
        "max": 500,
        "default": 100,
-@@ -866,13 +1021,13 @@
+@@ -866,13 +1022,13 @@
        "group": "레인모드",
        "name": "LatMpcJerkCost",
        "title": "*LATMPC.JerkCost(4)",
@@ -547,7 +548,7 @@
        "min": 0,
        "max": 200,
        "default": 1,
-@@ -882,13 +1037,13 @@
+@@ -882,13 +1038,13 @@
        "group": "레인모드",
        "name": "LatMpcSteeringRateCost",
        "title": "*LATMPC.SteerRateCost(7)",
@@ -564,7 +565,7 @@
        "min": 0,
        "max": 1000,
        "default": 7,
-@@ -898,13 +1053,13 @@
+@@ -898,13 +1054,13 @@
        "group": "레인모드",
        "name": "LatMpcInputOffset",
        "title": "*LATMPC.InputOffset(4)",
@@ -581,7 +582,7 @@
        "min": 0,
        "max": 20,
        "default": 4,
-@@ -914,13 +1069,13 @@
+@@ -914,13 +1070,13 @@
        "group": "조향토크",
        "name": "CustomSteerMax",
        "title": "_CustomSteerMax(0)",
@@ -598,7 +599,7 @@
        "min": 0,
        "max": 30000,
        "default": 0,
-@@ -930,13 +1085,13 @@
+@@ -930,13 +1086,13 @@
        "group": "조향토크",
        "name": "CustomSteerDeltaUp",
        "title": "_CustomSteerDeltaUp(0)",
@@ -615,7 +616,7 @@
        "min": 0,
        "max": 50,
        "default": 0,
-@@ -946,13 +1101,13 @@
+@@ -946,13 +1102,13 @@
        "group": "조향토크",
        "name": "CustomSteerDeltaDown",
        "title": "_CustomSteerDeltaDown(0)",
@@ -632,7 +633,7 @@
        "min": 0,
        "max": 50,
        "default": 0,
-@@ -962,13 +1117,14 @@
+@@ -962,13 +1118,14 @@
        "group": "조향토크",
        "name": "CustomSteerDeltaUpLC",
        "title": "_CustomSteerDeltaUpLC(0)",
@@ -650,7 +651,7 @@
        "min": 0,
        "max": 50,
        "default": 0,
-@@ -978,13 +1134,14 @@
+@@ -978,13 +1135,14 @@
        "group": "조향토크",
        "name": "CustomSteerDeltaDownLC",
        "title": "_CustomSteerDeltaDownLC(0)",
@@ -668,7 +669,7 @@
        "min": 0,
        "max": 50,
        "default": 0,
-@@ -994,13 +1151,14 @@
+@@ -994,13 +1152,14 @@
        "group": "조향튜닝",
        "name": "SteerActuatorDelay",
        "title": "SteerActuatorDelay(30)",
@@ -686,7 +687,7 @@
        "min": 0,
        "max": 300,
        "default": 30,
-@@ -1010,13 +1168,14 @@
+@@ -1010,13 +1169,14 @@
        "group": "조향튜닝",
        "name": "CenterToFrontRatio",
        "title": "무게중심 비율",
@@ -704,7 +705,7 @@
        "min": 0,
        "max": 69,
        "default": 0,
-@@ -1034,13 +1193,13 @@
+@@ -1034,13 +1194,13 @@
        "group": "조향튜닝",
        "name": "LatSmoothSec",
        "title": "LatSmoothSec(13)x0.01",
@@ -721,7 +722,7 @@
        "min": 1,
        "max": 30,
        "default": 13,
-@@ -1050,13 +1209,13 @@
+@@ -1050,13 +1210,13 @@
        "group": "조향튜닝",
        "name": "LatSuspendAngleDeg",
        "title": "자동조향일시중지각도(300)",
@@ -738,7 +739,7 @@
        "min": 45,
        "max": 300,
        "default": 300,
-@@ -1066,13 +1225,13 @@
+@@ -1066,13 +1226,13 @@
        "group": "크루즈",
        "name": "CruiseOnDist",
        "title": "크루즈ON거리(0cm)",
@@ -755,7 +756,7 @@
        "min": 0,
        "max": 2500,
        "default": 0,
-@@ -1083,13 +1242,13 @@
+@@ -1083,13 +1243,13 @@
        "group": "크루즈",
        "name": "CruiseEcoControl",
        "title": "크루즈연비제어(2km/h)",
@@ -772,7 +773,7 @@
        "min": 0,
        "max": 10,
        "default": 2,
-@@ -1100,30 +1259,50 @@
+@@ -1100,30 +1260,71 @@
        "group": "크루즈",
        "name": "CruiseCoastingPercent",
        "title": "크루즈 코스팅 여유",
@@ -796,21 +797,42 @@
 +      "group": "크루즈",
 +      "name": "CarrotCruiseMode",
 +      "title": "당근크루즈모드",
-+      "descr": "당근크루즈 활성 중 Parallax 적용 범위\n0: 기존 방식\n1: 가감속만\n2: 가감속과 조향\nSpringbock 선택 후 콤마와 Jetson 모두 재부팅 필요. 첫 준비 시 인터넷 필요. 준비 전과 오류 시 기존 방식으로 작동함. 실험용.",
++      "descr": "Parallax가 도와주는 범위\n0: 기존 방식\n1: 가감속만\n2: 가감속과 조향\n3: 조건부 자동 전환. 부팅 시 꺼짐\n차로 변경 진행 중이나 운전자 조향이 감지되면 기본 조향 사용\n모드 3은 LFA버튼작동모드 2로 설정 후 LFA를 짧게 눌렀다 떼면 대기. 다시 누르면 해제. 일반 크루즈는 별도로 켜야 함.\n콤마4의 Carrot 표시가 회색이면 대기, 녹색이면 작동 중. 당근파일럿이 가감속을 제어할 때 신호 정지·교차로 통과·회전 안내 등 조건에 따라 작동.\n모드 1~3은 Jetson Springbock 또는 NOO v8 필요. 처음 설정하면 인터넷 연결 후 두 기기 모두 재부팅. 마이크 소리 특징을 USB로 전송하며 소리 없이도 작동. 실험용.",
 +      "related": [
++        "LfaButtonMode",
++        "ParallaxLaneAssist",
 +        "CarrotCruiseDecel",
 +        "CarrotCruiseAtcDecel"
 +      ],
 +      "egroup": "CRUISE",
 +      "etitle": "Carrot Cruise Mode",
-+      "edescr": "Parallax while Carrot Cruise is active\n0: Standard\n1: Acceleration and braking only\n2: Acceleration, braking and steering\nSelect Springbock and reboot both the comma and Jetson. Internet required for first setup. Standard control during warm-up or errors. Experimental.",
++      "edescr": "When to use Parallax\n0: Standard control\n1: Speed only\n2: Speed and steering\n3: Automatic selection, off at startup\nDuring a lane change or detected driver steering, standard steering takes over.\nFor mode 3, set LFA Button Mode to 2. Tap and release LFA to arm or disarm. Engage regular cruise separately.\nOn comma four, gray Carrot means standby and green means active. CarrotPilot must control speed and a condition such as a signal stop, intersection crossing or guided turn must apply.\nModes 1–3 require Jetson Springbock or NOO v8. Connect to the internet and restart both devices after setup. Microphone features travel over USB when available. Experimental.",
 +      "cgroup": "巡航设置",
 +      "ctitle": "胡萝卜巡航模式",
-+      "cdescr": "胡萝卜巡航启用时应用 Parallax\n0: 原有方式\n1: 仅加减速\n2: 加减速和转向\n选择 Springbock 后重启 comma 和 Jetson。首次准备需联网。预热或出错时使用原有方式。实验功能。",
++      "cdescr": "Parallax 辅助范围\n0: 原有方式\n1: 仅加减速\n2: 加减速和转向\n3: 按条件自动切换，启动时关闭\n变道期间或检测到驾驶员转向时，使用原有转向控制。\n模式 3 需将 LFA 按钮模式设为 2。短按并松开 LFA 进入待命，再按一次取消。普通巡航需单独开启。\ncomma four 上的 Carrot 灰色表示待命，绿色表示工作中。需由 CarrotPilot 控制车速，并满足信号灯停车、通过路口或导航转弯等条件。\n模式 1–3 需使用 Jetson Springbock 或 NOO v8。首次设置后联网并重启两台设备。麦克风特征通过 USB 传输，无音频也可运行。实验功能。",
 +      "min": 0,
-+      "max": 2,
++      "max": 3,
 +      "default": 0,
 +      "unit": 1
++    },
++    {
++      "group": "크루즈",
++      "name": "ParallaxLaneAssist",
++      "title": "Parallax 고속 차로 중앙 보정",
++      "descr": "고속에서 Parallax 조향이 허용될 때 차선을 이용해 차로 중앙 쪽으로 조금 보정함. 끄면 보정만 서서히 사라지고 기존 조향은 유지됨. 약 1초마다 설정 확인.",
++      "related": ["CarrotCruiseMode"],
++      "egroup": "CRUISE",
++      "etitle": "Parallax highway lane centering",
++      "edescr": "Uses lane lines to help center the car at highway speed when Parallax steering is active. Switching off fades out the correction and keeps the underlying steering. Checked about once per second.",
++      "cgroup": "巡航设置",
++      "ctitle": "Parallax 高速车道居中修正",
++      "cdescr": "仅在高速且允许 Parallax 转向时根据车道线微调。关闭后修正逐渐消失，保留原有转向。约每秒读取一次设置。",
++      "min": 0,
++      "max": 1,
++      "default": 1,
++      "unit": 1,
++      "control": "toggle",
++      "risk": "high"
      },
      {
        "group": "크루즈",
@@ -829,7 +851,7 @@
        "min": -1,
        "max": 200,
        "default": -1,
-@@ -1133,13 +1312,14 @@
+@@ -1133,13 +1334,14 @@
        "group": "크루즈",
        "name": "CarrotCruiseAtcDecel",
        "title": "당근크루즈감속도ATCx0.01(-1)",
@@ -847,7 +869,7 @@
        "min": -1,
        "max": 200,
        "default": -1,
-@@ -1149,13 +1329,14 @@
+@@ -1149,13 +1351,14 @@
        "group": "조향튜닝",
        "name": "CustomSR",
        "title": "CustomSteerRatiox0.1(0)",
@@ -865,7 +887,7 @@
        "min": 0,
        "max": 300,
        "default": 0,
-@@ -1165,13 +1346,14 @@
+@@ -1165,13 +1368,14 @@
        "group": "조향튜닝",
        "name": "SteerRatioRate",
        "title": "CustomSteerRatioRatex0.01(100)",
@@ -883,7 +905,7 @@
        "min": 30,
        "max": 200,
        "default": 100,
-@@ -1182,13 +1364,13 @@
+@@ -1182,13 +1386,13 @@
        "group": "가속설정",
        "name": "CruiseMaxVals0",
        "title": "가속도설정 0 : 0km/h(160)",
@@ -900,7 +922,7 @@
        "min": 1,
        "max": 250,
        "default": 160,
-@@ -1198,13 +1380,13 @@
+@@ -1198,13 +1402,13 @@
        "group": "가속설정",
        "name": "CruiseMaxVals1",
        "title": "가속도설정 1 : 10km/h(160)",
@@ -917,7 +939,7 @@
        "min": 1,
        "max": 250,
        "default": 160,
-@@ -1214,13 +1396,13 @@
+@@ -1214,13 +1418,13 @@
        "group": "가속설정",
        "name": "CruiseMaxVals2",
        "title": "가속도설정 2 : 40km/h(120)",
@@ -934,7 +956,7 @@
        "min": 1,
        "max": 250,
        "default": 120,
-@@ -1230,13 +1412,13 @@
+@@ -1230,13 +1434,13 @@
        "group": "가속설정",
        "name": "CruiseMaxVals3",
        "title": "가속도설정 3 : 60km/h(100)",
@@ -951,7 +973,7 @@
        "min": 1,
        "max": 250,
        "default": 100,
-@@ -1246,13 +1428,13 @@
+@@ -1246,13 +1450,13 @@
        "group": "가속설정",
        "name": "CruiseMaxVals4",
        "title": "가속도설정 4 : 80km/h(80)",
@@ -968,7 +990,7 @@
        "min": 1,
        "max": 250,
        "default": 80,
-@@ -1262,13 +1444,13 @@
+@@ -1262,13 +1466,13 @@
        "group": "가속설정",
        "name": "CruiseMaxVals5",
        "title": "가속도설정 5 : 110km/h(70)",
@@ -985,7 +1007,7 @@
        "min": 1,
        "max": 250,
        "default": 70,
-@@ -1278,13 +1460,13 @@
+@@ -1278,13 +1482,13 @@
        "group": "가속설정",
        "name": "CruiseMaxVals6",
        "title": "가속도설정 6 : 140km/h(60)",
@@ -1002,7 +1024,7 @@
        "min": 1,
        "max": 250,
        "default": 60,
-@@ -1294,13 +1476,13 @@
+@@ -1294,13 +1498,13 @@
        "group": "주행튜닝",
        "name": "StopDistanceCarrot",
        "title": "StopDistance(600)cm",
@@ -1019,7 +1041,7 @@
        "min": 400,
        "max": 1000,
        "default": 600,
-@@ -1311,13 +1493,13 @@
+@@ -1311,13 +1515,13 @@
        "group": "주행튜닝",
        "name": "AChangeCostStarting",
        "title": "AChangeCostStarting",
@@ -1036,7 +1058,7 @@
        "min": 0,
        "max": 200,
        "default": 10,
-@@ -1327,13 +1509,13 @@
+@@ -1327,13 +1531,13 @@
        "group": "주행튜닝",
        "name": "TrafficStopDistanceAdjust",
        "title": "TrafficStopDistanceAdjust(-150)",
@@ -1053,7 +1075,7 @@
        "min": -600,
        "max": 600,
        "default": -150,
-@@ -1344,13 +1526,13 @@
+@@ -1344,13 +1548,13 @@
        "group": "주행튜닝",
        "name": "LongTuningKpV",
        "title": "Long KpV(100)x0.01",
@@ -1070,7 +1092,7 @@
        "hidden_brands": [
          "hyundai",
          "toyota"
-@@ -1364,13 +1546,13 @@
+@@ -1364,13 +1568,13 @@
        "group": "주행튜닝",
        "name": "LongTuningKf",
        "title": "Long Kf(100)x0.01",
@@ -1087,7 +1109,7 @@
        "hidden_brands": [
          "hyundai",
          "toyota"
-@@ -1384,13 +1566,13 @@
+@@ -1384,13 +1588,13 @@
        "group": "주행튜닝",
        "name": "LongTuningKiV",
        "title": "Long KiV(0)x0.001",
@@ -1104,7 +1126,7 @@
        "hidden_brands": [
          "hyundai",
          "toyota"
-@@ -1404,13 +1586,13 @@
+@@ -1404,13 +1608,13 @@
        "group": "주행튜닝",
        "name": "LongActuatorDelay",
        "title": "LongActuatorDelay(20)x0.01",
@@ -1121,7 +1143,7 @@
        "min": 0,
        "max": 200,
        "default": 20,
-@@ -1420,14 +1602,14 @@
+@@ -1420,14 +1624,14 @@
        "group": "주행튜닝",
        "name": "VEgoStopping",
        "title": "정지출발민감도(50)x0.01",
@@ -1140,7 +1162,7 @@
        "max": 100,
        "default": 50,
        "unit": 5
-@@ -1436,13 +1618,14 @@
+@@ -1436,13 +1640,14 @@
        "group": "감속제어",
        "name": "AutoCurveSpeedFactor",
        "title": "커브속도 조절비율(100%)",
@@ -1158,7 +1180,7 @@
        "min": 50,
        "max": 300,
        "default": 100,
-@@ -1453,13 +1636,14 @@
+@@ -1453,13 +1658,14 @@
        "group": "조향일반",
        "name": "AutoTurnControl",
        "title": "ATC: AutoTurnControl(0)",
@@ -1176,7 +1198,7 @@
        "min": 0,
        "max": 3,
        "default": 0,
-@@ -1469,13 +1653,33 @@
+@@ -1469,13 +1675,33 @@
        "group": "조향일반",
        "name": "ManualLaneChangeIndicator",
        "title": "수동 차선변경 깜박이(시험)",
@@ -1213,7 +1235,7 @@
        "min": 0,
        "max": 1,
        "default": 0,
-@@ -1487,13 +1691,14 @@
+@@ -1487,13 +1713,14 @@
        "group": "조향일반",
        "name": "ModelDesireIndicator",
        "title": "모델 desire 자동깜박이(시험)",
@@ -1231,7 +1253,7 @@
        "min": 0,
        "max": 1,
        "default": 0,
-@@ -1505,13 +1710,14 @@
+@@ -1505,13 +1732,14 @@
        "group": "조향일반",
        "name": "ModelPathIndicator",
        "title": "모델 경로 자동깜박이(시험)",
@@ -1249,7 +1271,7 @@
        "min": 0,
        "max": 1,
        "default": 0,
-@@ -1523,32 +1729,34 @@
+@@ -1523,32 +1751,34 @@
        "group": "조향일반",
        "name": "AutoTurnControlRightLaneChange",
        "title": "우회전 전 자동 차선변경 거리(m)",
@@ -1293,7 +1315,7 @@
        "min": 0,
        "max": 100,
        "default": 20,
-@@ -1557,31 +1765,189 @@
+@@ -1557,31 +1787,189 @@
      },
      {
        "group": "조향일반",
@@ -1489,7 +1511,7 @@
        "min": 0,
        "max": 1,
        "default": 0,
-@@ -1591,13 +1957,14 @@
+@@ -1591,13 +1979,14 @@
        "group": "버튼설정",
        "name": "CruiseButtonMode",
        "title": "크루즈버튼작동모드(0)",
@@ -1507,7 +1529,7 @@
        "min": 0,
        "max": 3,
        "default": 0,
-@@ -1607,13 +1974,13 @@
+@@ -1607,13 +1996,13 @@
        "group": "버튼설정",
        "name": "CancelButtonMode",
        "title": "캔슬버튼작동모드(0)",
@@ -1524,24 +1546,27 @@
        "min": 0,
        "max": 1,
        "default": 0,
-@@ -1623,13 +1990,13 @@
+@@ -1623,13 +2012,16 @@
        "group": "버튼설정",
        "name": "LfaButtonMode",
        "title": "LFA버튼작동모드(0)",
 -      "descr": "0:일반\n 1:감속정지&Ready\n 2:당근크루즈",
-+      "descr": "0: 일반\n1: 감속 정지 후 대기\n2: 당근크루즈",
++      "descr": "0: 조향 보조 켜기·끄기\n1: 감속 정지 후 대기\n2: 당근크루즈 버튼으로 사용\n짧게 눌렀다 떼면 당근크루즈모드 0은 켜기, 1·2는 켜기·끄기, 3은 Carrot 대기·해제. 모드 3에서 일반 크루즈는 별도로 켜야 함.\n길게 누르면 레인모드 속도 조건 전환.",
++      "related": [
++        "CarrotCruiseMode"
++      ],
        "egroup": "BUTN",
        "etitle": "LFA Button Mode(0)",
 -      "edescr": "0:General, 1:Decel&Stop, leadCar ready, 2:CarrotCruise",
-+      "edescr": "0: Standard\n1: Slow to a stop and wait\n2: Carrot Cruise",
++      "edescr": "0: Toggle steering assistance\n1: Slow to a stop and wait\n2: Use LFA for Carrot Cruise\nTap and release to enable Carrot Cruise in mode 0, toggle it in modes 1–2 or toggle Carrot standby in mode 3. Engage regular cruise separately in mode 3.\nA long press toggles the lane mode speed condition.",
        "cgroup": "按键设置",
        "ctitle": "LFA 按钮模式(0)",
 -      "cdescr": "0: 常规, 1: 减速并停止/前车就绪, 2: 胡萝卜巡航",
-+      "cdescr": "0: 普通\n1: 减速停车后待命\n2: Carrot 巡航",
++      "cdescr": "0: 开关转向辅助\n1: 减速停车后待命\n2: 使用 LFA 控制 Carrot 巡航\n短按并松开时，模式 0 开启 Carrot 巡航，模式 1、2 切换开关，模式 3 切换 Carrot 待命。模式 3 需单独开启普通巡航。\n长按切换车道模式速度条件。",
        "min": 0,
        "max": 2,
        "default": 0,
-@@ -1639,13 +2006,13 @@
+@@ -1639,13 +2031,13 @@
        "group": "버튼설정",
        "name": "CruiseButtonTest1",
        "title": "크루즈버튼스팸쏘기(8)",
@@ -1558,7 +1583,7 @@
        "min": 1,
        "max": 20,
        "default": 0,
-@@ -1655,13 +2022,13 @@
+@@ -1655,13 +2047,13 @@
        "group": "버튼설정",
        "name": "CruiseButtonTest2",
        "title": "크루즈버튼스팸쉬기(30)",
@@ -1575,7 +1600,7 @@
        "min": 1,
        "max": 200,
        "default": 0,
-@@ -1671,13 +2038,13 @@
+@@ -1671,13 +2063,13 @@
        "group": "버튼설정",
        "name": "CruiseButtonTest3",
        "title": "크루즈버튼스팸연속쏘기(1)",
@@ -1592,7 +1617,7 @@
        "min": 1,
        "max": 20,
        "default": 0,
-@@ -1687,30 +2054,31 @@
+@@ -1687,30 +2079,31 @@
        "group": "버튼설정",
        "name": "CruiseSpeedUnit",
        "title": "크루즈버튼속도단위 확장(10)",
@@ -1631,7 +1656,7 @@
        "min": 30,
        "max": 100,
        "default": 40,
-@@ -1720,117 +2088,119 @@
+@@ -1720,117 +2113,119 @@
        "group": "버튼설정",
        "name": "CruiseSpeedUnitBasic",
        "title": "크루즈버튼속도단위 기본(1)",
@@ -1783,7 +1808,7 @@
        "default": 1,
        "unit": 1
      },
-@@ -1838,13 +2208,14 @@
+@@ -1838,13 +2233,14 @@
        "group": "오토크루즈",
        "name": "AutoCruiseControl",
        "title": "오토크루즈제어(HKG only)",
@@ -1801,7 +1826,7 @@
        "min": 0,
        "max": 3,
        "default": 0,
-@@ -1854,13 +2225,13 @@
+@@ -1854,13 +2250,13 @@
        "group": "오토크루즈",
        "name": "SoftHoldOnCancel",
        "title": "캔슬 상태 소프트홀드 허용(0)",
@@ -1818,7 +1843,7 @@
        "min": 0,
        "max": 1,
        "default": 0,
-@@ -1870,47 +2241,47 @@
+@@ -1870,47 +2266,47 @@
        "group": "오토크루즈",
        "name": "AutoGasTokSpeed",
        "title": "오토크루즈: 엑셀톡 시작속도",
@@ -1877,7 +1902,7 @@
        "min": 0,
        "max": 2,
        "default": 0,
-@@ -1920,13 +2291,13 @@
+@@ -1920,13 +2316,13 @@
        "group": "시작",
        "name": "AlwaysLateral",
        "title": "상시 조향",
@@ -1894,7 +1919,7 @@
        "min": 0,
        "max": 1,
        "default": 0,
-@@ -1936,13 +2307,13 @@
+@@ -1936,13 +2332,13 @@
        "group": "시작",
        "name": "TeslaAutoTurnSignals",
        "title": "Tesla 자동 방향지시등",
@@ -1911,7 +1936,7 @@
        "min": 0,
        "max": 1,
        "default": 0,
-@@ -1950,49 +2321,155 @@
+@@ -1950,49 +2346,155 @@
      },
      {
        "group": "시작",
@@ -2088,7 +2113,7 @@
        "min": 0,
        "max": 2,
        "default": 0,
-@@ -2002,29 +2479,65 @@
+@@ -2002,29 +2504,65 @@
        "group": "시작",
        "name": "HDPuse",
        "title": "HDP 사용(CCNC)",
@@ -2160,7 +2185,7 @@
        "min": 0,
        "max": 2,
        "default": 0,
-@@ -2034,13 +2547,13 @@
+@@ -2034,13 +2572,13 @@
        "group": "시작",
        "name": "DisableMinSteerSpeed",
        "title": "저속조향제한해제",
@@ -2177,7 +2202,7 @@
        "min": 0,
        "max": 1,
        "default": 0,
-@@ -2050,13 +2563,13 @@
+@@ -2050,13 +2588,13 @@
        "group": "시작",
        "name": "SpeedFromPCM",
        "title": "PCM차량속도제어",
@@ -2194,7 +2219,7 @@
        "min": 0,
        "max": 3,
        "default": 2,
-@@ -2066,13 +2579,13 @@
+@@ -2066,13 +2604,13 @@
        "group": "시작",
        "name": "MaxTimeOffroadMin",
        "title": "자동전원OFF(분)",
@@ -2211,7 +2236,7 @@
        "min": 0,
        "max": 3000,
        "default": 60,
-@@ -2083,13 +2596,13 @@
+@@ -2083,13 +2621,13 @@
        "group": "시스템",
        "name": "UseWideCamera",
        "title": "광각 전방 카메라 사용",
@@ -2228,7 +2253,7 @@
        "min": 0,
        "max": 1,
        "default": 1,
-@@ -2099,97 +2612,31 @@
+@@ -2099,97 +2637,31 @@
      },
      {
        "group": "시작",
@@ -2340,7 +2365,7 @@
        "min": 0,
        "max": 1,
        "default": 0,
-@@ -2199,13 +2646,13 @@
+@@ -2199,13 +2671,13 @@
        "group": "시작",
        "name": "MuteSeatbelt",
        "title": "안전벨트감지안함",
@@ -2357,7 +2382,7 @@
        "min": 0,
        "max": 1,
        "default": 0,
-@@ -2215,13 +2662,13 @@
+@@ -2215,13 +2687,13 @@
        "group": "크루즈",
        "name": "AutoSpeedUptoRoadSpeedLimit",
        "title": "자동속도증가 (100)%",
@@ -2374,7 +2399,7 @@
        "min": 0,
        "max": 200,
        "default": 0,
-@@ -2232,13 +2679,13 @@
+@@ -2232,13 +2704,13 @@
        "group": "감속제어",
        "name": "AutoRoadSpeedAdjust",
        "title": "자동도로제한속도감속 (50)%",
@@ -2391,7 +2416,7 @@
        "min": -1,
        "max": 100,
        "default": 0,
-@@ -2249,13 +2696,13 @@
+@@ -2249,13 +2721,13 @@
        "group": "크루즈",
        "name": "AutoGasSyncSpeed",
        "title": "자동크루즈속도 업데이트",
@@ -2408,7 +2433,7 @@
        "min": 0,
        "max": 1,
        "default": 0,
-@@ -2265,13 +2712,13 @@
+@@ -2265,13 +2737,13 @@
        "group": "크루즈",
        "name": "ApplyModelSpeed",
        "title": "모델 주행속도 적용 비율",
@@ -2425,7 +2450,7 @@
        "min": -120,
        "max": 120,
        "default": 0,
-@@ -2283,13 +2730,13 @@
+@@ -2283,13 +2755,13 @@
        "group": "화면",
        "name": "ShowDebugUI",
        "title": "디버그정보 표시",
@@ -2442,7 +2467,7 @@
        "min": 0,
        "max": 2,
        "default": 1,
-@@ -2299,13 +2746,13 @@
+@@ -2299,13 +2771,13 @@
        "group": "화면",
        "name": "ShowTpms",
        "title": "TPMS정보 표시",
@@ -2459,7 +2484,7 @@
        "min": 0,
        "max": 3,
        "default": 1,
-@@ -2315,13 +2762,13 @@
+@@ -2315,13 +2787,13 @@
        "group": "화면",
        "name": "ShowDateTime",
        "title": "시간정보표시",
@@ -2476,7 +2501,7 @@
        "min": 0,
        "max": 3,
        "default": 1,
-@@ -2331,13 +2778,13 @@
+@@ -2331,13 +2803,13 @@
        "group": "화면",
        "name": "ShowPathEnd",
        "title": "패스끝표시",
@@ -2493,7 +2518,7 @@
        "min": 0,
        "max": 1,
        "default": 1,
-@@ -2347,13 +2794,13 @@
+@@ -2347,13 +2819,13 @@
        "group": "화면",
        "name": "ShowDeviceState",
        "title": "디바이스정보 표시",
@@ -2510,7 +2535,7 @@
        "min": 0,
        "max": 1,
        "default": 1,
-@@ -2363,13 +2810,13 @@
+@@ -2363,13 +2835,13 @@
        "group": "화면",
        "name": "ShowLaneInfo",
        "title": "차선정보",
@@ -2527,7 +2552,7 @@
        "min": -1,
        "max": 2,
        "default": 1,
-@@ -2379,13 +2826,13 @@
+@@ -2379,13 +2851,13 @@
        "group": "화면",
        "name": "ShowRadarInfo",
        "title": "레이더감지정보(0)",
@@ -2544,7 +2569,7 @@
        "min": 0,
        "max": 3,
        "default": 0,
-@@ -2395,13 +2842,13 @@
+@@ -2395,13 +2867,13 @@
        "group": "화면",
        "name": "ShowRouteInfo",
        "title": "경로AR표시(0)",
@@ -2561,7 +2586,7 @@
        "min": 0,
        "max": 1,
        "default": 0,
-@@ -2411,13 +2858,13 @@
+@@ -2411,13 +2883,13 @@
        "group": "화면패스",
        "name": "CarrotTireTrajectory",
        "title": "타이어 궤적",
@@ -2578,7 +2603,7 @@
        "min": 0,
        "max": 1,
        "default": 0,
-@@ -2427,13 +2874,13 @@
+@@ -2427,13 +2899,13 @@
        "group": "화면패스",
        "name": "ShowPathMode",
        "title": "패스종류,레인리스(9)",
@@ -2595,7 +2620,7 @@
        "min": 0,
        "max": 15,
        "default": 9,
-@@ -2444,13 +2891,13 @@
+@@ -2444,13 +2916,13 @@
        "group": "화면패스",
        "name": "ShowPathColor",
        "title": "패스색상,레인리스(12)",
@@ -2612,7 +2637,7 @@
        "min": 0,
        "max": 20,
        "default": 12,
-@@ -2461,13 +2908,13 @@
+@@ -2461,13 +2933,13 @@
        "group": "화면패스",
        "name": "ShowPathColorCruiseOff",
        "title": "패스색상,크루즈OFF(1)",
@@ -2629,7 +2654,7 @@
        "min": 0,
        "max": 19,
        "default": 1,
-@@ -2478,13 +2925,13 @@
+@@ -2478,13 +2950,13 @@
        "group": "화면패스",
        "name": "ShowPathModeLane",
        "title": "패스종류,레인모드(11)",
@@ -2646,7 +2671,7 @@
        "min": 0,
        "max": 15,
        "default": 11,
-@@ -2495,13 +2942,13 @@
+@@ -2495,13 +2967,13 @@
        "group": "화면패스",
        "name": "ShowPathColorLane",
        "title": "패스색상,레인모드(3)",
@@ -2663,7 +2688,7 @@
        "min": 0,
        "max": 20,
        "default": 3,
-@@ -2512,13 +2959,13 @@
+@@ -2512,13 +2984,13 @@
        "group": "화면",
        "name": "ShowPlotMode",
        "title": "디버그플롯(0)",
@@ -2680,7 +2705,7 @@
        "min": 0,
        "max": 8,
        "default": 0,
-@@ -2529,30 +2976,32 @@
+@@ -2529,30 +3001,32 @@
        "group": "레인모드",
        "name": "UseLaneLineSpeed",
        "title": "레인모드: 속도(0)",
@@ -2720,7 +2745,7 @@
        "min": 0,
        "max": 200,
        "default": 0,
-@@ -2563,13 +3012,13 @@
+@@ -2563,13 +3037,13 @@
        "group": "레인모드",
        "name": "AdjustLaneOffset",
        "title": "레인모드: 차선조절옵셋 (0)cm",
@@ -2737,7 +2762,7 @@
        "min": 0,
        "max": 500,
        "default": 0,
-@@ -2580,13 +3029,13 @@
+@@ -2580,13 +3054,13 @@
        "group": "조향일반",
        "name": "LaneChangeNeedTorque",
        "title": "차선변경 조향토크 사용",
@@ -2754,7 +2779,7 @@
        "min": -1,
        "max": 1,
        "default": 0,
-@@ -2596,13 +3045,14 @@
+@@ -2596,13 +3070,14 @@
        "group": "조향일반",
        "name": "AutoBlinkerControl",
        "title": "깜박이 자동제어",
@@ -2772,7 +2797,7 @@
        "min": 0,
        "max": 2,
        "default": 0,
-@@ -2613,13 +3063,13 @@
+@@ -2613,13 +3088,13 @@
        "group": "조향일반",
        "name": "BlinkerLatchedTurn",
        "title": "깜빡이 레버로 회전/차선변경 구분 (km/h, 0=끔)",
@@ -2789,7 +2814,7 @@
        "min": 0,
        "max": 80,
        "default": 0,
-@@ -2631,13 +3081,13 @@
+@@ -2631,13 +3106,13 @@
        "group": "조향일반",
        "name": "LaneChangeLeverWait",
        "title": "원터치 차선변경 요청 5회 대기",
@@ -2806,7 +2831,7 @@
        "min": 0,
        "max": 1,
        "default": 0,
-@@ -2648,13 +3098,13 @@
+@@ -2648,13 +3123,13 @@
        "group": "조향일반",
        "name": "LaneChangeDelay",
        "title": "차선변경 지연시간x0.1s(0)",
@@ -2823,7 +2848,7 @@
        "min": 0,
        "max": 100,
        "default": 0,
-@@ -2664,13 +3114,13 @@
+@@ -2664,13 +3139,13 @@
        "group": "조향일반",
        "name": "LaneChangeBsd",
        "title": "차선변경 BSD",
@@ -2840,7 +2865,7 @@
        "min": -1,
        "max": 1,
        "default": 0,
-@@ -2680,13 +3130,14 @@
+@@ -2680,13 +3155,14 @@
        "group": "조향일반",
        "name": "ShareData",
        "title": "ONNX 차선·BSD 인식",
@@ -2858,7 +2883,7 @@
        "min": 0,
        "max": 1,
        "default": 0,
-@@ -2700,13 +3151,13 @@
+@@ -2700,13 +3176,13 @@
        "detail_parent": "ShareData",
        "detail_section": "bsd",
        "title": "ONNX 시각 BSD",
@@ -2875,7 +2900,7 @@
        "min": 0,
        "max": 1,
        "default": 0,
-@@ -2720,13 +3171,13 @@
+@@ -2720,13 +3196,13 @@
        "detail_parent": "ShareData",
        "detail_section": "lane",
        "title": "차선 신뢰도 기준",
@@ -2892,7 +2917,7 @@
        "min": 0,
        "max": 100,
        "default": 25,
-@@ -2740,13 +3191,13 @@
+@@ -2740,13 +3216,13 @@
        "detail_parent": "ShareData",
        "detail_section": "lane",
        "title": "차선 계산 간격",
@@ -2909,7 +2934,7 @@
        "min": 50,
        "max": 2000,
        "default": 400,
-@@ -2760,13 +3211,13 @@
+@@ -2760,13 +3236,13 @@
        "detail_parent": "ShareData",
        "detail_section": "bsd",
        "title": "BSD 신뢰도 기준",
@@ -2926,7 +2951,7 @@
        "min": 0,
        "max": 100,
        "default": 94,
-@@ -2780,13 +3231,13 @@
+@@ -2780,13 +3256,13 @@
        "detail_parent": "ShareData",
        "detail_section": "bsd",
        "title": "BSD 유지 시간",
@@ -2943,7 +2968,7 @@
        "min": 100,
        "max": 500,
        "default": 200,
-@@ -2800,13 +3251,13 @@
+@@ -2800,13 +3276,13 @@
        "detail_parent": "ShareData",
        "detail_section": "bsd",
        "title": "BSD 계산 간격",
@@ -2960,7 +2985,7 @@
        "min": 50,
        "max": 1000,
        "default": 250,
-@@ -2818,13 +3269,13 @@
+@@ -2818,13 +3294,13 @@
        "group": "조향일반",
        "name": "LaneLineCheck",
        "title": "차선변경 차선판단",
@@ -2977,7 +3002,7 @@
        "min": 0,
        "max": 2,
        "default": 0,
-@@ -2834,13 +3285,13 @@
+@@ -2834,13 +3310,13 @@
        "group": "시작",
        "name": "HapticFeedbackWhenSpeedCamera",
        "title": "핸들햅틱기능사용(0)",
@@ -2994,7 +3019,7 @@
        "min": 0,
        "max": 3,
        "default": 0,
-@@ -2850,13 +3301,13 @@
+@@ -2850,13 +3326,13 @@
        "group": "시작",
        "name": "MaxAngleFrames",
        "title": "MaxAngleFrames(89)",
@@ -3011,7 +3036,7 @@
        "min": 80,
        "max": 100,
        "default": 89,
-@@ -2866,13 +3317,14 @@
+@@ -2866,13 +3342,14 @@
        "group": "시작",
        "name": "HyundaiCameraSCC",
        "title": "HYUNDAI: CAMERA SCC",
@@ -3029,7 +3054,7 @@
        "min": 0,
        "max": 3,
        "default": 0,
-@@ -2882,13 +3334,13 @@
+@@ -2882,13 +3359,13 @@
        "group": "시작",
        "name": "IsLdwsCar",
        "title": "HYUNDAI: LDWS ONLY CAR(0)",
@@ -3046,7 +3071,7 @@
        "min": 0,
        "max": 1,
        "default": 0,
-@@ -2898,13 +3350,13 @@
+@@ -2898,13 +3375,13 @@
        "group": "시작",
        "name": "CommaPedalEnabled",
        "title": "Comma Pedal사용",
@@ -3063,7 +3088,7 @@
        "min": 0,
        "max": 1,
        "default": 0,
-@@ -2916,13 +3368,13 @@
+@@ -2916,13 +3393,13 @@
        "group": "시작",
        "name": "HardwareC3xLite",
        "title": "C3X Lite 하드웨어",
@@ -3080,7 +3105,7 @@
        "min": 0,
        "max": 1,
        "default": 0,
-@@ -2934,13 +3386,14 @@
+@@ -2934,13 +3411,14 @@
        "group": "시작",
        "name": "CanfdHDA2",
        "title": "CANFD HDA2지원(0)",
@@ -3098,7 +3123,7 @@
        "min": 0,
        "max": 1,
        "default": 0,
-@@ -2950,13 +3403,13 @@
+@@ -2950,13 +3428,13 @@
        "group": "시작",
        "name": "HyundaiCanfdClusterDirectTx",
        "title": "계기판 CAN 직접 송신",
@@ -3115,7 +3140,7 @@
        "min": 0,
        "max": 1,
        "default": 0,
-@@ -2968,13 +3421,13 @@
+@@ -2968,13 +3446,13 @@
        "group": "시작",
        "name": "CanfdDebug",
        "title": "CANFD Debug(0)",
@@ -3132,7 +3157,7 @@
        "min": -1,
        "max": 128,
        "default": 0,
-@@ -2984,13 +3437,13 @@
+@@ -2984,13 +3462,13 @@
        "group": "레이더설정",
        "name": "EnableRadarTracks",
        "title": "레이더트랙,SCC레이더설정(0)",
@@ -3149,7 +3174,7 @@
        "min": -2,
        "max": 3,
        "default": 0,
-@@ -3000,13 +3453,13 @@
+@@ -3000,13 +3478,13 @@
        "group": "레이더설정",
        "name": "RadarTrackFlip",
        "title": "레이더 좌우 반전",
@@ -3166,7 +3191,7 @@
        "min": 0,
        "max": 1,
        "default": 0,
-@@ -3032,13 +3485,13 @@
+@@ -3032,13 +3510,13 @@
        "group": "레이더설정",
        "name": "EnableCornerRadar",
        "title": "코너레이더 사용(0)",
@@ -3183,7 +3208,7 @@
        "min": 0,
        "max": 2,
        "default": 0,
-@@ -3048,13 +3501,13 @@
+@@ -3048,13 +3526,13 @@
        "group": "시작",
        "name": "HotspotOnBoot",
        "title": "부팅시 핫스팟켜기",
@@ -3200,7 +3225,7 @@
        "min": 0,
        "max": 1,
        "default": 0,
-@@ -3064,13 +3517,13 @@
+@@ -3064,13 +3542,13 @@
        "group": "시작",
        "name": "SoftwareMenu",
        "title": "소프트웨어메뉴활성화",
@@ -3217,7 +3242,7 @@
        "min": 0,
        "max": 1,
        "default": 0,
-@@ -3080,13 +3533,13 @@
+@@ -3080,13 +3558,13 @@
        "group": "시작",
        "name": "SoundLanguageSetting",
        "title": "사운드 언어",
@@ -3234,7 +3259,7 @@
        "default": "auto",
        "control": "select"
      },
-@@ -3094,13 +3547,13 @@
+@@ -3094,13 +3572,13 @@
        "group": "시작",
        "name": "SoundVolumeAdjust",
        "title": "사운드볼륨조절(100%)",
@@ -3251,7 +3276,7 @@
        "min": 5,
        "max": 200,
        "default": 0,
-@@ -3111,13 +3564,13 @@
+@@ -3111,13 +3589,13 @@
        "group": "시작",
        "name": "SoundVolumeAdjustEngage",
        "title": "사운드볼륨조절, 인게이지 볼륨(10%)",
@@ -3268,7 +3293,7 @@
        "min": 5,
        "max": 200,
        "default": 0,
-@@ -3128,13 +3581,13 @@
+@@ -3128,13 +3606,13 @@
        "group": "차량간격",
        "name": "CruiseGapLevels",
        "title": "갭 단계 수",
@@ -3285,7 +3310,7 @@
        "min": 2,
        "max": 4,
        "default": 4,
-@@ -3162,13 +3615,14 @@
+@@ -3162,13 +3640,14 @@
        "group": "차량간격",
        "name": "TFollowGap1",
        "title": "TF(1): 차량간격시간1x0.01s(110)",
@@ -3303,7 +3328,7 @@
        "min": 40,
        "max": 300,
        "default": 110,
-@@ -3178,13 +3632,14 @@
+@@ -3178,13 +3657,14 @@
        "group": "차량간격",
        "name": "TFollowGap2",
        "title": "TF(2): 차량간격시간2x0.01s(120)",
@@ -3321,7 +3346,7 @@
        "min": 40,
        "max": 300,
        "default": 120,
-@@ -3194,13 +3649,14 @@
+@@ -3194,13 +3674,14 @@
        "group": "차량간격",
        "name": "TFollowGap3",
        "title": "TF(3): 차량간격시간3x0.01s(140)",
@@ -3339,7 +3364,7 @@
        "min": 40,
        "max": 300,
        "default": 140,
-@@ -3210,13 +3666,14 @@
+@@ -3210,13 +3691,14 @@
        "group": "차량간격",
        "name": "TFollowGap4",
        "title": "TF(4): 차량간격시간4x0.01s(160)",
@@ -3357,7 +3382,7 @@
        "min": 40,
        "max": 300,
        "default": 160,
-@@ -3226,13 +3683,14 @@
+@@ -3226,13 +3708,14 @@
        "group": "차량간격",
        "name": "LeadAccelResponse",
        "title": "추종응답성 · 공통",
@@ -3375,7 +3400,7 @@
        "min": 0,
        "max": 5,
        "default": 0,
-@@ -3269,13 +3727,14 @@
+@@ -3269,13 +3752,14 @@
        "group": "차량간격",
        "name": "LeadAccelResponseTF1",
        "title": "TF1 추종응답성",
@@ -3393,7 +3418,7 @@
        "min": -1,
        "max": 5,
        "default": -1,
-@@ -3315,13 +3774,14 @@
+@@ -3315,13 +3799,14 @@
        "group": "차량간격",
        "name": "LeadAccelResponseTF2",
        "title": "TF2 추종응답성",
@@ -3411,7 +3436,7 @@
        "min": -1,
        "max": 5,
        "default": -1,
-@@ -3361,13 +3821,14 @@
+@@ -3361,13 +3846,14 @@
        "group": "차량간격",
        "name": "LeadAccelResponseTF3",
        "title": "TF3 추종응답성",
@@ -3429,7 +3454,7 @@
        "min": -1,
        "max": 5,
        "default": -1,
-@@ -3407,13 +3868,14 @@
+@@ -3407,13 +3893,14 @@
        "group": "차량간격",
        "name": "LeadAccelResponseTF4",
        "title": "TF4 추종응답성",
@@ -3447,7 +3472,7 @@
        "min": -1,
        "max": 5,
        "default": -1,
-@@ -3453,13 +3915,13 @@
+@@ -3453,13 +3940,13 @@
        "group": "차량간격",
        "name": "SpeedTFFactor",
        "title": "속도별 TF 배율",
@@ -3464,7 +3489,7 @@
        "min": 10,
        "max": 30,
        "default": 10,
-@@ -3540,13 +4002,13 @@
+@@ -3540,13 +4027,13 @@
        "group": "차량간격",
        "name": "DynamicTFollowLC",
        "title": "차선변경 반응(100%)",
@@ -3481,7 +3506,7 @@
        "min": 20,
        "max": 100,
        "default": 100,
-@@ -3557,13 +4019,13 @@
+@@ -3557,13 +4044,13 @@
        "group": "차량간격",
        "name": "TFollowDecelBoost",
        "title": "감속 시 차간 여유(0%)",
@@ -3498,7 +3523,7 @@
        "min": 0,
        "max": 100,
        "default": 0,
-@@ -3574,13 +4036,14 @@
+@@ -3574,13 +4061,14 @@
        "group": "감속제어",
        "name": "AutoCurveSpeedLowerLimit",
        "title": "커브속도 최저속도(30)",
@@ -3516,7 +3541,7 @@
        "min": 10,
        "max": 200,
        "default": 30,
-@@ -3588,16 +4051,122 @@
+@@ -3588,16 +4076,122 @@
        "display_unit": "speedKph"
      },
      {
@@ -3642,7 +3667,7 @@
        "min": -100,
        "max": -50,
        "default": -50,
-@@ -3607,13 +4176,14 @@
+@@ -3607,13 +4201,14 @@
        "group": "가속설정",
        "name": "MyDrivingMode",
        "title": "드라이브모드:(3)",
@@ -3660,7 +3685,7 @@
        "min": 1,
        "max": 4,
        "default": 3,
-@@ -3623,13 +4193,14 @@
+@@ -3623,13 +4218,14 @@
        "group": "가속설정",
        "name": "MyDrivingModeAuto",
        "title": "드라이브모드: 자동",
@@ -3678,7 +3703,7 @@
        "min": 0,
        "max": 2,
        "default": 0,
-@@ -3639,13 +4210,14 @@
+@@ -3639,13 +4235,14 @@
        "group": "감속제어",
        "name": "LeadBrakeLights",
        "title": "앞차 브레이크등 관찰 (실험)",
@@ -3696,20 +3721,20 @@
        "min": 0,
        "max": 1,
        "default": 0,
-@@ -3655,30 +4227,49 @@
+@@ -3655,30 +4252,49 @@
        "group": "감속제어",
        "name": "SignalAssistMode",
        "title": "신호보조 모드 (시험)",
 -      "descr": "0:신호보조 인식·표시·제어 모두 끔. 1:주행 중에도 인식 결과를 표시하고 알림·정차 중 적색 출발 제한을 사용합니다. 2:1의 기능에 주행 중 감속 준비 추가. 앞차가 없거나 두 추적 앞차 모두 50m보다 멀 때 유효한 적색을 확인하면 약 -0.5m/s²까지 점진적으로 감속을 요청합니다. 50m 이내 앞차가 있으면 보조 감속을 해제하고 기존 앞차 추종을 사용합니다. 정차 후에는 1과 동일하며 보조 감속만으로 정지시키지 않습니다. 정차용 적색 출발 제한은 5km/h 이하에서만 유지하며, 그보다 빨라지면 이전 정지 기억을 해제합니다. 야간에는 적색 램프 2개 이상과 도로 방향 지지가 필요합니다. 적색 증거 소실·녹색 충돌 시 감속 준비를 해제합니다. 인식 표시는 제어 개입과 별개이며 이전 결과는 최대 2초간 흐리게 표시한 뒤 미확인으로 전환합니다. 기본 모델과 별개인 시험 기능으로 오감지·미감지가 가능합니다.",
-+      "descr": "0: 사용 안 함\n1: 신호 표시·알림 + 정차 중 적색 신호 출발 제한\n2: 1번 + 주행 중 적색 신호 감속 준비\n오인식·미감지 가능. 보조 감속만으로는 정지하지 않음.",
++      "descr": "0: 사용 안 함\n1: 신호 표시·알림 + 정차 중 적색 신호 출발 제한\n2: 1번 + 주행 중 적색 신호 감속 준비\n콤마3·3X(1928×1208)는 1·2 모두 신호색 표시만 지원\n오인식·미감지 가능. 보조 감속만으로는 정지하지 않음.",
        "egroup": "SPEED",
        "etitle": "Signal Assistance Mode (Trial)",
 -      "edescr": "0: Observer, display and assistance off. 1: Show recognition throughout driving, with alerts and a stopped-red departure veto. 2: Mode 1 plus moving preparation toward -0.5m/s² with qualified red evidence when no lead is within 50m. Either tracked lead at or within 50m cancels extra preparation; normal lead following remains. Once stopped, behavior is identical to mode 1. The stopped-red veto retains its stop memory only up to 5km/h and clears it above that speed. Preparation does not command a full stop. Night evidence requires two red lamps and road-direction support. Missing red or conflicting green cancels preparation. Display is independent of control activity; previous results are dim for at most two seconds, then unknown. Experimental and separate from the driving model; false and missed detections remain possible.",
-+      "edescr": "0: Off\n1: Display, alerts and red-light hold at a stop\n2: Mode 1 plus gradual slowing for red lights\nMay miss or misread lights. Assisted slowing alone will not stop the car.",
++      "edescr": "0: Off\n1: Display, alerts and red-light hold at a stop\n2: Mode 1 plus gradual slowing for red lights\nOn comma 3 and 3X (1928×1208), both modes display signal colors only.\nMay miss or misread lights. Assisted slowing alone will not stop the car.",
        "cgroup": "速度控制",
        "ctitle": "信号辅助模式（试验）",
 -      "cdescr": "0:关闭识别、显示及控制。1:行驶中持续显示识别结果，提供提醒及停车时红灯起步限制。2:在1的基础上增加行驶中减速准备；确认有效红灯且50米以内没有前车时逐渐请求约-0.5m/s²。任一跟踪前车进入50米以内则取消辅助减速，保留原有跟车。停车后与模式1相同，辅助减速不直接要求停车。停车红灯起步限制仅在5km/h及以下保留，超过该速度后清除此前的停车记忆。夜间需要两个红灯及道路方向支持；红灯证据消失或绿灯冲突时取消准备。显示与控制介入独立，旧结果最多暗显2秒后转为未知。与主模型独立，试验功能仍可能误检或漏检。",
-+      "cdescr": "0: 关闭\n1: 显示、提醒和停车时红灯限制起步\n2: 模式 1 加行驶中红灯预减速\n可能误检或漏检，仅靠辅助减速无法停车。",
++      "cdescr": "0: 关闭\n1: 显示、提醒和停车时红灯限制起步\n2: 模式 1 加行驶中红灯预减速\ncomma 3 和 3X（1928×1208）的模式 1 和 2 均仅显示信号灯颜色。\n可能误检或漏检，仅靠辅助减速无法停车。",
        "min": 0,
        "max": 2,
        "default": 0,
@@ -3752,7 +3777,7 @@
        "min": 0,
        "max": 2,
        "default": 2,
-@@ -3688,30 +4279,31 @@
+@@ -3688,30 +4304,31 @@
        "group": "감속제어",
        "name": "AutoNaviRearCameraHoldDistance",
        "title": "후면단속 통과 후 유지 거리(m)",
@@ -3791,7 +3816,7 @@
        "min": 3,
        "max": 20,
        "default": 6,
-@@ -3722,13 +4314,14 @@
+@@ -3722,13 +4339,14 @@
        "group": "감속제어",
        "name": "AutoNaviSpeedCtrlMode",
        "title": "네비게이션감속모드(2)",
@@ -3809,7 +3834,7 @@
        "min": 0,
        "max": 3,
        "default": 2,
-@@ -3738,13 +4331,14 @@
+@@ -3738,13 +4356,14 @@
        "group": "감속제어",
        "name": "VehicleNaviCanControl",
        "title": "차량 내비 CAN 감속 적용 모드",
@@ -3827,7 +3852,7 @@
        "min": 0,
        "max": 3,
        "default": 0,
-@@ -3776,13 +4370,13 @@
+@@ -3776,13 +4395,13 @@
        "group": "감속제어",
        "name": "VehicleNaviSchoolZoneControl",
        "title": "차량 내비 어린이보호구역 30km/h 제한",
@@ -3844,7 +3869,7 @@
        "min": 0,
        "max": 1,
        "default": 0,
-@@ -3794,13 +4388,13 @@
+@@ -3794,13 +4413,13 @@
        "group": "감속제어",
        "name": "VehicleNaviDecelCancel",
        "title": "차량 내비 감속 중지 요청",
@@ -3861,7 +3886,7 @@
        "min": 0,
        "max": 1,
        "default": 0,
-@@ -3812,13 +4406,13 @@
+@@ -3812,13 +4431,13 @@
        "group": "감속제어",
        "name": "VehicleNaviDecelCancelBox",
        "title": "감속 중지: 박스형 카메라",
@@ -3878,7 +3903,7 @@
        "min": 0,
        "max": 1,
        "default": 1,
-@@ -3832,13 +4426,14 @@
+@@ -3832,13 +4451,14 @@
        "group": "감속제어",
        "name": "VehicleNaviDecelCancelMobileZone",
        "title": "감속 중지: 이동식 단속 구간",
@@ -3896,7 +3921,7 @@
        "min": 0,
        "max": 1,
        "default": 1,
-@@ -3852,13 +4447,13 @@
+@@ -3852,13 +4472,13 @@
        "group": "감속제어",
        "name": "VehicleNaviDecelCancelBump",
        "title": "감속 중지: 과속방지턱",
@@ -3913,7 +3938,7 @@
        "min": 0,
        "max": 1,
        "default": 1,
-@@ -3872,13 +4467,13 @@
+@@ -3872,13 +4492,13 @@
        "group": "감속제어",
        "name": "VehicleNaviDecelCancelUnknown",
        "title": "감속 중지: 과속카메라 종류 미탐지 건 [실험]",
@@ -3930,7 +3955,7 @@
        "min": 0,
        "max": 1,
        "default": 0,
-@@ -3892,13 +4487,14 @@
+@@ -3892,13 +4512,14 @@
        "group": "감속제어",
        "name": "VehicleNaviDecelCancelEarlyWarning",
        "title": "감속 중지: 경고 조기 시작 보정 [실험]",
@@ -3948,7 +3973,7 @@
        "min": 0,
        "max": 1,
        "default": 0,
-@@ -3912,13 +4508,14 @@
+@@ -3912,13 +4533,14 @@
        "group": "감속제어",
        "name": "VehicleNaviSectionAvgControl",
        "title": "차량 내비 구간단속 평균속도 제어",
@@ -3966,7 +3991,7 @@
        "min": 0,
        "max": 1,
        "default": 0,
-@@ -3930,13 +4527,14 @@
+@@ -3930,13 +4552,14 @@
        "group": "감속제어",
        "name": "VehicleSpeedCameraControlMode",
        "title": "차량 수신 과속카메라 감속(항상 적용)",
@@ -3984,7 +4009,7 @@
        "min": 0,
        "max": 3,
        "default": 1,
-@@ -3967,13 +4565,14 @@
+@@ -3967,13 +4590,14 @@
        "group": "감속제어",
        "name": "VehicleSpeedCameraDistanceTime",
        "title": "차량 과속카메라 가상거리 시간(6.0초)",
@@ -4002,7 +4027,7 @@
        "min": 10,
        "max": 200,
        "default": 60,
-@@ -3983,30 +4582,34 @@
+@@ -3983,30 +4607,34 @@
        "group": "감속제어",
        "name": "AutoRoadSpeedLimitOffset",
        "title": "도로제한속도맞춤(-1)",
@@ -4044,7 +4069,7 @@
        "min": 1,
        "max": 50,
        "default": 1,
-@@ -4017,13 +4620,14 @@
+@@ -4017,13 +4645,14 @@
        "group": "감속제어",
        "name": "AutoNaviSpeedBumpSpeed",
        "title": "과속방지턱 속도(35Km/h)",
@@ -4062,7 +4087,7 @@
        "min": 10,
        "max": 100,
        "default": 35,
-@@ -4034,13 +4638,13 @@
+@@ -4034,13 +4663,13 @@
        "group": "감속제어",
        "name": "AutoNaviSpeedBumpEndDistance",
        "title": "방지턱 감속 조기 종료 거리(200cm)",
@@ -4079,7 +4104,7 @@
        "min": 0,
        "max": 5000,
        "default": 200,
-@@ -4052,13 +4656,13 @@
+@@ -4052,13 +4681,13 @@
        "group": "감속제어",
        "name": "AutoNaviSpeedDecelRate",
        "title": "과속카메라 감속율 x0.01m/s^2(120)",
@@ -4096,7 +4121,7 @@
        "min": 50,
        "max": 300,
        "default": 120,
-@@ -4068,13 +4672,13 @@
+@@ -4068,13 +4697,13 @@
        "group": "감속제어",
        "name": "AutoNaviCountDownMode",
        "title": "네비알림 카운트다운 방법",
@@ -4113,7 +4138,7 @@
        "min": 0,
        "max": 2,
        "default": 2,
-@@ -4084,13 +4688,14 @@
+@@ -4084,13 +4713,14 @@
        "group": "감속제어",
        "name": "TurnSpeedControlMode",
        "title": "턴속도제어방법",
@@ -4131,7 +4156,7 @@
        "min": 0,
        "max": 3,
        "default": 1,
-@@ -4100,13 +4705,14 @@
+@@ -4100,13 +4730,14 @@
        "group": "감속제어",
        "name": "MapTurnSpeedFactor",
        "title": "경로턴속도반영비율(100%)",
@@ -4149,7 +4174,7 @@
        "min": 50,
        "max": 300,
        "default": 100,
-@@ -4117,13 +4723,13 @@
+@@ -4117,13 +4748,13 @@
        "group": "감속제어",
        "name": "AutoNaviSpeedSafetyFactor",
        "title": "과속카메라 제한속도적용율(105)%",
@@ -4166,7 +4191,7 @@
        "min": 80,
        "max": 120,
        "default": 105,
-@@ -4134,13 +4740,13 @@
+@@ -4134,13 +4765,13 @@
        "group": "화면",
        "name": "ShowCustomBrightness",
        "title": "주행중 화면밝기(100%)",
@@ -4183,7 +4208,7 @@
        "min": 0,
        "max": 100,
        "default": 100,
-@@ -4151,13 +4757,14 @@
+@@ -4151,13 +4782,14 @@
        "group": "화면",
        "name": "ShowModelView",
        "title": "주행화면 구성(C4)",
@@ -4201,7 +4226,7 @@
        "min": 0,
        "max": 3,
        "default": 0,
-@@ -4204,13 +4811,14 @@
+@@ -4204,13 +4836,14 @@
        "group": "외부 HUD",
        "name": "ClusterHud",
        "title": "외부 HUD 활성화(0)",
@@ -4219,7 +4244,7 @@
        "min": 0,
        "max": 1,
        "default": 0,
-@@ -4220,13 +4828,13 @@
+@@ -4220,13 +4853,13 @@
        "group": "외부 HUD",
        "name": "ClusterHudMirror",
        "title": "외부 HUD 미러 모드(0)",
@@ -4236,7 +4261,7 @@
        "min": 0,
        "max": 1,
        "default": 0,
-@@ -4236,13 +4844,13 @@
+@@ -4236,13 +4869,13 @@
        "group": "외부 HUD",
        "name": "ClusterHudDebug",
        "title": "외부 HUD 디버깅(0)",
@@ -4253,7 +4278,7 @@
        "min": 0,
        "max": 3,
        "default": 0,
-@@ -4252,13 +4860,13 @@
+@@ -4252,13 +4885,13 @@
        "group": "외부 HUD",
        "name": "ClusterHudBrightness",
        "title": "외부 HUD 밝기(0)",
@@ -4270,7 +4295,7 @@
        "min": 0,
        "max": 100,
        "default": 0,
-@@ -4269,13 +4877,13 @@
+@@ -4269,13 +4902,13 @@
        "group": "외부 HUD",
        "name": "ClusterHudOrientation",
        "title": "외부 HUD 화면 회전(0)",
@@ -4287,7 +4312,7 @@
        "min": 0,
        "max": 3,
        "default": 0,
-@@ -4306,13 +4914,13 @@
+@@ -4306,13 +4939,13 @@
        "group": "외부 HUD",
        "name": "ClusterHudEncoder",
        "title": "외부 HUD 인코더(0)",
@@ -4304,7 +4329,7 @@
        "min": 0,
        "max": 3,
        "default": 0,
-@@ -4338,13 +4946,13 @@
+@@ -4338,13 +4971,13 @@
        "group": "외부 HUD",
        "name": "ClusterNaviMapTheme",
        "title": "클러스터 내비 지도 테마(1)",
@@ -4321,7 +4346,7 @@
        "min": 0,
        "max": 2,
        "default": 1,
-@@ -4372,13 +4980,13 @@
+@@ -4372,13 +5005,13 @@
        "group": "외부 HUD",
        "name": "ClusterNaviMapType",
        "title": "클러스터 내비 지도 종류(0)",
@@ -4338,7 +4363,7 @@
        "min": 0,
        "max": 1,
        "default": 0,
-@@ -4403,13 +5011,13 @@
+@@ -4403,13 +5036,13 @@
        "group": "외부 HUD",
        "name": "ClusterNaviMapFps",
        "title": "클러스터 내비 지도 FPS(1)",
@@ -4355,7 +4380,7 @@
        "min": 0,
        "max": 3,
        "default": 1,
-@@ -4439,13 +5047,13 @@
+@@ -4439,13 +5072,13 @@
        "group": "외부 HUD",
        "name": "ClusterHudScreenMode",
        "title": "외부 HUD 화면 모드(0)",
@@ -4372,7 +4397,7 @@
        "min": -1,
        "max": 7,
        "default": 0,
-@@ -4456,13 +5064,13 @@
+@@ -4456,13 +5089,13 @@
        "group": "외부 HUD",
        "name": "ClusterHudPanelLayout",
        "title": "외부 HUD 좌우 배치(0)",
@@ -4389,7 +4414,7 @@
        "min": 0,
        "max": 1,
        "default": 0,
-@@ -4487,13 +5095,13 @@
+@@ -4487,13 +5120,13 @@
        "group": "외부 HUD",
        "name": "ClusterHudRadarInfo",
        "title": "외부 HUD 레이더 정보 표시(4)",
@@ -4406,7 +4431,7 @@
        "min": 0,
        "max": 4,
        "default": 4,
-@@ -4504,13 +5112,13 @@
+@@ -4504,13 +5137,13 @@
        "group": "외부 HUD",
        "name": "ClusterHudRadarDisplay",
        "title": "외부 HUD 레이더 표시 옵션(0)",
@@ -4423,7 +4448,7 @@
        "min": 0,
        "max": 1,
        "default": 0,
-@@ -4520,13 +5128,13 @@
+@@ -4520,13 +5153,13 @@
        "group": "외부 HUD",
        "name": "ClusterHudRadarSourceColor",
        "title": "외부 HUD 레이더 소스 색구분(0)",
@@ -4440,7 +4465,7 @@
        "min": 0,
        "max": 1,
        "default": 0,
-@@ -4536,13 +5144,13 @@
+@@ -4536,13 +5169,13 @@
        "group": "외부 HUD",
        "name": "ClusterHudCameraViewMode",
        "title": "외부 HUD 카메라 뷰 모드(0)",

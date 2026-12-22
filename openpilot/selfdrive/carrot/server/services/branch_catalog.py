@@ -6,6 +6,7 @@ import subprocess
 
 from openpilot.common.repo_update import child_lock_kwargs
 from .fork_remote import FORK_URL, local_branch_name
+from .git_config import GitConfigError, selected_fetch_depth
 
 UPSTREAM_URL = "https://github.com/ajouatom/openpilot.git"
 
@@ -96,7 +97,14 @@ def checkout_branch(repo, body):
       if rc:
         return {"ok": False, "rc": rc, "out": out}
     ref = f"refs/remotes/{remote}/{name}"
-    rc, out = _git(repo, "fetch", "--no-tags", "--no-recurse-submodules", remote,
+    rc, shallow = _git(repo, "rev-parse", "--is-shallow-repository")
+    if rc:
+      return {"ok": False, "rc": rc, "out": shallow}
+    try:
+      depth = selected_fetch_depth(repo, remote, name) if shallow == "true" else []
+    except GitConfigError as exc:
+      return {"ok": False, "error": str(exc)}
+    rc, out = _git(repo, "fetch", "--no-tags", "--no-recurse-submodules", *depth, remote,
                    f"+refs/heads/{name}:{ref}", timeout=180)
     if rc:
       return {"ok": False, "rc": rc, "out": out}

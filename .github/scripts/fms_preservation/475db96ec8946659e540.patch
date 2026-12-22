@@ -8,7 +8,7 @@
      self.lane_change_ll_prob = 1.0
      self.lane_change_delay = 0.0
      self.maneuver_type = "none"  # "none" / "turn" / "lane_change"
-@@ -531,6 +532,7 @@
+@@ -532,6 +533,7 @@
      trailer_maneuver_blocked = carstate.trailerConnected
  
      prev_lane_change_state = self.lane_change_state
@@ -16,7 +16,7 @@
      lever_decided_turn = False
  
      # per-side compute (좌/우 모두)
-@@ -578,6 +580,9 @@
+@@ -579,6 +581,9 @@
        signal_driver_busy = not self.tesla_auto_signals and (
          (raw_lamps and raw_lamps != expected_lamps) or
          ((lever or physical_stalk_press) and not self.assistant_lane.own_tap(carstate)))
@@ -26,7 +26,7 @@
        assistant_state = {
          'valid': assistant_valid and carstate.canValid and not getattr(carstate, 'vehicleSensorsInvalid', True),
          'lateral_active': lateral_active, 'drive': str(getattr(carstate, 'gearShifter', '')) == 'drive',
-@@ -585,9 +590,9 @@
+@@ -586,9 +591,9 @@
          'phase': {LaneChangeState.off: 'off', LaneChangeState.preLaneChange: 'preLaneChange',
                    LaneChangeState.laneChangeStarting: 'laneChangeStarting', LaneChangeState.laneChangeFinishing: 'laneChangeFinishing'
                    }.get(self.lane_change_state, 'unknown'),
@@ -38,7 +38,7 @@
          'other_request': bool(remote or self.desire_disable_count or self.turn_desire_state or self.turn_direction != TurnDirection.none or
                                carrotMan.atcType not in ('', 'none', 'none prepare', 'straight', 'straight prepare') or
                                (carrotMan.carrotCmd == 'LANECHANGE' and carrotMan.carrotCmdIndex != self.carrot_cmd_index_last)),
-@@ -929,6 +934,7 @@
+@@ -961,6 +966,7 @@
              self.queued_lane_change = stalk_press
            self.lane_change_ll_prob = min(self.lane_change_ll_prob + DT_MDL, 1.0)
            if self.lane_change_ll_prob > 0.99:
@@ -46,7 +46,7 @@
              self.lane_change_direction = LaneChangeDirection.none
              if desire_enabled:
                self.lane_change_state = LaneChangeState.preLaneChange
-@@ -964,6 +970,8 @@
+@@ -996,6 +1002,8 @@
        self.lane_change_direction = LaneChangeDirection.none
        self.lane_change_state = LaneChangeState.off
        self.blinker_ignore = True

@@ -1,4 +1,4 @@
-"""Export only committed renderer/server sources; never export vehicle captures or credentials."""
+"""Export committed host sources and optionally two pinned NOO engines."""
 import argparse
 import hashlib
 import io
@@ -12,8 +12,10 @@ ROOT = Path(__file__).resolve().parents[2]
 PATHS = ['LICENSE', 'opendbc_repo/LICENSE', 'openpilot/__init__.py', 'openpilot/common', 'openpilot/cereal',
          'openpilot/selfdrive/carrot/cluster', 'openpilot/selfdrive/carrot/carrot_navi.py',
          'openpilot/selfdrive/carrot/carrot_navi_cereal.py', 'openpilot/selfdrive/carrot/deceleration_source.py',
+         'openpilot/selfdrive/carrot/signal_camera.py',
          'openpilot/selfdrive/carrot/signal_display.py', 'openpilot/selfdrive/carrot/signal_mode.py',
          'openpilot/selfdrive/carrot/lead_brake_lights.py',
+         'openpilot/selfdrive/carrot/cruise_display.py', 'openpilot/selfdrive/car/parallax_auto.py',
          'openpilot/selfdrive/navigation/preview.py',
          'openpilot/selfdrive/controls/lib', 'openpilot/selfdrive/modeld/constants.py',
          'openpilot/selfdrive/modeld/parallax', 'openpilot/selfdrive/modeld/parse_model_outputs.py',
@@ -41,7 +43,8 @@ def export_members(source, target, model_spec=None, *, local_experiment=False):
   if local_experiment:
     if model_spec != 'openpilot/selfdrive/modeld/model_catalog/parallax.json':
       raise ValueError('Local experiment requires the Parallax spec')
-    data = source.extractfile('openpilot/selfdrive/modeld/model_catalog/parallax-local.json').read()
+    name = 'parallax-local.json'
+    data = source.extractfile('openpilot/selfdrive/modeld/model_catalog/' + name).read()
     pin = json.load(source.extractfile(model_spec))
     if json.loads(data)['model'] != {'sha256': pin['sha256'], 'size': pin['nbytes']}:
       raise ValueError('Parallax model identity mismatch')
@@ -63,7 +66,10 @@ def main():
   parser.add_argument('output', type=Path)
   parser.add_argument('--model-spec', help='Committed model_catalog spec to pin in this bundle only')
   parser.add_argument('--local-experiment', action='store_true', help='Include the local bench registration pin instead of a public build')
+  parser.add_argument('--noo-v8', type=Path, metavar='DIR', help='Include the pinned turn.plan and curb.plan from DIR')
   args = parser.parse_args()
+  if args.noo_v8 and (args.local_experiment or args.model_spec != 'openpilot/selfdrive/modeld/model_catalog/parallax.json'):
+    parser.error('NOO v8 requires the public Parallax model spec')
   git = ['git', '-c', f'safe.directory={ROOT.as_posix()}', '-C', str(ROOT)]
   subprocess.run([*git, 'diff', '--quiet', 'HEAD', '--', *PATHS], check=True)
   untracked = subprocess.check_output([*git, 'ls-files', '--others', '--exclude-standard', '--', *PATHS])
@@ -76,6 +82,15 @@ def main():
                                      'archive', 'HEAD', *PATHS])
   with tarfile.open(fileobj=io.BytesIO(archive), mode='r:') as source, tarfile.open(args.output, 'w:gz') as target:
     export_members(source, target, args.model_spec, local_experiment=args.local_experiment)
+    if args.noo_v8:
+      from jetlink.noo_host import PLANS
+      for name, expected in PLANS.items():
+        data = (args.noo_v8 / (name + '.plan')).read_bytes()
+        if hashlib.sha256(data).hexdigest() != expected:
+          raise ValueError('Invalid NOO engine ' + name)
+        entry = tarfile.TarInfo(f'third_party/jetlink/jetlink/{name}.plan')
+        entry.size = len(data)
+        target.addfile(entry, io.BytesIO(data))
     entry = tarfile.TarInfo('SOURCE_COMMIT')
     entry.size = len(commit)
     target.addfile(entry, io.BytesIO(commit))

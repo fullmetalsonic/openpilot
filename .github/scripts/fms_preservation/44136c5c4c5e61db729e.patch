@@ -1,6 +1,6 @@
 --- a/docs/user/ko/buttons-presets.md
 +++ b/docs/user/ko/buttons-presets.md
-@@ -101,11 +101,18 @@
+@@ -105,11 +105,18 @@
  | 1 | 크루즈 OFF 후 Ready |
  | 2 | 크루즈 OFF 후 Ready + 자동 감속 상태 |
  | 3 | 당근 크루즈 활성화 |
