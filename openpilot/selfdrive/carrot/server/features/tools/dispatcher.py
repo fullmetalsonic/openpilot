@@ -306,16 +306,9 @@ PULL_WAIT_SECONDS = 600.0
 PULL_POLL_SECONDS = 0.5
 
 
-def _check_offroad() -> None:
-  params = Params() if Params is not None else None
-  if params is None or not params.get_bool("IsOffroad") or params.get_bool("IsOnroad") or params.get_bool("IsEngaged"):
-    raise RuntimeError("Git pull stopped. Park and turn the ignition off before updating.")
-
-
 async def _verify_pull_checkout(checkout) -> None:
   if checkout != await checkout_identity():
     raise RuntimeError("Git branch, revision or tracking remote changed. Pull stopped.")
-  _check_offroad()
 
 
 async def _check_clean_checkout() -> None:
@@ -323,11 +316,9 @@ async def _check_clean_checkout() -> None:
                                   cwd="/data/openpilot", timeout=15)
   if rc:
     raise RuntimeError("Cannot verify a clean checkout. Local changes were preserved.")
-  _check_offroad()
 
 
 async def _acquire_pull_lock(stack: ExitStack, job: dict):
-  _check_offroad()
   checkout = await checkout_identity()
   if not checkout[2]["remote"]:
     raise RuntimeError("No Git tracking remote configured")
@@ -335,7 +326,6 @@ async def _acquire_pull_lock(stack: ExitStack, job: dict):
   deadline = loop.time() + PULL_WAIT_SECONDS
   waiting = False
   while True:
-    _check_offroad()
     if loop.time() >= deadline:
       raise RepoBusyError("Git pull timed out waiting for another build or Git operation.")
     try:

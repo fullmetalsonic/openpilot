@@ -1,6 +1,6 @@
 --- a/docs/user/ko/cruise-gap.md
 +++ b/docs/user/ko/cruise-gap.md
-@@ -164,21 +164,13 @@
+@@ -176,21 +176,13 @@
  <a id="canfd-stopping"></a>
  ### CANFD 정지 제어
  

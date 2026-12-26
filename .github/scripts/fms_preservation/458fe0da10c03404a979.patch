@@ -1,6 +1,6 @@
 --- a/openpilot/selfdrive/carrot/web/js/translations/zh.js
 +++ b/openpilot/selfdrive/carrot/web/js/translations/zh.js
-@@ -818,10 +818,11 @@
+@@ -824,10 +824,11 @@
      video_track_lost_reconnecting: "重新连接视频",
      video_stalled_reconnecting: "重新连接视频",
      no_initial_frame_reconnecting: "等待首帧",
@@ -15,7 +15,7 @@
      vision_step_unavailable: "请检查设置。",
      vision_step_inactive: "等待启动",
      vision_step_starting: "准备摄像头",
-@@ -1370,8 +1371,6 @@
+@@ -1376,8 +1377,6 @@
      update_ago_seconds: "{s}秒前",
      update_ago_now: "刚刚",
      git_reset_head_prompt: "请选择基于 HEAD 的重置模式。",

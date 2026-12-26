@@ -782,10 +782,10 @@ def test_web_button_waits_once_and_resumes_without_a_browser(web_pull_api):
   asyncio.run(run())
 
 
-@pytest.mark.parametrize("change", ["branch", "head", "remote", "tracking", "dirty", "onroad", "unknown", "engaged", "timeout"])
+@pytest.mark.parametrize("change", ["branch", "head", "remote", "tracking", "dirty", "timeout"])
 def test_waiting_button_cannot_apply_to_changed_state(web_pull_api, monkeypatch, change):
   from openpilot.common.repo_update import repo_lock
-  routes, device, commands, flags, click = web_pull_api
+  routes, device, commands, _, click = web_pull_api
   dispatcher = sys.modules[routes.run_tool_job.__module__]
 
   async def run():
@@ -804,12 +804,6 @@ def test_waiting_button_cannot_apply_to_changed_state(web_pull_api, monkeypatch,
         git(device, "config", "branch.carrot-wip.merge", "refs/heads/other")
       elif change == "dirty":
         (device / "version.txt").write_text("mine")
-      elif change == "onroad":
-        flags.add("IsOnroad")
-      elif change == "unknown":
-        flags.clear()
-      elif change == "engaged":
-        flags.add("IsEngaged")
       else:
         await wait_for_pull(job)
         assert job["error_code"] == "GIT_BUSY"
@@ -822,14 +816,62 @@ def test_waiting_button_cannot_apply_to_changed_state(web_pull_api, monkeypatch,
   asyncio.run(run())
 
 
-def test_web_button_rechecks_offroad_after_download(web_pull_api, monkeypatch):
+@pytest.mark.parametrize("state", ["ignition_on", "onroad_while_waiting", "unknown", "engaged", "after_fetch"])
+def test_web_button_uses_git_state_independently_of_vehicle_flags(web_pull_api, monkeypatch, state):
+  from openpilot.common.repo_update import repo_lock
   routes, device, commands, flags, click = web_pull_api
+  expected = git(device.parent / "seed", "rev-parse", "HEAD")
+
+  def ignition_on():
+    flags.discard("IsOffroad")
+    flags.add("IsOnroad")
+
+  def fetch(repo):
+    result = prepare_git_pull(repo)
+    assert result[0] == 0
+    if state == "after_fetch":
+      ignition_on()
+    return result
+
+  monkeypatch.setattr(sys.modules[routes.run_tool_job.__module__], "prepare_git_pull", fetch)
+
+  async def run():
+    if state == "ignition_on":
+      ignition_on()
+      job = await click()
+    else:
+      with repo_lock():
+        job = await click()
+        await wait_for_pull(job, waiting=True)
+        if state == "onroad_while_waiting":
+          ignition_on()
+        elif state == "unknown":
+          flags.clear()
+        elif state == "engaged":
+          ignition_on()
+          flags.add("IsEngaged")
+    await wait_for_pull(job)
+    assert job["status"] == "done", job
+    assert git(device, "rev-parse", "HEAD") == expected
+    assert len([cmd for cmd in commands if cmd[1] == "fetch"]) == 1
+    assert [cmd for cmd in commands if cmd[1] == "merge"] == [["git", "merge", "--ff-only", expected]]
+    assert not any(cmd[1] == "reset" for cmd in commands)
+
+  asyncio.run(run())
+
+
+@pytest.mark.parametrize("change", ["dirty", "tracking"])
+def test_web_button_preserves_changes_during_download(web_pull_api, monkeypatch, change):
+  routes, device, commands, _, click = web_pull_api
   original = git(device, "rev-parse", "HEAD")
 
   def fetch(repo):
     result = prepare_git_pull(repo)
     assert result[0] == 0
-    flags.add("IsOnroad")
+    if change == "dirty":
+      (device / "version.txt").write_text("mine")
+    else:
+      git(device, "config", "branch.carrot-wip.merge", "refs/heads/other")
     return result
 
   monkeypatch.setattr(sys.modules[routes.run_tool_job.__module__], "prepare_git_pull", fetch)
@@ -841,6 +883,8 @@ def test_web_button_rechecks_offroad_after_download(web_pull_api, monkeypatch):
     assert git(device, "rev-parse", "HEAD") == original
     assert any(cmd[1] == "fetch" for cmd in commands)
     assert not any(cmd[1] in ("reset", "merge") for cmd in commands)
+    if change == "dirty":
+      assert (device / "version.txt").read_text() == "mine"
 
   asyncio.run(run())
 

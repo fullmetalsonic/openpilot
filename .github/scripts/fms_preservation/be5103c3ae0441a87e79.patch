@@ -1,6 +1,6 @@
 --- a/openpilot/selfdrive/carrot/server/features/params.py
 +++ b/openpilot/selfdrive/carrot/server/features/params.py
-@@ -84,7 +84,7 @@
+@@ -121,7 +121,7 @@
    if not name:
      return web.json_response({"ok": False, "error": "missing name"}, status=400)
    if name in INTERNAL_SESSION_PARAMS:
